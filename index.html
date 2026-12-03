@@ -344,6 +344,43 @@ header{background:var(--teal-d);color:#fff;padding:12px 28px;display:flex;align-
 .perfil-cotizar .pc.on{border-color:#1BA9C4;background:#E8F7FA;font-weight:600}
 .perfil-cotizar .pc.off{opacity:.4;cursor:not-allowed}
 .opc-turno{margin-top:22px}
+/* Varios perfiles en una cotización (V0030) */
+#px-turno{margin-top:22px}
+.px-cuenta{text-transform:none;letter-spacing:0;font-weight:600;color:var(--teal-d)}
+.px-card{border:1.5px solid var(--border);border-radius:10px;padding:12px 14px;margin:10px 0;background:#fff}
+.px-card-head{display:flex;gap:10px;align-items:center;margin-bottom:10px;font-size:.82rem}
+.px-card-head span{color:var(--teal-d);font-weight:600}
+.px-card-head .btn{margin-left:auto}
+.px-card .perfil-cotizar{margin:0 0 10px}
+.px-card .px-turnos{margin-bottom:10px}
+.px-dias{display:grid;grid-template-columns:repeat(7,1fr);gap:7px}
+.px-dias .tcard.px-no{opacity:.45;border-style:dashed;cursor:not-allowed}
+.px-dias .tcard.px-no.on{opacity:1;border-color:#E5484D;background:#FFF0EF}
+.px-agregar{margin-top:6px}
+.px-bloque{margin-top:6px;padding-top:4px}
+/* Contrato con varios perfiles: un apartado por perfil */
+#ct-perfiles{margin:4px 0 14px}
+#ct-perfiles .ct-perfiles-tit{font-size:.8rem;font-weight:700;color:var(--teal-d);margin-bottom:2px}
+#ct-perfiles .sec-lbl.px-titulo{margin:10px 0 4px}
+#ct-perfiles .ct-perfil-det{font-size:.76rem;color:var(--text);padding:0 4px 2px 18px}
+#ct-perfiles .ct-pp{margin:4px 0 6px 14px}
+#ct-perfiles .ct-pp-texto{grid-column:span 2}
+#ct-perfiles .ct-pp-cot{margin-left:10px;padding:2px 8px;font-size:.72rem}
+#ct-perfiles .ct-pp-pie{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:6px}
+/* Título de cada perfil en Cotización: franja con su número para ubicar de un vistazo a qué perfil es cada precio */
+.sec-lbl.px-titulo{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:24px 0 10px;padding:9px 14px;border:none;border-left:5px solid var(--teal);
+  border-radius:8px;background:#E3F3F5;color:var(--teal-d);font-size:.84rem;font-weight:600;letter-spacing:0;text-transform:none}
+.sec-lbl.px-titulo .px-num{background:var(--teal);color:#fff;border-radius:999px;padding:2px 10px;font-size:.72rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+.sec-lbl.px-titulo .px-que{font-weight:700;color:var(--text)}
+.sec-lbl.px-titulo .px-cap{margin-left:auto;font-size:.66rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.px-bloque .px-comp-texto-wrap{grid-column:span 2}
+.px-bloque .px-comp-texto-wrap textarea{resize:none;font-size:.82rem;line-height:1.35;font-family:inherit}
+.px-bloque .px-comp-hint{grid-column:1/-1}
+.cq-tabla.con-px{border-bottom-left-radius:0;border-bottom-right-radius:0}
+.cq-tabla.px-tabla{border-top:none;border-top-left-radius:0;border-top-right-radius:0}
+.px-tabla input{border-top:2px solid var(--border)}
+.px-tabla .px-comp{border-top:1px dashed var(--border)}
+.px-tabla .px-total{background:#F1F9FC;border-top:2px solid var(--border);font-size:.78rem;font-weight:700;color:var(--teal-d);padding:7px 10px}
 .opc-tabla{width:100%;border-collapse:collapse;font-size:.8rem;margin:6px 0 10px}
 .opc-tabla th{background:var(--tag-bg);color:var(--muted);font-size:.64rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;padding:6px 10px;text-align:left;border:1px solid var(--border)}
 .opc-tabla td{padding:7px 10px;border:1px solid var(--border);cursor:pointer;background:#fff}
@@ -696,6 +733,7 @@ body:not(.es-conta) .solo-conta{display:none!important}
 <div class="fl" style="max-width:260px"><label>Fecha *</label><input type="date" id="canal-fecha" onchange="setCanalFecha(this.value)"></div>
 <div class="cq-hint">Visita de un solo día de una enfermera titulada. Se cobra como una jornada de enfermería esporádica de 8 horas.</div>
 </div>
+<div id="px-turno"></div>
 <div class="opc-turno" id="opc-turno"></div>
 <div class="step-nav">
 <button class="btn btn-ghost" id="btn4-back" onclick="turnoBack()">← Atrás</button>
@@ -730,7 +768,7 @@ body:not(.es-conta) .solo-conta{display:none!important}
 <div class="fl"><label>Asesor</label><input type="text" id="cq-asesor-nombre" readonly></div>
 <div class="fl"><label>Correo del asesor *</label><input type="email" id="cq-asesor-correo" placeholder="nombre@salus.mx" oninput="cqMarcarCambio()"></div>
 </div>
-<div class="sec-lbl">Servicio y precio</div>
+<div class="sec-lbl" id="cq-svc-lbl">Servicio y precio</div>
 <div class="g4">
 <div class="fl"><label>Turno del servicio</label><select id="cq-turno-tipo" onchange="cqRecalcular()"><option value="">— Sin especificar —</option><option value="diurno">Diurno</option><option value="nocturno">Nocturno</option><option value="mixto">Mixto</option></select><div class="cq-hint">Horario en que se atiende al paciente</div></div>
 </div>
@@ -752,12 +790,14 @@ body:not(.es-conta) .solo-conta{display:none!important}
 <div class="fl" id="cq-total-adic-wrap" style="display:none"><label>Total con complemento (IVA incluido)</label><input type="text" id="cq-total-adic" readonly class="ct-calculado"><div class="cq-hint">Precio acordado + complemento: va en la cotización y el contrato</div></div>
 <div class="fl cq-comp-hint-wrap"><label>Complemento (por jornada)</label><div class="cq-hint" id="cq-adic-hint">Monto por jornada (diario), IVA incluido. Se suma al precio acordado: la cotización y el contrato llevan un solo total.</div></div>
 </div>
+<div id="px-cq"></div>
 <div class="sec-lbl">Así queda la tabla de la propuesta económica</div>
 <div class="cq-tabla">
 <div class="th">Perfil</div><div class="th">Jornada</div><div class="th">Servicio</div><div class="th">Precio</div>
 <input type="text" id="cq-tx-perfil" oninput="cqTextoManual(this)"><input type="text" id="cq-tx-jornada" oninput="cqTextoManual(this)"><input type="text" id="cq-tx-servicio" oninput="cqTextoManual(this)"><input type="text" id="cq-tx-precio" oninput="cqTextoManual(this)">
 <div class="cq-comp-fila"></div><div class="cq-comp-fila"></div><div class="cq-comp-fila cq-comp-vista" id="cq-comp-vista" title="Se escribe en «Texto del complemento», junto al monto"></div><div class="cq-comp-fila"></div>
 </div>
+<div class="cq-tabla px-tabla" id="px-tabla" style="display:none"></div>
 <div class="cq-hint" id="cq-total-periodo" style="display:none;margin-top:6px"></div>
 <div class="aviso-regla" id="cq-festivos-detalle" style="display:none;margin-top:6px"></div>
 <label class="cq-check" id="cq-festivos-wrap"><input type="checkbox" id="cq-festivos" checked onchange="cqMarcarCambio()"> Incluir la nota de días festivos</label>
@@ -1142,6 +1182,7 @@ body:not(.es-conta) .solo-conta{display:none!important}
 <!-- Carátula: la misma en las dos marcas (Médica Sur envía su contrato completo desde el 5-nov-2026; antes solo el aviso
      y el consentimiento). La fecha de término es obligatoria en ambas y no se imprime. -->
 <div class="sec-lbl">Servicio (carátula)</div>
+<div id="ct-perfiles" style="display:none"></div>
 <div class="g4">
 <div class="fl"><label>4. Fecha de inicio *</label><input type="date" id="ct-fini" oninput="ctAutoFechas('inicio')"></div>
 <div class="fl"><label>Fecha de término *</label><input type="date" id="ct-ffin" oninput="ctAutoFechas('termino')"><div class="cq-hint" id="ct-ffin-hint">Obligatoria; no se imprime en el contrato</div></div>
@@ -1165,7 +1206,7 @@ body:not(.es-conta) .solo-conta{display:none!important}
 </div>
 <div>
 <div class="fl"><label>10. Otros conceptos y/o consideraciones</label><textarea id="ct-otros" rows="2"></textarea></div>
-<div class="fl"><label>Complemento</label><textarea id="ct-complemento" rows="3" placeholder="Aplica complemento de …"></textarea></div>
+<div class="fl" id="ct-complemento-wrap"><label>Complemento</label><textarea id="ct-complemento" rows="3" placeholder="Aplica complemento de …"></textarea></div>
 <div class="sec-lbl">Precio</div>
 <div class="g4">
 <div class="fl"><label>11. Precio acordado (IVA incluido) *</label><input type="number" id="ct-precio" step="0.01"><div class="cq-hint">Conforme a la cotización</div></div>
@@ -1453,12 +1494,14 @@ function isoDia(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,
 function sumarDias(iso,n){var d=new Date(iso+'T12:00:00');d.setDate(d.getDate()+n);return isoDia(d);}
 // Por jornadas: las jornadas son días seguidos desde el inicio; la fecha final es el último día de servicio, inicio + jornadas − 1
 // (2 desde el 20 = el 21; 20 desde el 10 = el 29; canalización: el mismo día). Los festivos se buscan en esos mismos días.
-function jornRango(){var f=gv('fi-inicio-top');if(contrato!=='jornadas'||!f||!(jornadas>=1))return null;
+function jornRango(){var f=PX_FECHA||gv('fi-inicio-top');if(contrato!=='jornadas'||!f||!(jornadas>=1))return null;
   var h=sumarDias(f,Math.ceil(jornadas)-1);return{desde:f,hasta:h,fin:esCanal()?f:h};}
-function festivosDelRango(){var r=jornRango();return r&&FEST.clave===r.desde+'|'+r.hasta&&FEST.estado==='ok'?FEST.lista:[];}
+function festivosDelRango(){var r=jornRango();if(!r)return[];var k=r.desde+'|'+r.hasta;if(FEST.clave===k)return FEST.estado==='ok'?FEST.lista:[];
+  var x=typeof FEST_PX!=='undefined'&&FEST_PX[k];return x&&x.estado==='ok'?x.lista:[];}
 // Estado de los festivos del rango actual: 'na' (no es por jornadas), 'pendiente' (cambió el rango y aún no se consulta),
 // 'cargando', 'ok' o 'error'. Con 'pendiente' el precio aún no lleva el recargo: no se debe mostrar «sin festivos» ni guardar.
-function festEstado(){var r=jornRango();if(!r)return'na';return FEST.clave===r.desde+'|'+r.hasta?FEST.estado:'pendiente';}
+function festEstado(){var r=jornRango();if(!r)return'na';var k=r.desde+'|'+r.hasta;if(FEST.clave===k)return FEST.estado;
+  var x=typeof FEST_PX!=='undefined'&&FEST_PX[k];return x?x.estado:'pendiente';}
 async function cargarFestivos(){
   var r=jornRango();if(!r){FEST={clave:null,lista:[],estado:''};pintarFestivos();return;}
   var k=r.desde+'|'+r.hasta;if(FEST.clave===k&&FEST.estado!=='error'){pintarFestivos();return;}
@@ -1498,6 +1541,8 @@ const sel={};let marca=null,producto=null,variante=null,memb=null,turno=null,dia
 // Salus) y desde 5 con la lista estándar, sea cual sea el servicio (JORNADAS_LISTA_ESTANDAR, 19-nov-2026).
 // Urgencia / Guardia Hospitalaria solo se contrata por jornadas.
 let contrato=null,jornadas=null,diasSel=[];
+// Varios perfiles en una cotización (V0030): los perfiles 2 a 4 y el perfil que se está calculando (ver pxCon, más abajo).
+var EXTRAS=[],PX_FORZADO=null,PX_FECHA=null,FEST_PX={},PX_FIRMA_CQ=null;
 const DIAS_SEMANA=['lun','mar','mie','jue','vie','sab','dom'];
 const DIA_CORTO={lun:'lun',mar:'mar',mie:'mié',jue:'jue',vie:'vie',sab:'sáb',dom:'dom'};
 const TIPO_SVC_L={guardia:'Guardia Hospitalaria / Urgencia',posthosp:'Post-Hospitalario / Post-Operatorio',adultomayor:'Adulto Mayor',bebe:'Bebé (Neonatal)',canalizacion:'Canalización y administración de medicamentos'};
@@ -1509,20 +1554,23 @@ function esCanal(){return tipoSvc==='canalizacion';}
 function setTipoSvc(t){var antes=esCanal();tipoSvc=t;['guardia','posthosp','adultomayor','bebe','canalizacion'].forEach(x=>document.getElementById('ts-'+x).classList.toggle('on',x===t));
   // Al entrar o salir de canalización cambian las necesidades que se pueden elegir: se limpian las marcadas.
   if(antes!==esCanal()){document.querySelectorAll('#step1 .ci.on').forEach(el=>el.classList.remove('on'));for(const k in sel)delete sel[k];renderPerfil();
-    if(esCanal()){contrato='jornadas';jornadas=1;turno=8;diasSel=[];dias=null;}else{contrato=null;jornadas=null;turno=null;}
+    if(esCanal()){contrato='jornadas';jornadas=1;turno=8;diasSel=[];dias=null;EXTRAS=[];}else{contrato=null;jornadas=null;turno=null;}
     [8,12,16,24].forEach(function(x){var tc=document.getElementById('tc'+x);if(tc)tc.classList.toggle('on',x===turno);});}
   document.getElementById('nec-canal').style.display=esCanal()?'':'none';document.getElementById('nec-regular').style.display=esCanal()?'none':'';var fs=document.getElementById('fi-tiposvc');if(fs&&TIPO_SVC_L[t]){fs.value=TIPO_SVC_L[t];if(typeof updF==='function')updF();}validateStep0();}
-function onFechaInicioTop(){var v=document.getElementById('fi-inicio-top').value;var fi=document.getElementById('fi-inicio');if(fi){fi.value=v;}if(typeof updF==='function')updF();validateStep0();cargarFestivos();}
+function onFechaInicioTop(){var v=document.getElementById('fi-inicio-top').value;var fi=document.getElementById('fi-inicio');if(fi){fi.value=v;}if(typeof updF==='function')updF();validateStep0();cargarFestivos();
+  if(typeof EXTRAS!=='undefined'&&EXTRAS.length){if(step===4)pxPintarTurno();pxCargarFestivos();}}
 function validateStep0(){var fecha=document.getElementById('fi-inicio-top').value;var b=document.getElementById('btn0');if(b)b.disabled=!(tipoSvc&&fecha);}
 function syncFechaToTop(){var fi=document.getElementById('fi-inicio');var ft=document.getElementById('fi-inicio-top');if(fi&&ft){ft.value=fi.value;}validateStep0();cargarFestivos();}
 function isSCS(){return marca==='scs';}
-function goStep(n){if(n>step){for(let s=step;s<n;s++){if(s===3&&!isSCS())continue;if(!canLeave(s))return;}}step=n;[0,1,2,3,4,5].forEach(i=>document.getElementById('step'+i).style.display=i===n?'block':'none');updateWizardTabs();if(n===4){prepTurnoStep();pintarPerfilCotizar();}if(n===5){cargarFestivos();renderCotiz();}}
+function goStep(n){if(n>step){for(let s=step;s<n;s++){if(s===3&&!isSCS())continue;if(!canLeave(s))return;}}step=n;[0,1,2,3,4,5].forEach(i=>document.getElementById('step'+i).style.display=i===n?'block':'none');updateWizardTabs();if(n===4){prepTurnoStep();pintarPerfilCotizar();pxPintarTurno();}if(n===5){cargarFestivos();renderCotiz();}}
 function marcaNext(){if(!marca)return;if(isSCS()&&!producto&&PRODUCTOS_ACTIVOS.length===1)setProd(PRODUCTOS_ACTIVOS[0]);goStep(isSCS()?3:4);}
 function turnoBack(){goStep(isSCS()?3:2);}
 // Primer dato que impide llegar a Cotización (al abrir una guardada), en palabras del asesor; null si no falta nada.
 function cqPasoFaltante(){var n=['el tipo de servicio y la fecha probable de inicio','las necesidades del paciente','la marca','el producto','el turno y la contratación'];
   for(var s=0;s<5;s++){if(s===3&&!isSCS())continue;if(!canLeave(s))return n[s];}return null;}
-function canLeave(s){if(s===0){var f=document.getElementById('fi-inicio-top');return tipoSvc!==null&&f&&f.value!=='';}if(s===1)return getProfile()!==null;if(s===2)return marca!==null;if(s===3){if(!producto)return false;if(producto==='select')return variante!==null&&memb!==null;return true;}if(s===4)return turno!==null&&!((tipoSvc==='guardia'||esCanal())&&contrato!=='jornadas')&&(contrato==='jornadas'?jornadas>=1:contrato==='membresia'&&dias!==null);return true;}
+function canLeave(s){if(s===0){var f=document.getElementById('fi-inicio-top');return tipoSvc!==null&&f&&f.value!=='';}if(s===1)return getProfile()!==null;if(s===2)return marca!==null;if(s===3){if(!producto)return false;if(producto==='select')return variante!==null&&memb!==null;return true;}if(s===4)return turnoListo()&&(typeof pxListos!=='function'||pxListos());return true;}
+// El turno del perfil 1 (o del perfil que se calcula, ver pxCon) está completo.
+function turnoListo(){return turno!==null&&!((tipoSvc==='guardia'||esCanal())&&contrato!=='jornadas')&&(contrato==='jornadas'?jornadas>=1:contrato==='membresia'&&dias!==null);}
 function updateWizardTabs(){document.getElementById('ws3').className='wstep'+(isSCS()?'':' hidden');[0,1,2,3,4,5].forEach(s=>{const ws=document.getElementById('ws'+s);if(!ws)return;ws.className='wstep'+(s===step?' active':s<step?' done':'')+(s===3&&!isSCS()?' hidden':'');});}
 function updateBtns(){['btn1','btn2','btn3','btn4'].forEach((id,i)=>{const b=document.getElementById(id);if(b)b.disabled=!canLeave(i+1);});}
 function tog(el,id,lv,label){el.classList.toggle('on');if(el.classList.contains('on'))sel[id]={lv,label};else delete sel[id];
@@ -1534,14 +1582,14 @@ function tog(el,id,lv,label){el.classList.toggle('on');if(el.classList.contains(
 // contratación y días.
 var perfilElegido=null;
 function perfilBase(){const lvs=Object.values(sel).map(v=>v.lv);let max=-1;for(const l of lvs){const i=HIERARCHY.indexOf(l);if(i>max)max=i;}return max>=0?HIERARCHY[max]:null;}
-function getProfile(){var b=perfilBase();if(b&&perfilElegido&&HIERARCHY.indexOf(perfilElegido)>HIERARCHY.indexOf(b))return perfilElegido;return b;}
+function getProfile(){if(PX_FORZADO)return PX_FORZADO;var b=perfilBase();if(b&&perfilElegido&&HIERARCHY.indexOf(perfilElegido)>HIERARCHY.indexOf(b))return perfilElegido;return b;}
 function pintarPerfilCotizar(){var w=document.getElementById('perfil-cotizar');if(!w)return;var b=perfilBase();if(!b){w.innerHTML='';return;}
   var act=getProfile(),ib=HIERARCHY.indexOf(b);
   w.innerHTML='<span class="cq-hint">Perfil a cotizar:</span>'+HIERARCHY.map(function(k,i){var baja=i<ib;
     return'<span class="pc'+(k===act?' on':'')+(baja?' off':'')+'"'+(baja?' title="No se cotiza un perfil más bajo que el recomendado"':' onclick="elegirPerfil(\''+k+'\')"')+'>'+PM[k].icon+' '+PM[k].name+(k===b?' · recomendado':'')+'</span>';}).join('')+
     (ib===HIERARCHY.length-1?'<span class="cq-hint">Es el perfil más alto: en otra opción solo cambian el turno, la contratación y los días.</span>':'');}
 function elegirPerfil(k){var b=perfilBase();if(!b||HIERARCHY.indexOf(k)<HIERARCHY.indexOf(b))return;perfilElegido=k===b?null:k;
-  if(!CQ.cargando)CQ.protosManual=false;pintarPerfilCotizar();prepTurnoStep();updateBtns();}
+  if(!CQ.cargando)CQ.protosManual=false;pintarPerfilCotizar();prepTurnoStep();pxPintarTurno();updateBtns();}
 function renderPerfil(){const profile=getProfile();const nc=Object.keys(sel).length;const nb=document.getElementById('nbar');if(!nc){nb.style.display='none';}else{nb.style.display='flex';const cnt={};Object.values(sel).forEach(v=>cnt[v.lv]=(cnt[v.lv]||0)+1);const cm={c:'np-c',a:'np-a',e:'np-e'};nb.innerHTML=HIERARCHY.filter(l=>cnt[l]).map(l=>'<span class="npill '+cm[l]+'">'+PM[l].name+': '+cnt[l]+'</span>').join('')+'<span class="ntotal">'+nc+' necesidades</span>';}const pc=document.getElementById('pcard');const pcc=document.getElementById('pcard-content');pc.className='pcard'+(profile?' '+PM[profile].acls:'');if(!profile){pcc.innerHTML='<div class="nosel">Selecciona las necesidades del paciente.</div>';return;}const m=PM[profile];const reasons=Object.values(sel).filter(v=>HIERARCHY.indexOf(v.lv)>=HIERARCHY.indexOf(profile)).map(v=>'<span class="rtag">✓ '+v.label+'</span>').join('');const pills=HIERARCHY.map(l=>'<span class="lp '+PM[l].pcls+' '+(l===profile?'on':'')+'">'+PM[l].name+'</span>').join('');pcc.innerHTML='<div class="ptop"><div class="picon '+m.cls+'">'+m.icon+'</div><div class="pname">'+m.name+'<small>'+m.sub+'</small></div></div><div class="ppills">'+pills+'</div><div class="preasons"><h4>Necesidades que justifican este perfil</h4>'+(reasons||'—')+'</div>';}
 function setMarca(m){marca=m;['scs','ms','polar'].forEach(x=>{document.getElementById('mc-'+x).classList.toggle('on',x===m);document.getElementById('mr-'+x).classList.toggle('on',x===m);});if(m!=='scs'){producto=null;variante=null;memb=null;}updateBtns();}
 // Salus Match y Salus Select todavía no operan (4-nov-2026): solo se vende Salus Premium. Una cotización vieja con
@@ -1560,12 +1608,12 @@ function esGuardiaCorta(){return(tipoSvc==='guardia'||contrato==='jornadas')&&!!
 // Precio por servicio c/IVA: la lista de guardias cortas si el servicio es Urgencia / Guardia Hospitalaria (solo Salus), si no la base
 function precioServicio(pk,h){var t=esGuardiaCorta()?GUARDIA_CORTA:ESTANDAR;return t[marca]&&t[marca][pk]?t[marca][pk][h]:null;}
 function con24(){return isSCS()||Object.values(ESTANDAR[marca]||{}).some(p=>p[24]!=null);}
-function prepTurnoStep(){const t24=document.getElementById('tc24');if(!con24()){t24.classList.add('disabled');if(turno===24){turno=null;t24.classList.remove('on');}}else t24.classList.remove('disabled');
+function prepTurnoStep(){const t24=document.getElementById('tc24');if(!con24()){t24.classList.add('disabled');if(turno===24){turno=null;t24.classList.remove('on');}EXTRAS.forEach(function(ex){if(ex.turno===24)ex.turno=null;});}else t24.classList.remove('disabled');
   if(esCanal()){contrato='jornadas';jornadas=1;turno=8;var cf=document.getElementById('canal-fecha');if(cf)cf.value=gv('fi-inicio-top');pintarContrato();renderTurnoCards();updateBtns();return;}
   if(tipoSvc==='guardia'&&contrato!=='jornadas')setContrato('jornadas');else pintarContrato();renderTurnoCards();}
 // El día de la visita es la fecha de inicio del servicio (la del paso 1).
 function setCanalFecha(v){var ft=document.getElementById('fi-inicio-top');if(ft&&v){ft.value=v;onFechaInicioTop();}updateBtns();cargarFestivos();}
-function setContrato(m){if(tipoSvc==='guardia')m='jornadas';contrato=m;dias=m==='membresia'&&diasSel.length?diasSel.length:null;pintarContrato();renderTurnoCards();updateBtns();}
+function setContrato(m){if(tipoSvc==='guardia')m='jornadas';contrato=m;dias=m==='membresia'&&diasSel.length?diasSel.length:null;pintarContrato();renderTurnoCards();pxPintarTurno();updateBtns();pxCargarFestivos();}
 function pintarContrato(){
   var g=tipoSvc==='guardia',cn=esCanal();
   document.getElementById('contrato-wrap').style.display=g||cn?'none':'';
@@ -1581,8 +1629,8 @@ function pintarContrato(){
   var h=document.getElementById('jorn-hint');if(h)h.textContent=(g?'Urgencia / Guardia se contrata solo por jornadas. ':'')+'Días a partir de la fecha de inicio. '+(GUARDIA_CORTA[marca]?'Hasta 4 jornadas: lista de urgencia (+15 %); desde 5: lista estándar. ':'')+'Las que caen en día festivo llevan su recargo.';
   if(contrato==='jornadas')cargarFestivos();else pintarFestivos();}
 function togDia(d){var i=diasSel.indexOf(d);if(i>=0)diasSel.splice(i,1);else diasSel.push(d);diasSel.sort(function(a,b){return DIAS_SEMANA.indexOf(a)-DIAS_SEMANA.indexOf(b);});
-  dias=diasSel.length||null;pintarContrato();updateBtns();}
-function setJornadas(v){var n=parseInt(v,10);jornadas=n>=1?n:null;updateBtns();cargarFestivos();}
+  dias=diasSel.length||null;pintarContrato();pxPintarTurno();updateBtns();}
+function setJornadas(v){var n=parseInt(v,10);jornadas=n>=1?n:null;pxPintarTurno();updateBtns();cargarFestivos();}
 // Texto de los días: «lun, mié y vie».
 function diasTexto(lista){var l=(lista||[]).map(function(d){return DIA_CORTO[d]||d;});return l.length>1?l.slice(0,-1).join(', ')+' y '+l[l.length-1]:l.join('');}
 function fmt(n){return n!=null?Number(n).toLocaleString('es-MX',{minimumFractionDigits:0,maximumFractionDigits:2}):'N/D';}
@@ -1591,11 +1639,12 @@ if(esCanal()){var pc=precioServicio('e',8);hint.innerHTML='<strong>'+MARCA_L[mar
 else if(!isSCS())hint.innerHTML='<strong>'+MARCA_L[marca]+'</strong> · Precios c/IVA. Selecciona turno:'+tabla;else hint.innerHTML='<strong>SCS</strong> · Producto: <strong>'+prodLabel()+'</strong>.'+(esGuardiaCorta()?' <strong>Guardia corta: lista +15%</strong>.':'')+' Selecciona turno:'+tabla;
 ts.forEach(h=>{const av=con24()||(h!==24);const price=av?precioServicio(pk,h):null;const card=document.getElementById('tc'+h);card.querySelector('.th').innerHTML=price!=null?'$'+fmt(price)+' MXN':'N/D';});}
 // El turno de 18 h pasó a ser de 16 h (30-nov-2026, mismo precio): una cotización guardada con 18 h se abre con 16 h.
-function setTurno(h){h=+h===18?16:+h;turno=h;[8,12,16,24].forEach(x=>document.getElementById('tc'+x).classList.toggle('on',x===h));updateBtns();pintarFestivos();}
+function setTurno(h){h=+h===18?16:+h;turno=h;[8,12,16,24].forEach(x=>document.getElementById('tc'+x).classList.toggle('on',x===h));if(step===4)pxPintarTurno();updateBtns();pintarFestivos();}
 // Cotizaciones guardadas antes del 4-nov-2026: solo traen cuántos días por semana (sin cuáles).
 function setDias(d){contrato='membresia';dias=d;if(diasSel.length!==d)diasSel=DIAS_SEMANA.slice(0,d);pintarContrato();updateBtns();}
 function renderCotiz(){const profile=getProfile();const pk=profile;const main=document.getElementById('cotiz-main');const aside=document.getElementById('cotiz-aside');var fIni=document.getElementById('fi-inicio-top')?document.getElementById('fi-inicio-top').value:'';var fIniFmt=fIni?new Date(fIni+'T12:00:00').toLocaleDateString('es-MX',{day:'2-digit',month:'long',year:'numeric'}):'—';
-aside.innerHTML='<div class="cotiz-destacado">'+(tipoSvc?'<div class="cd-row"><span class="cd-ico">🔖</span><div><div class="cd-l">Tipo de servicio (Job)</div><div class="cd-v">'+TIPO_SVC_L[tipoSvc]+'</div></div></div>':'')+'<div class="cd-row"><span class="cd-ico">📅</span><div><div class="cd-l">Fecha probable de inicio</div><div class="cd-v">'+fIniFmt+'</div></div></div></div><div class="summary-box"><div class="sb-title">Resumen</div><div class="sb-row"><span class="sb-l">Perfil</span><span class="sb-v">'+PM[profile].icon+' '+PM[profile].name+'</span></div><div class="sb-row"><span class="sb-l">Marca</span><span class="sb-v">'+MARCA_L[marca]+'</span></div>'+(isSCS()?'<div class="sb-row"><span class="sb-l">Producto</span><span class="sb-v">'+prodLabel()+'</span></div>':'')+'<div class="sb-row"><span class="sb-l">Turno</span><span class="sb-v">'+turno+'h</span></div>'+(contrato==='jornadas'?'<div class="sb-row"><span class="sb-l">Contratación</span><span class="sb-v">'+jornadas+' jornada'+(jornadas>1?'s':'')+'</span></div>':'<div class="sb-row"><span class="sb-l">Días/sem</span><span class="sb-v">'+dias+' · '+diasTexto(diasSel)+'</span></div>')+'</div><div class="guardias-box"><strong>Guardias adicionales c/IVA</strong><br>Cuidadora: $928 (8-12h)/$1,392 (16-24h)<br>Auxiliar: $1,160 (8-12h)/$1,624 (16-24h)<br>Enfermería: $1,392 (8-12h)/$2,088 (16-24h)</div><div style="margin-top:10px"><button class="btn btn-primary btn-sm" onclick="saveCotizacion()">☁️ Guardar cotización en Drive</button></div>';
+aside.innerHTML='<div class="cotiz-destacado">'+(tipoSvc?'<div class="cd-row"><span class="cd-ico">🔖</span><div><div class="cd-l">Tipo de servicio (Job)</div><div class="cd-v">'+TIPO_SVC_L[tipoSvc]+'</div></div></div>':'')+'<div class="cd-row"><span class="cd-ico">📅</span><div><div class="cd-l">Fecha probable de inicio</div><div class="cd-v">'+fIniFmt+'</div></div></div></div><div class="summary-box"><div class="sb-title">Resumen</div><div class="sb-row"><span class="sb-l">Perfil</span><span class="sb-v">'+PM[profile].icon+' '+PM[profile].name+'</span></div><div class="sb-row"><span class="sb-l">Marca</span><span class="sb-v">'+MARCA_L[marca]+'</span></div>'+(isSCS()?'<div class="sb-row"><span class="sb-l">Producto</span><span class="sb-v">'+prodLabel()+'</span></div>':'')+'<div class="sb-row"><span class="sb-l">Turno</span><span class="sb-v">'+turno+'h</span></div>'+(contrato==='jornadas'?'<div class="sb-row"><span class="sb-l">Contratación</span><span class="sb-v">'+jornadas+' jornada'+(jornadas>1?'s':'')+'</span></div>':'<div class="sb-row"><span class="sb-l">Días/sem</span><span class="sb-v">'+dias+' · '+diasTexto(diasSel)+'</span></div>')+
+EXTRAS.map(function(ex,i){return'<div class="sb-row"><span class="sb-l">Perfil '+(i+2)+'</span><span class="sb-v">'+(ex.perfil?PM[ex.perfil].icon+' ':'')+cqEsc(pxResumen(ex.perfil,ex.turno,ex.diasSel,ex.jornadas,ex.fini))+'</span></div>';}).join('')+'</div><div class="guardias-box"><strong>Guardias adicionales c/IVA</strong><br>Cuidadora: $928 (8-12h)/$1,392 (16-24h)<br>Auxiliar: $1,160 (8-12h)/$1,624 (16-24h)<br>Enfermería: $1,392 (8-12h)/$2,088 (16-24h)</div><div style="margin-top:10px"><button class="btn btn-primary btn-sm" onclick="saveCotizacion()">☁️ Guardar cotización en Drive</button></div>';
 let html='';if(!isSCS()){html+=precioBlock(pk,PM[profile].name);}else if(producto==='match'){const recl=MATCH_PRICES[pk],plan=2900,total=recl+plan;html+='<div class="match-note note-green"><strong>Salus Match — Pago único · Garantía 30 días</strong><br>Reclutamiento + Valoración + Plan de cuidados + Seguridad del hogar.</div><div class="price-breakdown"><div class="pb-head">Desglose pago único</div><div class="pb-row"><span class="pb-l">Reclutamiento ('+PM[profile].name+')</span><span class="pb-v">$'+fmt(recl)+'</span></div><div class="pb-row"><span class="pb-l">Valoración + Plan + Seguridad</span><span class="pb-v">$'+fmt(plan)+'</span></div><div class="pb-row"><span class="pb-l"><strong>Total c/IVA</strong></span><span class="pb-v hi">$'+fmt(total)+' MXN</span></div></div>';html+=precioBlock(pk,PM[profile].name);}else if(producto==='select'){const isB=variante==='basico';const up=isB?SELECT_BASICO:MATCH_PRICES[pk];const disc=MEMB_DISC[memb];const mML=MEMB_MENSUAL[pk]['trim'];const mMD=MEMB_MENSUAL[pk][memb];const meses=MEMB_MES[memb];const tM=mMD*meses;const tC=up+tM;html+='<div class="match-note note-green"><strong>Salus Select '+(isB?'Básico':'Plus')+' · '+membLabel()+'</strong><br>'+(isB?'Solo valoración clínica + membresía.':'Reclutamiento + valoración + membresía.')+(disc>0?' <strong>'+(disc*100)+'% dto.</strong> en membresía.':'')+'</div><div class="price-breakdown"><div class="pb-head">Desglose</div><div class="pb-row"><span class="pb-l">'+(isB?'Valoración + Plan':'Reclutamiento + Valoración + Plan')+'</span><span class="pb-v">$'+fmt(up)+'</span></div><div class="pb-row"><span class="pb-l">Membresía '+(disc>0?'($'+fmt(mML)+'/mes → $'+fmt(mMD)+'/mes)':'')+' × '+meses+' meses</span><span class="pb-v">$'+fmt(tM)+'</span></div><div class="pb-row"><span class="pb-l"><strong>Total '+meses+' meses c/IVA</strong></span><span class="pb-v hi">$'+fmt(tC)+' MXN</span></div></div><div class="memb-breakdown"><div class="mb-head"><span>Beneficios '+membLabel()+'</span></div><div class="mb-row"><span class="mb-l">Guardias incluidas</span><span class="mb-v">'+GUARDIAS_INC[memb]+' día(s)</span></div><div class="mb-row"><span class="mb-l">Serenity + SOFIA</span><span class="mb-v">✓</span></div><div class="mb-row"><span class="mb-l">Dto. re-reclutamiento</span><span class="mb-v">'+(memb==='trim'?'15%':memb==='sem'?'25%':'50%')+'</span></div><div class="mb-row"><span class="mb-l">Dto. guardias adicionales</span><span class="mb-v">'+(memb==='trim'?'10%':memb==='sem'?'15%':'20%')+'</span></div></div>';html+=precioBlock(pk,PM[profile].name);}else if(producto==='premium'){html+='<div class="match-note note-purple"><strong>Salus Premium — Todo incluido</strong><br>Salus emplea, supervisa y gestiona. Riesgo laboral 100% Salus.</div>';html+=precioBlock(pk,PM[profile].name);}main.innerHTML=html;}
 function precioBlock(pk,pl){const esp=precioServicio(pk,turno),base=ESTANDAR[marca]&&ESTANDAR[marca][pk]?ESTANDAR[marca][pk][turno]:null;if(!esp)return'<p style="font-size:.7rem;color:var(--muted);margin-top:8px">⚠️ No disponible para esta marca/turno.</p>';
 if(contrato==='jornadas')return'<div class="match-note note-blue"><strong>'+MARCA_L[marca]+' · '+pl+' · '+turno+'h · '+jornadas+' jornada'+(jornadas>1?'s':'')+'</strong></div><div class="price-hero"><div class="ph-label">Precio por jornada c/IVA'+(esGuardiaCorta()?' · lista de urgencia (+15%)':'')+'</div><div class="ph-price">$'+fmt(esp)+' MXN</div><div class="ph-sub">'+turno+' horas · '+pl+'</div></div><div class="price-breakdown"><div class="pb-head">Por jornadas</div><div class="pb-row"><span class="pb-l">Jornadas</span><span class="pb-v">'+jornadas+'</span></div><div class="pb-row"><span class="pb-l">Precio por jornada</span><span class="pb-v">$'+fmt(esp)+'</span></div>'+(function(){var rg=jornRango(),l=festivosDelRango(),rc=recargoFestivo(pk,turno),s='';
@@ -1606,7 +1655,7 @@ if(x1){html+='<div class="price-breakdown"><div class="pb-head">Precio mensual �
 if(ci===null){const sb=data&&data.sd?data.sd[1]:null;const sa=data&&data.sd?data.sd[2]:null;html+='<div class="price-breakdown"><div class="pb-head">Referencia mensual</div><div class="pb-row"><span class="pb-l">~8.7 días/mes sin dto.</span><span class="pb-v">$'+fmt(sb)+' MXN</span></div><div class="pb-row"><span class="pb-l">~21.7 días/mes sin dto.</span><span class="pb-v">$'+fmt(sa)+' MXN</span></div></div>';return html;}const dm=COL_DIAS_MES[ci];const cl=COL_LABEL[ci];const pSD=data&&data.sd?data.sd[ci]:null;const pCD=data&&data.cd?data.cd[ci]:null;const td=pCD!=null&&pCD!==pSD;const dp=td?Math.round((1-pCD/pSD)*100):0;html+='<div class="price-breakdown"><div class="pb-head">Precio mensual · '+cl+'</div><div class="pb-row"><span class="pb-l">Días al mes</span><span class="pb-v">'+dm+'</span></div><div class="pb-row"><span class="pb-l">Precio unitario'+(esGuardiaCorta()?' (lista base)':'')+'</span><span class="pb-v">$'+fmt(base)+'</span></div><div class="pb-row"><span class="pb-l">Mensual sin dto.</span><span class="pb-v">$'+fmt(pSD)+'</span></div>';if(td)html+='<div class="pb-row"><span class="pb-l">Dto. frecuencia</span><span class="pb-v" style="color:var(--teal)">−'+dp+'% (−$'+fmt(pSD-pCD)+')</span></div><div class="pb-row"><span class="pb-l"><strong>Mensual con dto.</strong></span><span class="pb-v hi">$'+fmt(pCD)+' MXN</span></div>';else html+='<div class="pb-row"><span class="pb-l"><strong>Precio mensual</strong></span><span class="pb-v hi">$'+fmt(pSD)+' MXN</span></div>';html+='</div>';return html;}
 function prodLabel(){if(producto==='match')return'Salus Match';if(producto==='select')return'Salus Select '+(variante==='basico'?'Básico':'Plus')+(memb?' · '+membLabel():'');if(producto==='premium')return'Salus Premium';return'—';}
 function membLabel(){return{trim:'Trimestral',sem:'Semestral',anual:'Anual'}[memb]||'—';}
-function resetAll(){perfilElegido=null;document.querySelectorAll('.ci.on').forEach(el=>el.classList.remove('on'));for(const k in sel)delete sel[k];marca=null;producto=null;variante=null;memb=null;turno=null;dias=null;tipoSvc=null;contrato=null;jornadas=null;diasSel=[];var jn=document.getElementById('jorn-num');if(jn)jn.value='';['dsem-wrap','jorn-wrap','canal-wrap','nec-canal'].forEach(function(id){var e=document.getElementById(id);if(e)e.style.display='none';});var nr=document.getElementById('nec-regular');if(nr)nr.style.display='';var tg=document.querySelector('#step4 .turno-grid');if(tg)tg.style.display='';document.querySelectorAll('.tsvc-card,.mcard,.prod-card,.var-btn,.memb-btn,.tcard').forEach(b=>b.classList.remove('on'));document.querySelectorAll('.mcard-radio,.prod-radio').forEach(b=>b.classList.remove('on'));document.getElementById('select-options').style.display='none';document.getElementById('tc24').classList.remove('disabled');var ft=document.getElementById('fi-inicio-top');if(ft)ft.value='';var b0=document.getElementById('btn0');if(b0)b0.disabled=true;renderPerfil();updateBtns();step=0;goStep(0);}
+function resetAll(){perfilElegido=null;EXTRAS=[];FEST_PX={};PX_FIRMA_CQ=null;var pxt=document.getElementById('px-turno');if(pxt)pxt.innerHTML='';document.querySelectorAll('.ci.on').forEach(el=>el.classList.remove('on'));for(const k in sel)delete sel[k];marca=null;producto=null;variante=null;memb=null;turno=null;dias=null;tipoSvc=null;contrato=null;jornadas=null;diasSel=[];var jn=document.getElementById('jorn-num');if(jn)jn.value='';['dsem-wrap','jorn-wrap','canal-wrap','nec-canal'].forEach(function(id){var e=document.getElementById(id);if(e)e.style.display='none';});var nr=document.getElementById('nec-regular');if(nr)nr.style.display='';var tg=document.querySelector('#step4 .turno-grid');if(tg)tg.style.display='';document.querySelectorAll('.tsvc-card,.mcard,.prod-card,.var-btn,.memb-btn,.tcard').forEach(b=>b.classList.remove('on'));document.querySelectorAll('.mcard-radio,.prod-radio').forEach(b=>b.classList.remove('on'));document.getElementById('select-options').style.display='none';document.getElementById('tc24').classList.remove('disabled');var ft=document.getElementById('fi-inicio-top');if(ft)ft.value='';var b0=document.getElementById('btn0');if(b0)b0.disabled=true;renderPerfil();updateBtns();step=0;goStep(0);}
 function setMode(m){document.getElementById('mode-p').style.display=m==='p'?'block':'none';document.getElementById('mode-c').style.display=m==='c'?'block':'none';document.getElementById('mode-h').style.display=m==='h'?'block':'none';document.getElementById('mt-p').classList.toggle('active',m==='p');document.getElementById('mt-c').classList.toggle('active',m==='c');document.getElementById('mt-h').classList.toggle('active',m==='h');if(m==='c')clUpdAll();if(m==='h')renderHistorial();}
 var CL={},clM=null,clObj=null,clPS=[];
 var clSvcN=Math.floor(Math.random()*90000)+10000;
@@ -2005,7 +2054,7 @@ function cqLlenarCatalogos(){
 
 // ── Cálculo con las tablas del código (misma lógica que renderCotiz / precioBlock) ──
 function cqCalculo(){
-  var profile=getProfile();if(!profile||!marca||!turno||!canLeave(4))return null;
+  var profile=getProfile();if(!profile||!marca||!turno||!turnoListo())return null;
   var pk=profile,porJ=contrato==='jornadas';
   var esp=precioServicio(pk,turno),lista=esGuardiaCorta()?'GUARDIA_CORTA':'ESTANDAR';
   var data=MEMB[marca]&&MEMB[marca][pk]?MEMB[marca][pk][turno]:null;
@@ -2070,7 +2119,9 @@ function cqPrecioLista(c,mod,jornadas){
   }
   return{v:null,o:''};
 }
-function cqTextosAuto(c,mod,precio,tipo,jornadas){
+function cqTextosAuto(c,mod,precio,tipo,jornadas,dto){
+  // dto: el descuento de un perfil adicional (V0030); sin él, el del perfil 1
+  var conDto=(dto!==undefined?dto:cqNum(gv('cq-descuento'))||0)>0;
   // Un turno de 24 h no es diurno ni nocturno: no lleva el tipo (5-nov-2026)
   var jornada=c.turno+' horas'+(+c.turno===24?'':tipo==='nocturno'?' nocturnas':tipo==='diurno'?' diurnas':'');
   var porJ=c.contratacion==='jornadas';
@@ -2085,12 +2136,12 @@ function cqTextosAuto(c,mod,precio,tipo,jornadas){
   // con "Con descuento" si lo hay. La nota de festivos va en la línea bajo la tabla.
   // Por jornadas en Médica Sur: PRECIO = total de las jornadas (con el recargo de festivos, si hay).
   if(marca==='ms'&&porJ&&mod==='paquete_jornadas'){
-    t['cq-tx-precio']=precio!=null?((cqNum(gv('cq-descuento'))||0)>0?'Con descuento ':'')+'$'+cqMoneda(precio)+' MXN (IVA incluido)':'';
+    t['cq-tx-precio']=precio!=null?(conDto?'Con descuento ':'')+'$'+cqMoneda(precio)+' MXN (IVA incluido)':'';
   }
   // Médica Sur por jornada (membresía): SERVICIO = «N días de servicio · 2 días/semana (lun y mié)» y PRECIO = el total.
   if(marca==='ms'&&mod==='por_jornada'){
     t['cq-tx-servicio']=porJ?(jornadas||'—')+' días de servicio':(jornadas||'—')+' días de servicio · '+dsem;
-    t['cq-tx-precio']=precio!=null&&jornadas?((cqNum(gv('cq-descuento'))||0)>0?'Con descuento ':'')+'$'+cqMoneda(cqR2(precio*jornadas))+' MXN (IVA incluido)':'';
+    t['cq-tx-precio']=precio!=null&&jornadas?(conDto?'Con descuento ':'')+'$'+cqMoneda(cqR2(precio*jornadas))+' MXN (IVA incluido)':'';
   }
   // Canalización / administración de medicamentos: JORNADA = solo el turno (Diurna, Nocturna o Mixta; sin horas: si no se
   // elige turno queda vacía y sale en faltantes); SERVICIO = el procedimiento y el día; PRECIO = solo el monto con IVA.
@@ -2163,23 +2214,24 @@ function cqRenderProtocolos(){
   var lbl=document.getElementById('cq-protos-lbl');if(lbl)lbl.textContent=esCanal()?'Protocolo que se anexa (no aplica en canalización y administración de medicamentos)':'Protocolo que se anexa *';
   var lista=(CQ.catalogos&&CQ.catalogos.protocolos||[]).filter(function(x){return x.marca===marca;});
   if(!lista.length){box.innerHTML='<span class="cq-msg">'+(CQ.catalogos?'No hay protocolos para esta marca.':'Conecta la base de datos para ver los protocolos.')+'</span>';return;}
-  var sug=cqProtocoloSugerido();
+  var sugs=cqProtocolosSugeridos(),sug=sugs[0]||null;
   // Al cambiar la marca de una cotización guardada se quitan los protocolos de la otra marca y vuelve el de la regla.
   var deLaMarca=new Set(lista.map(function(x){return x.codigo;})),ajenos=Array.from(CQ.protos).filter(function(k){return!deLaMarca.has(k);});
   if(ajenos.length){ajenos.forEach(function(k){CQ.protos.delete(k);});CQ.protosManual=false;}
-  if(!CQ.protosManual){CQ.protos=new Set(sug?[sug]:[]);}
-  box.innerHTML=lista.map(function(x){var on=CQ.protos.has(x.codigo);return'<label class="cq-proto'+(x.codigo===sug?' sug':'')+'"><input type="checkbox" '+(on?'checked':'')+' onchange="cqTogProto(\''+x.codigo+'\',this.checked)"> '+cqEsc(x.nombre)+(x.codigo===sug?' <small>por regla</small>':'')+'</label>';}).join('');
+  if(!CQ.protosManual){CQ.protos=new Set(sugs);}
+  box.innerHTML=lista.map(function(x){var on=CQ.protos.has(x.codigo),regla=sugs.indexOf(x.codigo)>=0;return'<label class="cq-proto'+(regla?' sug':'')+'"><input type="checkbox" '+(on?'checked':'')+' onchange="cqTogProto(\''+x.codigo+'\',this.checked)"> '+cqEsc(x.nombre)+(regla?' <small>por regla</small>':'')+'</label>';}).join('');
   cqAvisoProtocolo();
 }
 function cqTogProto(cod,on){CQ.protosManual=true;if(on)CQ.protos.add(cod);else CQ.protos.delete(cod);cqMarcarCambio();cqAvisoProtocolo();}
 // Si se quita el protocolo que dicta la regla (o se queda sin ninguno), aviso visible debajo de los protocolos.
 function cqAvisoProtocolo(){
   var d=document.getElementById('cq-protos-aviso');if(!d)return;
-  var lista=(CQ.catalogos&&CQ.catalogos.protocolos)||[],sug=cqProtocoloSugerido(),existe=lista.some(function(x){return x.codigo===sug;});
+  var lista=(CQ.catalogos&&CQ.catalogos.protocolos)||[],sugs=cqProtocolosSugeridos().filter(function(s){return lista.some(function(x){return x.codigo===s;});});
   var nom=function(c){var x=lista.filter(function(y){return y.codigo===c;})[0];return x?x.nombre:c;};
   if(esCanal()){d.style.display=CQ.protos.size?'':'none';d.innerHTML=CQ.protos.size?'⚠️ Canalización y administración de medicamentos no lleva protocolo de home care: quítalo si no corresponde.':'';return;}
-  var msg=!lista.length?'':!CQ.protos.size?'La cotización va sin protocolo. Según las reglas siempre se anexa el del perfil'+(existe?': <strong>'+cqEsc(nom(sug))+'</strong>':'')+'.':
-    existe&&!CQ.protos.has(sug)?'Según las reglas, para este perfil va el <strong>'+cqEsc(nom(sug))+'</strong> y lo quitaste. Revisa antes de enviar.':'';
+  var faltan=sugs.filter(function(s){return!CQ.protos.has(s);});
+  var msg=!lista.length?'':!CQ.protos.size?'La cotización va sin protocolo. Según las reglas siempre se anexa el '+(sugs.length>1?'de cada perfil':'del perfil')+(sugs.length?': <strong>'+sugs.map(function(s){return cqEsc(nom(s));}).join(', ')+'</strong>':'')+'.':
+    faltan.length?'Según las reglas, '+(sugs.length>1?'para uno de los perfiles':'para este perfil')+' va el <strong>'+faltan.map(function(s){return cqEsc(nom(s));}).join(', ')+'</strong> y lo quitaste. Revisa antes de enviar.':'';
   d.style.display=msg?'':'none';d.innerHTML=msg?'⚠️ '+msg:'';
 }
 
@@ -2256,6 +2308,7 @@ function cqRecalcular(){
     tp.textContent=marca!=='ms'?'':ver?'PRECIO = total del periodo: $'+cqMoneda(pa)+' por día × '+dp+' días = $'+cqMoneda(cqR2(pa*dp))+' IVA incluido':'Falta el precio por día o los días del periodo para el total';}
   cqRenderProtocolos();
   pintarFestivos();
+  pxSincronizarCq();
   cqMarcarCambio();
 }
 // Total de la cotización = precio acordado (calculado o a mano) + complemento. Es lo que se guarda como precio
@@ -2267,13 +2320,274 @@ function cqDesglose(){
   else{var sub=cqR2(t/1.16);cqSet('cq-subtotal','$'+cqMoneda(sub));cqSet('cq-iva','$'+cqMoneda(cqR2(t-sub)));}
   var w=document.getElementById('cq-total-adic-wrap');if(w)w.style.display=ad?'':'none';cqSet('cq-total-adic',ad&&t!=null?'$'+cqMoneda(t):'');
   var m=document.getElementById('cq-precio-modo');if(m)m.textContent=(CQ.precioManual?'Editado a mano':'Lista − descuento'+(CQ.festivosSinDto&&cqNum(gv('cq-descuento'))?' (los festivos van sin descuento)':''))+(ad?' · sin el complemento':'');
+  if(typeof pxPintarTotal==='function')pxPintarTotal();
 }
 function cqPrecioManual(){CQ.precioManual=true;cqDesglose();var c=cqCalculo();if(c&&!CQ.manualTextos['cq-tx-precio']){var a=cqTextosAuto(c,gv('cq-modalidad'),cqTotal(),gv('cq-turno-tipo'),cqNum(gv('cq-dias-periodo')));cqSet('cq-tx-precio',a['cq-tx-precio']);}
   cqPintarAdicionales(c,gv('cq-modalidad'),c?cqJornadasAdicionales(c,gv('cq-modalidad'),cqNum(gv('cq-dias-periodo'))):null,CQ.adicionalesTotal||0);cqMarcarCambio();}
 function cqPrecioAuto(){CQ.precioManual=false;cqRecalcular();}
 function cqTextoManual(el){CQ.manualTextos[el.id]=true;el.classList.add('manual');cqMarcarCambio();}
-function cqRegenerarTextos(){CQ.manualTextos={};cqRecalcular();}
+function cqRegenerarTextos(){CQ.manualTextos={};EXTRAS.forEach(function(ex){ex.manual={};});cqRecalcular();}
 function cqMarcarCambio(){if(CQ.cargando)return;CQ.sucio=true;if(CQ.id)cqMsg('Cambios sin guardar');}
+
+// ══ Varios perfiles en una cotización (V0030, 1-dic-2026) ══
+// En Turno, «Añadir perfil» agrega hasta 3 perfiles al que se cotiza (4 en total), cada uno con su turno y sus días
+// (membresía) o sus jornadas y desde cuándo (por jornadas). Todos con la misma forma de contratación y, en Cotización, la
+// misma modalidad de cobro; cada uno con su precio, descuento, complemento y renglón de la tabla. El PDF y el contrato
+// llevan un renglón por perfil y el total.
+// Supervisión: un perfil más bajo que el que recomendó el Perfilador (perfilBase) solo va los días (o fechas) en que va uno
+// igual o más alto; uno igual o más alto puede ir cualquier día. La BD revisa lo mismo al guardar (_cotizacion_perfiles_validar).
+// El perfil 1 sigue en las variables de siempre (turno, contrato, diasSel…); los demás, en EXTRAS. Para calcular uno se
+// ponen sus datos en esas variables mientras dura el cálculo (pxCon) y se usan las mismas funciones de precio y textos.
+const PX_MAX=4;  // (EXTRAS, PX_FORZADO, PX_FECHA, FEST_PX y PX_FIRMA_CQ se declaran junto a las variables del Perfilador)
+function pxNuevo(){return{perfil:null,turno:null,jornadas:null,fini:null,diasSel:[],diasPeriodo:null,turnoTipo:'',descuento:null,
+  precioManual:false,precio:null,compAplica:false,compMonto:null,compTexto:'',tx:{perfil:'',jornada:'',servicio:'',precio:''},manual:{},aviso:null};}
+function pxCopia(ex){var o=Object.assign({},ex);delete o._r;return JSON.parse(JSON.stringify(o));}
+// Calcula con los datos del perfil adicional en las variables del perfil 1 (y las regresa al terminar).
+function pxCon(ex,fn){var g=[turno,jornadas,diasSel,dias,PX_FORZADO,PX_FECHA];
+  PX_FORZADO=ex.perfil;turno=ex.turno;jornadas=contrato==='jornadas'?ex.jornadas:null;diasSel=(ex.diasSel||[]).slice();
+  dias=contrato==='membresia'?(diasSel.length||null):null;PX_FECHA=contrato==='jornadas'?(ex.fini||null):null;
+  try{return fn();}finally{turno=g[0];jornadas=g[1];diasSel=g[2];dias=g[3];PX_FORZADO=g[4];PX_FECHA=g[5];}}
+function pxPuede(){return !!marca&&!esCanal()&&!(isSCS()&&producto&&producto!=='premium');}
+function pxNombre(k){return k&&PM[k]?PM[k].name:'—';}
+function pxRef(){return perfilBase()||getProfile();}
+function pxRango(k){return HIERARCHY.indexOf(k);}
+function pxBajo(ex){return !!ex.perfil&&pxRango(ex.perfil)<pxRango(pxRef());}
+function pxFechas(ini,n){var out=[];if(!ini||!(n>=1))return out;for(var k=0;k<Math.ceil(n);k++)out.push(sumarDias(ini,k));return out;}
+// Días de la semana (membresía) o fechas (por jornadas) en que va al menos un perfil igual o más alto que el recomendado.
+function pxSupervision(){var r=pxRango(pxRef()),s={},jor=contrato==='jornadas';
+  if(pxRango(getProfile())>=r)(jor?pxFechas(gv('fi-inicio-top'),jornadas):diasSel).forEach(function(x){s[x]=1;});
+  EXTRAS.forEach(function(ex){if(ex.perfil&&pxRango(ex.perfil)>=r)(jor?pxFechas(ex.fini||gv('fi-inicio-top'),ex.jornadas):ex.diasSel||[]).forEach(function(x){s[x]=1;});});
+  return s;}
+// Días o fechas en que un perfil más bajo iría solo.
+function pxSolos(ex){if(!pxBajo(ex))return[];var s=pxSupervision();
+  if(contrato==='membresia')return(ex.diasSel||[]).filter(function(d){return!s[d];});
+  if(contrato==='jornadas')return pxFechas(ex.fini||gv('fi-inicio-top'),ex.jornadas).filter(function(f){return!s[f];});
+  return[];}
+const PX_DIA_LARGO={lun:'lunes',mar:'martes',mie:'miércoles',jue:'jueves',vie:'viernes',sab:'sábado',dom:'domingo'};
+function pxFechaCorta(iso){return new Date(iso+'T12:00:00').toLocaleDateString('es-MX',{day:'numeric',month:'short'}).replace('.','');}
+function pxLista(l){return l.length>1?l.slice(0,-1).join(', ')+' y '+l[l.length-1]:l.join('');}
+function pxMsgSupervision(i,solos){var ex=EXTRAS[i],jor=contrato==='jornadas',n=solos.length;
+  var cuando=(n>1?'los días ':'el ')+(jor?pxLista(solos.slice(0,4).map(pxFechaCorta))+(n>4?' y '+(n-4)+' más':''):pxLista(solos.map(function(d){return PX_DIA_LARGO[d];})));
+  return'La '+pxNombre(ex.perfil)+' (perfil '+(i+2)+') iría sola '+cuando+', sin la '+pxNombre(pxRef())+' que recomendó el Perfilador. '+
+    'Un perfil más bajo que el recomendado no puede ir sin supervisión: '+(jor?'ajusta sus jornadas':'quita '+(n>1?'esos días':'ese día'))+' o haz otra cotización para cubrirlo.';}
+function pxErrores(){var e=[];
+  EXTRAS.forEach(function(ex,i){var n='Perfil '+(i+2);
+    if(!ex.perfil)e.push({i:i,msg:n+': elige el perfil'});
+    else if(!ex.turno)e.push({i:i,msg:n+': elige el turno'});
+    else if(ex.turno===24&&!con24())e.push({i:i,msg:n+': esta marca no tiene turno de 24 horas'});
+    else if(contrato==='membresia'&&!(ex.diasSel&&ex.diasSel.length))e.push({i:i,msg:n+': marca sus días de servicio'});
+    else if(contrato==='jornadas'&&!(ex.jornadas>=1))e.push({i:i,msg:n+': pon su número de jornadas'});
+    else{var s=pxSolos(ex);if(s.length)e.push({i:i,msg:pxMsgSupervision(i,s),supervision:true});}});
+  return e;}
+function pxListos(){return pxErrores().length===0;}
+function pxFirmaTurno(){return EXTRAS.map(function(ex){return[ex.perfil,ex.turno,(ex.diasSel||[]).join(','),ex.jornadas,ex.fini].join(':');}).join(';');}
+// «Cuidadora · 8 h · membresía (mié y vie)» / «… · 3 jornadas desde el 16 dic»
+function pxResumen(k,h,lista,n,fini){return pxNombre(k)+' · '+(h||'—')+' h · '+(contrato==='jornadas'?(n||'—')+' jornada'+(n===1?'':'s')+(fini?' desde el '+pxFechaCorta(fini):''):
+  'membresía'+(lista&&lista.length?' ('+diasTexto(lista)+')':''));}
+
+// ── Pestaña Turno ──
+// Desde fuera (cambió el perfil 1, la contratación…) se borran los avisos de un día que no se dejó marcar.
+function pxPintarTurno(conservarAvisos){
+  var w=document.getElementById('px-turno');if(!w)return;
+  if(!conservarAvisos)EXTRAS.forEach(function(ex){ex.aviso=null;});
+  if(!pxPuede()){EXTRAS=[];w.innerHTML='';return;}
+  var b=pxRef(),total=1+EXTRAS.length,errs=pxErrores();
+  var h='<div class="sec-lbl">👥 Perfiles de esta cotización <span class="px-cuenta">· '+total+' de '+PX_MAX+'</span></div>'+
+    '<div class="cq-hint">Perfil 1: <strong>'+cqEsc(pxNombre(getProfile()))+'</strong>'+(turno?' · '+turno+' h':'')+' (el de arriba). '+
+    (EXTRAS.length?'Todos van '+(contrato==='jornadas'?'por jornadas':contrato==='membresia'?'con membresía':'con la misma forma de contratación')+'. ':'')+
+    (b?'Un perfil más bajo que la '+cqEsc(pxNombre(b))+' solo va los días en que va ella (con supervisión); uno igual o más alto puede ir cualquier día.':'')+'</div>';
+  EXTRAS.forEach(function(ex,i){h+=pxTarjeta(ex,i,b,errs);});
+  if(total<PX_MAX)h+='<button class="btn btn-ghost btn-sm solo-edita px-agregar" onclick="pxAgregar()"'+(contrato?'':' disabled title="Elige primero la forma de contratación"')+'>➕ Añadir perfil</button>';
+  w.innerHTML=h;
+  EXTRAS.forEach(function(_,i){pxFestivosTurno(i);});
+}
+function pxTarjeta(ex,i,b,errs){
+  var ib=pxRango(b),e=errs.filter(function(x){return x.i===i;})[0],msg=(e&&e.msg)||ex.aviso||'';
+  var s='<div class="px-card"><div class="px-card-head"><strong>Perfil '+(i+2)+'</strong>'+(ex.perfil?'<span>'+cqEsc(pxResumen(ex.perfil,ex.turno,ex.diasSel,ex.jornadas,ex.fini))+'</span>':'<span class="cq-msg">elige el perfil</span>')+
+    '<button class="btn btn-ghost btn-sm solo-edita" onclick="pxQuitar('+i+')" title="Quitar este perfil">✕ Quitar</button></div>';
+  s+='<div class="perfil-cotizar px-perfiles">'+HIERARCHY.map(function(k,j){var bajo=j<ib;
+    return'<span class="pc'+(k===ex.perfil?' on':'')+'" onclick="pxPerfil('+i+',\''+k+'\')" title="'+(bajo?'Más bajo que el recomendado: solo va los días en que va la '+cqEsc(pxNombre(b)):'Igual o más alto que el recomendado: puede ir cualquier día')+'">'+
+      PM[k].icon+' '+PM[k].name+(bajo?' <small>· con supervisión</small>':'')+'</span>';}).join('')+'</div>';
+  s+='<div class="turno-grid px-turnos">'+[8,12,16,24].map(function(hh){var av=con24()||hh!==24,pr=ex.perfil&&av?pxCon(ex,function(){return precioServicio(ex.perfil,hh);}):null;
+    return'<div class="tcard'+(ex.turno===hh?' on':'')+(av?'':' disabled')+'" onclick="pxTurno('+i+','+hh+')"><div class="tn">'+hh+' horas</div><div class="th">'+(pr!=null?'$'+fmt(pr)+' MXN':'—')+'</div></div>';}).join('')+'</div>';
+  if(contrato==='membresia'){var sup=pxBajo(ex)?pxSupervision():null;
+    s+='<div class="px-dias">'+DIAS_SEMANA.map(function(d){var on=(ex.diasSel||[]).indexOf(d)>=0,no=!!sup&&!sup[d];
+      return'<div class="tcard'+(on?' on':'')+(no?' px-no':'')+'" onclick="pxDia('+i+',\''+d+'\')"'+(no?' title="Ese día no va la '+cqEsc(pxNombre(b))+': la '+cqEsc(pxNombre(ex.perfil))+' iría sin supervisión"':'')+'><div class="tn">'+DIA_CORTO[d]+'</div></div>';}).join('')+'</div>';}
+  else if(contrato==='jornadas'){var ini=ex.fini||gv('fi-inicio-top'),fin=ex.jornadas>=1&&ini?sumarDias(ini,Math.ceil(ex.jornadas)-1):'';
+    s+='<div class="g3 px-jorn"><div class="fl"><label>Jornadas *</label><input type="number" min="1" step="1" placeholder="Ej. 3" value="'+(ex.jornadas||'')+'" oninput="pxJornadas('+i+',this.value)"></div>'+
+      '<div class="fl"><label>Desde</label><input type="date" value="'+cqEsc(ini||'')+'" onchange="pxFecha('+i+',this.value)"></div>'+
+      '<div class="fl"><label>Hasta</label><input type="date" id="px-ffin-'+i+'" value="'+fin+'" readonly tabindex="-1" class="ct-calculado"><div class="cq-hint">Último día de servicio</div></div></div>'+
+      '<div class="aviso-regla ok" id="px-fest-'+i+'" style="display:none;margin-top:6px"></div>';}
+  s+='<div class="aviso-regla'+(e&&!e.supervision?' media':'')+'" id="px-aviso-'+i+'"'+(msg?'':' style="display:none"')+'>'+(msg?((e&&e.supervision)||(!e&&ex.aviso)?'⛔ ':'')+cqEsc(msg):'')+'</div>';
+  return s+'</div>';
+}
+// Sin repintar (para no perder el campo donde se escribe): avisos, fecha final y festivos de cada perfil.
+function pxAvisosTurno(){var errs=pxErrores();
+  EXTRAS.forEach(function(ex,i){var a=document.getElementById('px-aviso-'+i),e=errs.filter(function(x){return x.i===i;})[0],msg=(e&&e.msg)||ex.aviso||'';
+    if(a){a.style.display=msg?'':'none';a.className='aviso-regla'+(e&&!e.supervision?' media':'');a.innerHTML=msg?((e&&e.supervision)||(!e&&ex.aviso)?'⛔ ':'')+cqEsc(msg):'';}
+    var ff=document.getElementById('px-ffin-'+i),ini=ex.fini||gv('fi-inicio-top');if(ff)ff.value=ex.jornadas>=1&&ini?sumarDias(ini,Math.ceil(ex.jornadas)-1):'';
+    pxFestivosTurno(i);});}
+function pxFestivosTurno(i){var ex=EXTRAS[i],d=document.getElementById('px-fest-'+i);if(!d||!ex)return;
+  var t=ex.perfil&&ex.turno&&contrato==='jornadas'?pxCon(ex,function(){return jornRango()?festivosTexto(ex.perfil,ex.turno):'';}):'';
+  d.style.display=t?'':'none';d.innerHTML=t;}
+function pxCambio(repintar){
+  if(repintar)pxPintarTurno(true);else pxAvisosTurno();
+  updateBtns();if(typeof opcPintar==='function')opcPintar();cqMarcarCambio();pxCargarFestivos();}
+function pxAgregar(){
+  if(!pxPuede()||1+EXTRAS.length>=PX_MAX)return;
+  if(!contrato){showToast('⚠️ Elige primero la forma de contratación','err');return;}
+  EXTRAS.push(pxNuevo());if(!CQ.cargando)CQ.protosManual=false;pxCambio(true);}
+function pxQuitar(i){EXTRAS.splice(i,1);if(!CQ.cargando)CQ.protosManual=false;pxCambio(true);}
+function pxPerfil(i,k){var ex=EXTRAS[i];if(!ex)return;ex.perfil=k;ex.aviso=null;ex.manual={};if(!CQ.cargando)CQ.protosManual=false;pxCambio(true);}
+function pxTurno(i,h){var ex=EXTRAS[i];if(!ex)return;ex.turno=h;ex.aviso=null;pxCambio(true);}
+function pxDia(i,d){var ex=EXTRAS[i];if(!ex)return;var k=ex.diasSel.indexOf(d);ex.aviso=null;
+  if(k>=0)ex.diasSel.splice(k,1);
+  else if(pxBajo(ex)&&!pxSupervision()[d]){ex.aviso=pxMsgSupervision(i,[d]);pxCambio(true);
+    showToast('⛔ La '+pxNombre(ex.perfil)+' no puede ir sola el '+PX_DIA_LARGO[d]+': haz otra cotización para cubrir ese día','err');return;}
+  else{ex.diasSel.push(d);ex.diasSel.sort(function(a,b){return DIAS_SEMANA.indexOf(a)-DIAS_SEMANA.indexOf(b);});}
+  pxCambio(true);}
+function pxJornadas(i,v){var ex=EXTRAS[i];if(!ex)return;var n=parseInt(v,10);ex.jornadas=n>=1?n:null;ex.aviso=null;pxCambio(false);}
+function pxFecha(i,v){var ex=EXTRAS[i];if(!ex)return;ex.fini=v&&v!==gv('fi-inicio-top')?v:null;ex.aviso=null;pxCambio(true);}
+
+// ── Festivos de cada perfil por jornadas (sus fechas pueden ser otras que las del perfil 1) ──
+function pxFestEstado(){var est='ok';EXTRAS.forEach(function(ex){if(contrato!=='jornadas'||!(ex.jornadas>=1))return;
+  var e=pxCon(ex,function(){return festEstado();});if(e!=='ok'&&e!=='na'&&est==='ok')est=e;});return est;}
+async function pxCargarFestivos(){
+  if(contrato!=='jornadas')return;
+  var pend=[];EXTRAS.forEach(function(ex){if(!(ex.jornadas>=1))return;pxCon(ex,function(){var r=jornRango();if(!r)return;var k=r.desde+'|'+r.hasta;
+    if(FEST.clave!==k&&(!FEST_PX[k]||FEST_PX[k].estado==='error')&&!pend.some(function(x){return x.k===k;}))pend.push({k:k,r:r});});});
+  if(!pend.length)return;
+  await Promise.all(pend.map(async function(x){FEST_PX[x.k]={estado:'cargando',lista:[]};
+    try{var y=await execSP('rpc_festivos_entre',{desde:x.r.desde,hasta:x.r.hasta});FEST_PX[x.k]={estado:'ok',lista:y.festivos||[]};}
+    catch(e){FEST_PX[x.k]={estado:'error',lista:[]};}}));
+  if(step===4)pxAvisosTurno();
+  if(step===5){var s=CQ.sucio;pxRecalcularTodos();if(CQ.cargando||OPC.restaurando)CQ.sucio=s;}
+}
+
+// ── Pestaña Cotización: un bloque de servicio y precio por perfil, sus renglones en la tabla y el TOTAL ──
+// Precio, textos y complemento de un perfil adicional, con la modalidad del perfil 1.
+function pxCalc(i){var ex=EXTRAS[i];if(!ex||!ex.perfil||!ex.turno)return null;
+  return pxCon(ex,function(){
+    var c=cqCalculo();if(!c)return null;
+    var mod=gv('cq-modalidad')||cqModalidadSugerida(c),perm=cqModalidadesPermitidas(c);
+    var dp=mod==='paquete_jornadas'?ex.jornadas:(marca==='ms'&&mod==='por_jornada'?(ex.diasPeriodo||null):null);
+    var lista=perm.indexOf(mod)>=0?cqPrecioLista(c,mod,dp):{v:null,o:'Esta modalidad no aplica a este perfil'};
+    var nj=cqJornadasAdicionales(c,mod,dp),pj=ex.compAplica&&ex.compMonto>0?ex.compMonto:0,adTot=pj&&nj?cqR2(pj*nj):0;
+    var rf=mod==='paquete_jornadas'&&c.festivos_sin_descuento?(c.recargo_festivos_total||0):0,d=ex.descuento||0;
+    var precio=ex.precioManual?ex.precio:(lista.v!=null?cqR2(cqR2(cqR2(lista.v-rf)*(1-d/100))+rf):null);
+    var total=precio==null?null:cqR2(precio+adTot);
+    var tx=cqTextosAuto(c,mod,total,ex.turnoTipo,dp,d);
+    // Por jornadas con otra fecha de inicio que el perfil 1: sus días en SERVICIO
+    if(contrato==='jornadas'&&ex.fini&&ex.jornadas>=1)tx['cq-tx-servicio']+=' · del '+pxFechaCorta(ex.fini)+' al '+pxFechaCorta(sumarDias(ex.fini,Math.ceil(ex.jornadas)-1));
+    return{c:c,mod:mod,modOk:perm.indexOf(mod)>=0,dp:dp,lista:lista,nj:nj,adTot:adTot,rf:rf,precio:precio,total:total,tx:tx};});}
+function pxImporte(total,mod,dp){return total==null?null:mod==='por_jornada'&&dp?cqR2(total*dp):total;}
+// Total de la propuesta: lo que cobra cada perfil (por jornada con días del periodo: precio × días). Sin perfiles
+// adicionales es el de siempre (cqTotal).
+function cqTotalPropuesta(){var t=cqTotal();if(!EXTRAS.length||t==null)return t;
+  var s=pxImporte(t,gv('cq-modalidad'),cqNum(gv('cq-dias-periodo')));
+  for(var i=0;i<EXTRAS.length;i++){var r=EXTRAS[i]._r;if(!r||r.total==null)return null;s+=pxImporte(r.total,r.mod,r.dp);}
+  return cqR2(s);}
+function pxTextoTotal(){var t=cqTotalPropuesta(),mod=gv('cq-modalidad');if(t==null)return'';
+  return'$'+cqMoneda(t)+' MXN'+(mod==='mensualidad'?' mensuales':mod==='por_jornada'&&!cqNum(gv('cq-dias-periodo'))?' por jornada':'')+' (IVA incluido)';}
+// «Perfil 2 | Enfermera Titulada · 12 h · membresía (lun, mar y vie) | Servicio y precio»
+function pxTituloHtml(n,resumen){return'<span class="px-num">Perfil '+n+'</span><span class="px-que">'+cqEsc(resumen)+'</span><span class="px-cap">Servicio y precio</span>';}
+function pxModNombre(m){var x=CQ_MODALIDADES_BASE.filter(function(y){return y.codigo===m;})[0];return x?x.nombre:(m||'—');}
+function pxBloque(ex,i){var p='px'+i+'-',lim=function(k){return LIMITES_TEXTO[k]||200;};
+  return'<div class="px-bloque" id="'+p+'bloque"><div class="sec-lbl px-titulo">'+pxTituloHtml(i+2,pxResumen(ex.perfil,ex.turno,ex.diasSel,ex.jornadas,ex.fini))+'</div>'+
+    '<div class="g4"><div class="fl"><label>Turno del servicio</label><select id="'+p+'turno-tipo" onchange="pxCampo('+i+',\'turnoTipo\',this.value)">'+
+      [['','— Sin especificar —'],['diurno','Diurno'],['nocturno','Nocturno'],['mixto','Mixto']].map(function(o){return'<option value="'+o[0]+'"'+(ex.turnoTipo===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></div>'+
+    '<div class="fl"><label>Modalidad de cobro</label><input type="text" id="'+p+'modalidad" readonly class="ct-calculado"><div class="cq-hint">La misma del perfil 1</div></div>'+
+    '<div class="fl" id="'+p+'dias-wrap"><label id="'+p+'dias-lbl">Jornadas del paquete</label><input type="number" id="'+p+'dias-periodo" min="1" value="'+(ex.diasPeriodo||'')+'" oninput="pxCampo('+i+',\'diasPeriodo\',cqNum(this.value))"></div>'+
+    '<div class="fl"><label>Precio de lista (código)</label><input type="text" id="'+p+'precio-lista" readonly><div class="cq-hint" id="'+p+'precio-origen"></div></div></div>'+
+    '<div class="g4"><div class="fl"><label>Descuento %</label><input type="number" id="'+p+'descuento" min="0" max="100" step="0.5" placeholder="0" value="'+(ex.descuento!=null?ex.descuento:'')+'" oninput="pxCampo('+i+',\'descuento\',cqNum(this.value))"><div class="cq-hint">Máximo habitual: 20 %. No se aplica a festivos ni al complemento</div></div>'+
+    '<div class="fl"><label>Precio acordado (IVA incluido) *</label><input type="number" id="'+p+'precio" step="0.01" oninput="pxPrecioManual('+i+',this.value)"><div class="cq-hint" id="'+p+'precio-modo"></div></div>'+
+    '<div class="fl"><label>Subtotal · IVA 16 %</label><input type="text" id="'+p+'subtotal-iva" readonly></div>'+
+    '<div class="fl"><label>&nbsp;</label><button class="btn btn-ghost btn-sm" onclick="pxPrecioAuto('+i+')">↺ Usar precio calculado</button></div></div>'+
+    '<div class="g4 px-adic"><div class="fl"><label class="cq-check"><input type="checkbox" id="'+p+'comp-aplica"'+(ex.compAplica?' checked':'')+' onchange="pxComplemento('+i+',this.checked)"> Aplica complemento</label>'+
+      '<input type="number" id="'+p+'comp-monto" min="0" step="0.01" placeholder="Monto por jornada" value="'+(ex.compMonto!=null?ex.compMonto:'')+'"'+(ex.compAplica?'':' style="display:none"')+' oninput="pxCampo('+i+',\'compMonto\',cqNum(this.value))"></div>'+
+    '<div class="fl px-comp-texto-wrap"'+(ex.compAplica?'':' style="display:none"')+'><label>Texto del complemento <span class="cq-comp-cuenta" id="'+p+'comp-cuenta"></span></label>'+
+      '<textarea id="'+p+'comp-texto" rows="3" data-lim="cot.complemento_texto" maxlength="'+lim('cot.complemento_texto')+'" placeholder="Aplica complemento de …" oninput="pxCompTexto('+i+',this.value)">'+cqEsc(ex.compTexto||'')+'</textarea></div>'+
+    '<div class="fl" id="'+p+'total-adic-wrap" style="display:none"><label>Total con complemento (IVA incluido)</label><input type="text" id="'+p+'total-adic" readonly class="ct-calculado"></div>'+
+    '<div class="fl px-comp-hint"><div class="cq-hint" id="'+p+'adic-hint"></div></div></div></div>';}
+function pxTablaHtml(){var h='';
+  EXTRAS.forEach(function(ex,i){var p='px'+i+'-tx-';
+    h+=['perfil','jornada','servicio','precio'].map(function(k){return'<input type="text" id="'+p+k+'" data-lim="cot.texto_'+k+'" maxlength="'+(LIMITES_TEXTO['cot.texto_'+k]||200)+'"'+
+      (ex.manual[k]?' class="manual"':'')+' value="'+cqEsc(ex.tx[k]||'')+'" title="Perfil '+(i+2)+'" oninput="pxTexto('+i+',\''+k+'\',this)">';}).join('');
+    if(ex.compAplica)h+='<div class="px-comp"></div><div class="px-comp"></div><div class="px-comp cq-comp-vista" id="px'+i+'-comp-vista"></div><div class="px-comp"></div>';});
+  return h+'<div class="px-total">TOTAL</div><div class="px-total"></div><div class="px-total"></div><div class="px-total" id="px-total-txt"></div>';}
+function pxFirmaCq(){return EXTRAS.map(function(ex){return[ex.perfil,ex.turno,(ex.diasSel||[]).join(','),ex.jornadas,ex.fini,ex.compAplica?1:0].join(':');}).join(';')+'|'+contrato+'|'+marca;}
+// Pinta los bloques y los renglones si cambió qué perfiles hay; si no, solo recalcula (no se pierde el campo donde se escribe).
+function pxSincronizarCq(forzar){
+  var w=document.getElementById('px-cq'),t=document.getElementById('px-tabla'),tb=document.querySelector('#cq-panel .cq-tabla:not(.px-tabla)');if(!w||!t)return;
+  var lbl=document.getElementById('cq-svc-lbl');
+  if(lbl){lbl.classList.toggle('px-titulo',!!EXTRAS.length);  // con un solo perfil, como siempre
+    if(EXTRAS.length)lbl.innerHTML=pxTituloHtml(1,pxResumen(getProfile(),turno,diasSel,jornadas,null));else lbl.textContent='Servicio y precio';}
+  if(tb)tb.classList.toggle('con-px',!!EXTRAS.length);
+  if(!EXTRAS.length){w.innerHTML='';t.innerHTML='';t.style.display='none';PX_FIRMA_CQ=null;return;}
+  var f=pxFirmaCq();
+  if(forzar||f!==PX_FIRMA_CQ){w.innerHTML=EXTRAS.map(pxBloque).join('');t.innerHTML=pxTablaHtml();t.style.display='';PX_FIRMA_CQ=f;soloConsulta('cq-panel');}
+  pxRecalcularTodos();}
+function pxRecalcularTodos(){EXTRAS.forEach(function(_,i){pxRecalcular(i);});pxPintarTotal();}
+function pxRecalcular(i){var ex=EXTRAS[i],p='px'+i+'-';if(!ex)return;var r=pxCalc(i);ex._r=r;if(!r||!document.getElementById(p+'bloque'))return;
+  cqSet(p+'modalidad',pxModNombre(r.mod)+(r.modOk?'':' · no aplica a este perfil'));
+  var dw=document.getElementById(p+'dias-wrap'),di=document.getElementById(p+'dias-periodo'),dl=document.getElementById(p+'dias-lbl');
+  var verDias=r.mod==='paquete_jornadas'||(marca==='ms'&&r.mod==='por_jornada');
+  if(dw)dw.style.visibility=verDias?'visible':'hidden';
+  if(di){di.readOnly=r.mod==='paquete_jornadas';di.classList.toggle('ct-calculado',di.readOnly);if(r.mod==='paquete_jornadas')di.value=ex.jornadas||'';}
+  if(dl)dl.textContent=r.mod==='paquete_jornadas'?'Jornadas del paquete':'Días del periodo *';
+  cqSet(p+'precio-lista',r.lista.v!=null?'$'+cqMoneda(r.lista.v):'Sin precio en el código');
+  var po=document.getElementById(p+'precio-origen');if(po)po.textContent=r.lista.o||'';
+  if(!ex.precioManual)cqSet(p+'precio',r.precio!=null?r.precio:'');
+  cqSet(p+'subtotal-iva',r.total!=null?'$'+cqMoneda(cqR2(r.total/1.16))+' · $'+cqMoneda(cqR2(r.total-cqR2(r.total/1.16))):'');
+  var tw=document.getElementById(p+'total-adic-wrap');if(tw)tw.style.display=r.adTot?'':'none';cqSet(p+'total-adic',r.adTot&&r.total!=null?'$'+cqMoneda(r.total):'');
+  var pm=document.getElementById(p+'precio-modo');if(pm)pm.textContent=(ex.precioManual?'Editado a mano':'Lista − descuento'+(r.rf&&ex.descuento?' (los festivos van sin descuento)':''))+(r.adTot?' · sin el complemento':'');
+  var ah=document.getElementById(p+'adic-hint');
+  if(ah){if(ex.compAplica&&!(ex.compMonto>0))ah.innerHTML='<span class="sev-media">Pon el monto por jornada del complemento.</span>';
+    else if(!r.adTot)ah.textContent=ex.compAplica&&!r.nj?'El complemento no aplica a esta modalidad de cobro.':'';
+    else ah.innerHTML='Complemento $'+cqMoneda(ex.compMonto)+' por jornada × '+fmt(r.nj)+(r.mod==='mensualidad'?' jornadas al mes':r.mod==='por_jornada'?' jornada':' jornadas')+' = <strong>$'+cqMoneda(r.adTot)+'</strong> · se suma encima del precio acordado'+
+      (cqComplementoTexto(ex.compTexto)?'':' · <span class="sev-media">escribe de qué es el complemento</span>');}
+  // Textos de su renglón: los automáticos se rehacen; los escritos a mano se quedan. Al abrir una guardada, lo que no es
+  // el texto automático de hoy se toma como escrito a mano (como en el perfil 1).
+  var g=ex.txGuardado;
+  ['perfil','jornada','servicio','precio'].forEach(function(k){var auto=r.tx['cq-tx-'+k]||'';
+    if(g&&g[k]!=null&&g[k]!==auto){var m=k==='precio'?String(g[k]).match(/[\d,]+(\.\d+)?/):null;
+      if(!(m&&ex.precioGuardado!=null&&Math.abs(cqNum(m[0])-Number(ex.precioGuardado))<0.01)){ex.manual[k]=true;ex.tx[k]=g[k];}}
+    if(!ex.manual[k])ex.tx[k]=auto;
+    var el=document.getElementById(p+'tx-'+k);if(el){if(el.value!==ex.tx[k])el.value=ex.tx[k];el.classList.toggle('manual',!!ex.manual[k]);}});
+  if(g)delete ex.txGuardado;
+  pxPintarComp(i);}
+function pxPintarComp(i){var ex=EXTRAS[i],p='px'+i+'-',v=document.getElementById(p+'comp-vista'),t=cqComplementoTexto(ex.compTexto);
+  if(v){v.textContent=t||'Escribe el texto del complemento junto al monto';v.classList.toggle('vacio',!t);}
+  var k=document.getElementById(p+'comp-cuenta');if(k){var n=(ex.compTexto||'').replace(/\s+/g,' ').trim().length;k.textContent=n+' / '+(LIMITES_TEXTO['cot.complemento_texto']||200);}}
+function pxPintarTotal(){var d=document.getElementById('px-total-txt');if(d)d.textContent=EXTRAS.length?pxTextoTotal():'';}
+function pxCampo(i,campo,v){var ex=EXTRAS[i];if(!ex)return;ex[campo]=v;pxRecalcular(i);pxPintarTotal();cqMarcarCambio();}
+function pxPrecioManual(i,v){var ex=EXTRAS[i];if(!ex)return;ex.precioManual=true;ex.precio=cqNum(v);pxRecalcular(i);pxPintarTotal();cqMarcarCambio();}
+function pxPrecioAuto(i){var ex=EXTRAS[i];if(!ex)return;ex.precioManual=false;ex.precio=null;pxRecalcular(i);pxPintarTotal();cqMarcarCambio();}
+function pxComplemento(i,on){var ex=EXTRAS[i];if(!ex)return;ex.compAplica=on;if(!on){ex.compMonto=null;ex.compTexto='';}else if(!ex.compTexto)ex.compTexto=CQ_COMP_PREFIJO;
+  pxSincronizarCq(true);cqMarcarCambio();
+  var t=document.getElementById('px'+i+'-comp-texto');if(on&&t)setTimeout(function(){t.focus();t.setSelectionRange(t.value.length,t.value.length);},0);}
+function pxCompTexto(i,v){var ex=EXTRAS[i];if(!ex)return;ex.compTexto=v;pxRecalcular(i);cqMarcarCambio();cqMedir();}
+function pxTexto(i,k,el){var ex=EXTRAS[i];if(!ex)return;ex.tx[k]=el.value;ex.manual[k]=true;el.classList.add('manual');cqMarcarCambio();}
+function pxPayload(ex,i){var r=ex._r||pxCalc(i)||{},mod=gv('cq-modalidad')||null,comp=ex.compAplica&&ex.compMonto>0;
+  return{perfil:ex.perfil,turno_horas:ex.turno,turno_tipo:ex.turnoTipo||null,contratacion:contrato,
+    dias_semana_lista:contrato==='membresia'?(ex.diasSel||[]).slice():null,fecha_inicio:contrato==='jornadas'?(ex.fini||gv('fi-inicio-top')||null):null,
+    dias_periodo:r.dp!=null?r.dp:null,modalidad_cobro:mod,precio_lista:r.lista?r.lista.v:null,precio_lista_origen:r.lista?r.lista.o:null,
+    descuento_pct:ex.descuento,precio_acordado:r.total!=null?r.total:null,precio_acordado_manual:!!ex.precioManual,
+    complemento_jornada:comp?ex.compMonto:null,complemento_texto:comp?(ex.compTexto||'').replace(/\s+/g,' ').trim():null,adicionales_total:r.adTot||0,
+    textos:{perfil:ex.tx.perfil,jornada:ex.tx.jornada,servicio:ex.tx.servicio,precio:ex.tx.precio},calculo:r.c||null};}
+// Lo que impide guardar por los perfiles adicionales (null si nada).
+function pxBloqueoGuardar(){var e=pxErrores();if(e.length)return e[0].msg;
+  for(var i=0;i<EXTRAS.length;i++){var ex=EXTRAS[i],n='Perfil '+(i+2)+': ';
+    if(ex.compAplica&&!(ex.compMonto>0))return n+'pon el monto por jornada del complemento o desmarca la casilla';
+    if(ex.compAplica&&!cqComplementoTexto(ex.compTexto))return n+'escribe de qué es el complemento';
+    var r=ex._r||pxCalc(i);if(r&&!r.modOk)return n+'la modalidad de cobro del perfil 1 ('+pxModNombre(r.mod)+') no aplica a este perfil';}
+  return null;}
+// Protocolos por regla: el de cada perfil (cuidadora de bebé o niño = Nana), sin repetir.
+function cqProtocolosSugeridos(){var out=[],p1=cqProtocoloSugerido();if(p1)out.push(p1);
+  if(!marca||esCanal())return out;var ped=cqPediatrico();
+  EXTRAS.forEach(function(ex){if(!ex.perfil)return;var c=marca+'_'+{c:ped?'nana':'cuidador',a:ped?'auxiliar_infantil':'auxiliar',e:ped?'enfermeria_infantil':'enfermeria'}[ex.perfil];
+    if(out.indexOf(c)<0)out.push(c);});
+  return out;}
 
 function cqPayload(){
   var c=cqCalculo();var actor=cqSesion()||gv('fi-asesor');
@@ -2293,14 +2607,18 @@ function cqPayload(){
     textos:{perfil:gv('cq-tx-perfil'),jornada:gv('cq-tx-jornada'),servicio:gv('cq-tx-servicio'),precio:gv('cq-tx-precio'),
       complemento:cqAdicionales().monto?cqAdicionales().texto.replace(/\s+/g,' ').trim():null,
       incluir_nota_festivos:document.getElementById('cq-festivos').checked},
-    protocolos:Array.from(CQ.protos).map(function(k){return{codigo:k,origen:k===cqProtocoloSugerido()?'derivado':'manual'};}),
-    observaciones:gv('cq-observaciones'),calculo:c};
+    protocolos:Array.from(CQ.protos).map(function(k){return{codigo:k,origen:cqProtocolosSugeridos().indexOf(k)>=0?'derivado':'manual'};}),
+    observaciones:gv('cq-observaciones'),calculo:c,
+    // Perfiles 2 a 4 (V0030): cada uno con su servicio, su precio (con su complemento) y los textos de su renglón
+    perfiles_adicionales:EXTRAS.map(pxPayload)};
 }
 async function cqGuardar(enLote){
   if(!getProfile()||!marca||!canLeave(4)){showToast('⚠️ Completa el Perfilador hasta el turno','err');return;}
   if(CQ.id&&CQ.estado&&CQ.estado!=='borrador'){if(enLote)return;return cqNuevaVersion();}
   var ad=cqAdicionales();if(ad.marcado&&!ad.monto){showToast('⚠️ Pon el monto por jornada del complemento o desmarca la casilla','err');return;}
   if(ad.monto&&!cqComplementoTexto(ad.texto)){showToast('⚠️ Escribe de qué es el complemento en «Texto del complemento»','err');return;}
+  var bx=pxBloqueoGuardar();if(bx){showToast('⚠️ '+bx,'err');return;}
+  var fx=pxFestEstado();if(fx!=='ok'){pxCargarFestivos();showToast('⏳ Revisando los días festivos de los otros perfiles; guarda en un momento','err');return;}
   // Por jornadas: no se guarda sin haber revisado los festivos del periodo (el precio iría sin su recargo).
   var fe=festEstado();if(fe!=='na'&&fe!=='ok'){if(fe!=='cargando')cargarFestivos();
     showToast(fe==='error'?'⚠️ No se pudieron revisar los días festivos: se reintenta; guarda en un momento':'⏳ Revisando los días festivos del periodo; guarda en un momento','err');return;}
@@ -2477,9 +2795,9 @@ async function cqEliminar(){
 // La opción activa vive en las variables del Perfilador y en los campos de la pantalla; las demás se guardan en OPC.lista.
 var OPC={lista:[],act:0,festSucio:null};
 var OPC_CAMPOS=['cq-turno-tipo','cq-modalidad','cq-dias-periodo','cq-descuento','cq-precio-acordado','cq-tx-perfil','cq-tx-jornada','cq-tx-servicio','cq-tx-precio','cq-comp-monto','cq-comp-texto'];
-function opcT(){return{perfilElegido:perfilElegido,turno:turno,contrato:contrato,jornadas:jornadas,dias:dias,diasSel:diasSel.slice()};}
-function opcAsignarT(t){perfilElegido=t.perfilElegido;turno=t.turno;contrato=t.contrato;jornadas=t.jornadas;dias=t.dias;diasSel=(t.diasSel||[]).slice();}
-function opcFirma(){return firmaTurno()+'|'+getProfile();}
+function opcT(){return{perfilElegido:perfilElegido,turno:turno,contrato:contrato,jornadas:jornadas,dias:dias,diasSel:diasSel.slice(),extras:EXTRAS.map(pxCopia)};}
+function opcAsignarT(t){perfilElegido=t.perfilElegido;turno=t.turno;contrato=t.contrato;jornadas=t.jornadas;dias=t.dias;diasSel=(t.diasSel||[]).slice();EXTRAS=(t.extras||[]).map(pxCopia);}
+function opcFirma(){return firmaTurno()+'|'+getProfile()+'|'+pxFirmaTurno();}
 function opcQ(){var v={};OPC_CAMPOS.forEach(function(id){v[id]=gv(id);});
   return{v:v,comp:document.getElementById('cq-comp-aplica').checked,
     cq:{id:CQ.id,folio:CQ.folio,version:CQ.version,estado:CQ.estado,asesorNombre:CQ.asesorNombre,manualTextos:Object.assign({},CQ.manualTextos),
@@ -2487,7 +2805,7 @@ function opcQ(){var v={};OPC_CAMPOS.forEach(function(id){v[id]=gv(id);});
       protos:Array.from(CQ.protos),protosManual:CQ.protosManual,sucio:CQ.sucio,faltantes:CQ.faltantes,firma:CQ.firma}};}
 // La lista siempre tiene al menos la opción que se está editando.
 function opcAsegurar(){if(!OPC.lista.length){OPC.lista=[{id:CQ.id,folio:CQ.folio,estado:CQ.estado,letra:null,casoId:null,resp:null}];OPC.act=0;}}
-function opcGuardarActual(){opcAsegurar();var it=OPC.lista[OPC.act];if(it.remoto)return;it.t=opcT();it.q=opcQ();it.firmaActual=opcFirma();if(step===5&&cqTotal()!=null){it.total=cqTotal();it.firmaTotal=it.firmaActual;}}
+function opcGuardarActual(){opcAsegurar();var it=OPC.lista[OPC.act];if(it.remoto)return;it.t=opcT();it.q=opcQ();it.firmaActual=opcFirma();if(step===5&&cqTotalPropuesta()!=null){it.total=cqTotalPropuesta();it.firmaTotal=it.firmaActual;}}
 function opcCasoId(){for(var i=0;i<OPC.lista.length;i++)if(OPC.lista[i].casoId)return OPC.lista[i].casoId;return null;}
 function opcAbierto(){var r=null;OPC.lista.forEach(function(it){var c=it.resp&&it.resp.cotizacion;if(c&&c.caso_estado)r=c.caso_estado;else if(it.meta&&it.meta.caso_estado)r=it.meta.caso_estado;});return r===null||r==='cotizando';}
 // Letra que se ve: la de la BD si ya se guardó; si no, la siguiente libre del caso.
@@ -2497,22 +2815,26 @@ function opcPerfilDe(t){var b=perfilBase();if(b&&t.perfilElegido&&HIERARCHY.inde
 function opcContratoTexto(t){if(t.contrato==='jornadas')return(t.jornadas||'—')+' jornada'+(t.jornadas===1?'':'s');if(t.contrato==='membresia')return'Membresía · '+(t.diasSel&&t.diasSel.length?diasTexto(t.diasSel):'sin días');return'—';}
 // Precio de lista de una opción (sin descuento ni complemento): se calcula con sus valores y se regresan los de la activa.
 function opcPrecioLista(t){var g=opcT(),v=null;opcAsignarT(t);
-  try{var c=cqCalculo();if(c){var l=cqPrecioLista(c,cqModalidadSugerida(c),c.jornadas);v=l?l.v:null;}}catch(e){v=null;}
+  try{var c=cqCalculo();if(c){var mod=cqModalidadSugerida(c),l=cqPrecioLista(c,mod,c.jornadas);v=l?l.v:null;
+    // Con perfiles adicionales, la suma de las listas de todos (con la modalidad del perfil 1)
+    EXTRAS.forEach(function(ex){if(v==null)return;var x=ex.perfil&&ex.turno?pxCon(ex,function(){var c2=cqCalculo();return c2?cqPrecioLista(c2,mod,c2.jornadas).v:null;}):null;v=x==null?null:v+x;});}}catch(e){v=null;}
   opcAsignarT(g);return v;}
 // Datos de cada opción para pintarla (la activa, con lo que hay en pantalla).
 function opcInfo(i){var it=OPC.lista[i],act=i===OPC.act;
   if(it.remoto){var m=it.meta||{},tm={contrato:m.contratacion,jornadas:m.dias_periodo!=null?Number(m.dias_periodo):null,diasSel:m.dias_semana_lista||[]};
-    return{perfil:m.perfil_nombre||'—',corto:{c:'Cuidadora',a:'Auxiliar',e:'Enfermera'}[m.perfil]||m.perfil_nombre||'—',horas:m.turno_horas?m.turno_horas+' h':'—',
+    var mas=m.perfiles>1?' + '+(m.perfiles-1):'';
+    return{perfil:(m.perfil_nombre||'—')+mas,corto:({c:'Cuidadora',a:'Auxiliar',e:'Enfermera'}[m.perfil]||m.perfil_nombre||'—')+mas,horas:m.turno_horas?m.turno_horas+' h':'—',
     contrato:m.contratacion?opcContratoTexto(tm):'—',contratoCorto:m.contratacion==='jornadas'?(tm.jornadas||'—')+' jornadas':m.contratacion==='membresia'?tm.diasSel.length+' días/sem':'—',
     precio:m.precio_acordado!=null?Number(m.precio_acordado):null,
     estado:etapaBadge(m),folio:m.folio,guardada:true};}
   var t=act?opcT():(it.t||opcT()),pk=opcPerfilDe(t);
   var c=it.resp&&it.resp.cotizacion,precio=null,lista=false;
-  if(act&&step===5&&cqTotal()!=null)precio=cqTotal();
-  else if(c&&c.precio_acordado!=null&&!(it.q&&it.q.cq.sucio)&&(act?opcFirma():it.firmaActual)===it.firmaGuardada)precio=Number(c.precio_acordado);
+  if(act&&step===5&&cqTotalPropuesta()!=null)precio=cqTotalPropuesta();
+  else if(c&&c.precio_acordado!=null&&!(it.q&&it.q.cq.sucio)&&(act?opcFirma():it.firmaActual)===it.firmaGuardada)precio=Number(c.total_propuesta!=null?c.total_propuesta:c.precio_acordado);
   else if(!act&&it.total!=null&&it.firmaTotal===it.firmaActual)precio=it.total;
   else{precio=opcPrecioLista(t);lista=precio!=null;}
-  return{perfil:pk?PM[pk].name:'—',corto:pk?{c:'Cuidadora',a:'Auxiliar',e:'Enfermera'}[pk]:'—',horas:t.turno?t.turno+' h':'—',contrato:opcContratoTexto(t),
+  var mas=t.extras&&t.extras.length?' + '+t.extras.length:'';
+  return{perfil:pk?PM[pk].name+mas:'—',corto:pk?{c:'Cuidadora',a:'Auxiliar',e:'Enfermera'}[pk]+mas:'—',horas:t.turno?t.turno+' h':'—',contrato:opcContratoTexto(t),
     contratoCorto:t.contrato==='jornadas'?(t.jornadas||'—')+' jornadas':t.contrato==='membresia'?(t.diasSel||[]).length+' días/sem':'—',precio:precio,lista:lista,
     estado:c?etapaBadge(c):'<span class="cq-estado">Nueva</span>',folio:it.folio,guardada:!!it.id};}
 function opcPintar(){
@@ -2551,7 +2873,7 @@ function opcRestaurar(it){
   cqPintarComplementoTexto();
   document.querySelectorAll('#cq-panel .cq-tabla input').forEach(function(e){e.classList.toggle('manual',!!CQ.manualTextos[e.id]);});
   [8,12,16,24].forEach(function(x){var e=document.getElementById('tc'+x);if(e)e.classList.toggle('on',x===turno);});
-  pintarContrato();if(step===4){pintarPerfilCotizar();renderTurnoCards();}
+  pintarContrato();if(step===4){pintarPerfilCotizar();renderTurnoCards();pxPintarTurno();}
   var sucio=q?q.cq.sucio:true;
   if(it.resp){if(opcFirma()!==it.firmaGuardada)sucio=true;OPC.restaurando=true;try{cqAplicar(it.resp);}finally{OPC.restaurando=false;}}else opcUiNueva();
   if(step===5){
@@ -2589,6 +2911,8 @@ function opcAgregar(){
   if(!canLeave(4)){goStep(4);showToast('⚠️ Completa primero esta opción (turno, contratación y días) y luego agrega otra','err');return;}
   opcGuardarActual();
   var base=OPC.lista[OPC.act],q=JSON.parse(JSON.stringify(base.q));
+  // Los perfiles adicionales se copian con sus días y descuentos; sus textos y su precio escrito a mano, no.
+  EXTRAS.forEach(function(ex){ex.manual={};ex.precioManual=false;ex.precio=null;});
   q.v['cq-precio-acordado']='';['cq-tx-perfil','cq-tx-jornada','cq-tx-servicio','cq-tx-precio','cq-modalidad'].forEach(function(id){q.v[id]='';});
   q.cq={id:null,folio:null,version:null,estado:null,asesorNombre:CQ.asesorNombre,manualTextos:{},precioManual:false,modalidadManual:false,modalidadGuardada:null,
     firmaTurnoGuardada:null,protos:[],protosManual:false,sucio:true,faltantes:null,firma:null};
@@ -2643,7 +2967,7 @@ function cqLimpiar(){
   var f=document.getElementById('cq-festivos');if(f)f.checked=true;
   CQ.adicionalesTotal=0;var ta=document.getElementById('cq-total-adic-wrap');if(ta)ta.style.display='none';cqSet('cq-total-adic','');var ca=document.getElementById('cq-comp-aplica');if(ca)ca.checked=false;var cm=document.getElementById('cq-comp-monto');if(cm){cm.value='';cm.style.display='none';}cqSet('cq-comp-texto','');cqPintarComplementoTexto();
   CQ.opcionDe=null;var ops=document.getElementById('cq-opciones');if(ops){ops.style.display='none';ops.innerHTML='';}
-  OPC.lista=[];OPC.act=0;OPC.festSucio=null;
+  OPC.lista=[];OPC.act=0;OPC.festSucio=null;EXTRAS=[];if(typeof pxSincronizarCq==='function')pxSincronizarCq(true);
   var fo=document.getElementById('cq-folio');if(fo)fo.textContent='Nueva · sin guardar';
   var es=document.getElementById('cq-estado');if(es)es.style.display='none';
   ['cq-btn-enviada','cq-btn-version','cq-btn-pdf','cq-btn-firma','cq-btn-borrar','cq-btn-opcion'].forEach(function(id){var b=document.getElementById(id);if(b){b.style.display='none';b.disabled=false;}});
@@ -2684,6 +3008,16 @@ function cqCargar(r){
   // En la BD el precio acordado ya trae el complemento: en pantalla va sin él (se suma en cqTotal).
   CQ.precioManual=!!c.precio_acordado_manual;if(CQ.precioManual)cqSet('cq-precio-acordado',c.precio_acordado==null?'':cqR2(Number(c.precio_acordado)-Number(c.adicionales_total||0)));
   CQ.protos=new Set((c.protocolos||[]).map(function(x){return x.codigo;}));CQ.protosManual=true;
+  // Perfiles 2 a 4 (V0030). Por jornadas, una fecha igual a la del perfil 1 la sigue si esta cambia.
+  EXTRAS=(c.perfiles_adicionales||[]).map(function(a){var ex=pxNuevo();ex.perfil=a.perfil;ex.turno=+a.turno_horas===18?16:a.turno_horas;
+    ex.diasSel=(a.dias_semana_lista||[]).slice();ex.jornadas=a.contratacion==='jornadas'&&a.dias_periodo!=null?Math.max(1,Math.round(Number(a.dias_periodo))):null;
+    ex.fini=a.contratacion==='jornadas'&&a.fecha_inicio&&a.fecha_inicio!==c.fecha_inicio_probable?a.fecha_inicio:null;
+    ex.diasPeriodo=a.modalidad_cobro==='por_jornada'&&a.dias_periodo!=null?Number(a.dias_periodo):null;ex.turnoTipo=a.turno_tipo||'';
+    ex.descuento=a.descuento_pct!=null?Number(a.descuento_pct):null;
+    ex.compAplica=a.complemento_jornada!=null&&Number(a.complemento_jornada)>0;ex.compMonto=ex.compAplica?Number(a.complemento_jornada):null;ex.compTexto=ex.compAplica?(a.complemento_texto||''):'';
+    ex.precioManual=!!a.precio_acordado_manual;ex.precio=ex.precioManual&&a.precio_acordado!=null?cqR2(Number(a.precio_acordado)-Number(a.adicionales_total||0)):null;
+    ex.txGuardado={perfil:a.texto_perfil,jornada:a.texto_jornada,servicio:a.texto_servicio,precio:a.texto_precio};ex.precioGuardado=a.precio_acordado;return ex;});
+  pxCargarFestivos();
   cqSet('cq-pac-nombre',pa.nombre_capturado||[pa.nombres,pa.apellidos].filter(Boolean).join(' '));cqSet('cq-pac-fnac',pa.fecha_nacimiento);cqSet('cq-pac-dx',pa.diagnostico);
   cqSet('cq-cli-rfc',cl.rfc);cqSet('cq-cli-curp',cl.curp);cqSet('cq-cli-cp',cl.dom_cp);cqSet('cq-cli-alcaldia',cl.dom_alcaldia_municipio);
   cqSet('cq-observaciones',c.observaciones);document.getElementById('cq-festivos').checked=c.incluir_nota_festivos!==false;
@@ -2855,7 +3189,7 @@ async function cqListar(){
     dlFilas('cq',r.cotizaciones);
     if(!r.cotizaciones.length){box.innerHTML='<div class="cq-vacio">No hay cotizaciones con ese filtro.</div>';return;}
     box.innerHTML='<table class="cq-lista"><thead><tr>'+dlTh('cq')+'<th>Folio</th><th>Destinatario</th><th>Marca</th><th>Perfil · turno</th><th>Servicio</th><th>Precio</th><th>Estado</th><th>Faltan</th><th>Avisos</th><th>Creada · actualizada</th></tr></thead><tbody>'+
-      r.cotizaciones.map(function(c){return'<tr class="fila" onclick="cqVerDetalle(\''+c.id+'\')">'+dlTd('cq',c)+'<td><strong>'+cqEsc(c.folio)+'</strong>'+(c.vigente===false?'<div class="cq-msg">Versión anterior</div>':'')+'<div class="cq-msg">'+cqEsc(c.asesor_nombre||'')+'</div></td><td>'+cqEsc(c.destinatario||'—')+'<div class="cq-msg">'+cqEsc(c.dest_correo||'')+'</div></td><td>'+cqEsc(c.marca_nombre||'—')+'</td><td>'+cqEsc(c.perfil_nombre||'—')+(c.turno_horas?' · '+c.turno_horas+'h':'')+'</td><td>'+cqEsc(c.texto_servicio||'—')+'</td><td>'+(c.precio_acordado!=null?'$'+cqMoneda(c.precio_acordado):'—')+'</td><td>'+etapaBadge(c)+'</td><td>'+(c.faltantes?'<span class="sev-media">'+c.faltantes+'</span>':'<span class="cq-ok">0</span>')+'</td><td>'+(c.advertencias?'<span class="sev-media">'+c.advertencias+'</span>':'0')+'</td><td class="cq-msg">'+dlFechas(c)+'</td></tr>';}).join('')+'</tbody></table>';
+      r.cotizaciones.map(function(c){return'<tr class="fila" onclick="cqVerDetalle(\''+c.id+'\')">'+dlTd('cq',c)+'<td><strong>'+cqEsc(c.folio)+'</strong>'+(c.vigente===false?'<div class="cq-msg">Versión anterior</div>':'')+'<div class="cq-msg">'+cqEsc(c.asesor_nombre||'')+'</div></td><td>'+cqEsc(c.destinatario||'—')+'<div class="cq-msg">'+cqEsc(c.dest_correo||'')+'</div></td><td>'+cqEsc(c.marca_nombre||'—')+'</td><td>'+cqEsc(c.perfil_nombre||'—')+(c.turno_horas?' · '+c.turno_horas+'h':'')+(c.perfiles>1?' <span class="cq-msg">+ '+(c.perfiles-1)+' perfil'+(c.perfiles>2?'es':'')+'</span>':'')+'</td><td>'+cqEsc(c.texto_servicio||'—')+'</td><td>'+(c.precio_acordado!=null?'$'+cqMoneda(c.precio_acordado):'—')+'</td><td>'+etapaBadge(c)+'</td><td>'+(c.faltantes?'<span class="sev-media">'+c.faltantes+'</span>':'<span class="cq-ok">0</span>')+'</td><td>'+(c.advertencias?'<span class="sev-media">'+c.advertencias+'</span>':'0')+'</td><td class="cq-msg">'+dlFechas(c)+'</td></tr>';}).join('')+'</tbody></table>';
   }catch(e){box.innerHTML='<div class="cq-vacio">⚠️ '+cqEsc(e.message)+'</div>';}
 }
 async function cqVerDetalle(id){
@@ -2867,6 +3201,10 @@ async function cqVerDetalle(id){
     ['Perfil',cqEsc(c.perfil_nombre||'—')],['Turno · días',cqEsc((c.turno_horas||'—')+' h · '+(c.contratacion==='jornadas'?(c.dias_periodo!=null?Number(c.dias_periodo):'—')+' jornadas':(c.dias_semana||'—')+' días/sem'+(c.dias_semana_lista&&c.dias_semana_lista.length?' ('+diasTexto(c.dias_semana_lista)+')':'')))],['Modalidad',cqEsc(c.modalidad_cobro||'—')],
     ['Precio de lista',c.precio_lista!=null?'$'+cqMoneda(c.precio_lista)+' <span class="cq-msg">('+cqEsc(c.precio_lista_origen||'')+')</span>':'—'],
     ['Descuento',c.descuento_pct!=null?c.descuento_pct+' %':'—'],['Precio acordado',c.precio_acordado!=null?'<strong>$'+cqMoneda(c.precio_acordado)+'</strong>':'—']];
+  // Perfiles 2 a 4 (V0030) y el total de todos
+  (c.perfiles_adicionales||[]).forEach(function(a){kv.push(['Perfil '+a.orden,cqEsc((a.perfil_nombre||a.perfil)+' · '+(a.turno_horas||'—')+' h · '+(a.contratacion==='jornadas'?(a.dias_periodo!=null?Number(a.dias_periodo):'—')+' jornadas':diasTexto(a.dias_semana_lista||[])))+
+    (a.precio_acordado!=null?' · <strong>$'+cqMoneda(a.precio_acordado)+'</strong>':'')]);});
+  if(c.total_propuesta!=null)kv.push(['Total de la propuesta','<strong>$'+cqMoneda(c.total_propuesta)+'</strong>']);
   if(c.firma_estado)kv.push(['Firma electrónica',cqFirmaTexto(c).replace(/^✍️ <strong>Firma:<\/strong> /,'')]);
   var acc='<button class="btn btn-sm btn-primary" onclick="cqAbrir(\''+c.id+'\')">✏️ Abrir en el cotizador</button>';
   if(LAMBDA_URL&&conPdf(c.plantilla))acc+=' <button class="btn btn-sm btn-ghost" onclick="cqVistaPrevia(\''+c.id+'\')">'+(c.firma_documento_id?'📄 PDF en Cincel':'👁 Vista previa PDF')+'</button>';
@@ -2882,7 +3220,9 @@ async function cqVerDetalle(id){
   if(c.estado==='borrador'||c.estado==='enviada')acc+=' <button class="btn btn-sm btn-ghost" onclick="cqEstadoDesdeModal(\''+c.id+'\',\'aceptada\')">✅ Aceptada</button> <button class="btn btn-sm btn-ghost" onclick="cqEstadoDesdeModal(\''+c.id+'\',\'rechazada\')">✖ Rechazada</button>';
   document.getElementById('cq-modal-body').innerHTML='<div class="cq-kv">'+kv.map(function(x){return'<div><b>'+x[0]+'</b>'+x[1]+'</div>';}).join('')+'</div>'+
     '<div class="sec-lbl" style="margin-top:6px">Tabla de la propuesta</div><div class="cq-tabla"><div class="th">Perfil</div><div class="th">Jornada</div><div class="th">Servicio</div><div class="th">Precio</div>'+
-    [d.texto_perfil,d.texto_jornada,d.texto_servicio,d.texto_precio].map(function(t){return'<div style="padding:8px 10px;border-top:1px solid var(--border);font-size:.78rem">'+cqEsc(t||'—')+'</div>';}).join('')+'</div>'+
+    // Con varios perfiles (V0030), un renglón por perfil y el TOTAL, como en el PDF
+    [d].concat(d.perfiles_adicionales||[]).map(function(f){return[f.texto_perfil,f.texto_jornada,f.texto_servicio,f.texto_precio].map(function(t){return'<div style="padding:8px 10px;border-top:1px solid var(--border);font-size:.78rem">'+cqEsc(t||'—')+'</div>';}).join('');}).join('')+
+    (d.texto_total?['TOTAL','','',d.texto_total].map(function(t){return'<div style="padding:8px 10px;border-top:2px solid var(--border);font-size:.78rem;font-weight:700;background:#F1F9FC">'+cqEsc(t)+'</div>';}).join(''):'')+'</div>'+
     '<div class="sec-lbl">Protocolos</div><div class="cq-msg">'+(d.protocolos.length?d.protocolos.map(function(p){return cqEsc(p.nombre);}).join(' · '):'Ninguno')+'</div>'+
     '<div class="cq-resultado"><div><strong>Faltantes</strong><ul id="cq-m-f"></ul></div><div><strong>Advertencias</strong><ul id="cq-m-a"></ul></div></div>'+
     '<div class="sec-lbl">Versiones del caso</div><div class="cq-protos">'+(r.versiones||[]).map(function(v){return'<span class="cq-proto'+(v.id===c.id?' sug':'')+'" onclick="cqVerDetalle(\''+v.id+'\')">V'+v.version+' · <span class="cq-estado etapa-'+cqEsc(v.etapa||v.estado)+'">'+cqEsc(v.etapa_nombre||v.estado)+'</span>'+(v.precio_acordado!=null?' · $'+cqMoneda(v.precio_acordado):'')+'</span>';}).join('')+'</div>'+
@@ -2977,6 +3317,7 @@ function reglasLimite(e){
   var id=e.id||'',r=[],igual=(document.getElementById('ct-cli-igual')||{}).checked,parte=id.replace(/^ct-(srv|cli)-/,''),valor=function(){return e.value;};
   if(CT_LIMITES[id])r.push({claves:CT_LIMITES[id],texto:valor,max:limiteTexto(CT_LIMITES[id]),ancla:id,etiqueta:etiquetaCampo(e)});
   if(CQ_LIMITES[id])r.push({claves:[CQ_LIMITES[id]],texto:valor,max:LIMITES_TEXTO[CQ_LIMITES[id]],ancla:id,etiqueta:'Texto de la tabla'});
+  else if(e.dataset&&e.dataset.lim&&/^px\d/.test(id))r.push({claves:[e.dataset.lim],texto:valor,max:LIMITES_TEXTO[e.dataset.lim],ancla:id,etiqueta:'Texto de la tabla'});
   if(id==='ct-ai-otro-desc')r.push({claves:['ai.otro'],texto:function(){return 'SÍ '+e.value;},max:LIMITES_TEXTO['ai.otro']-3,ancla:id,etiqueta:'Otro procedimiento'});
   if(NOMBRE_CLI.indexOf(id)>=0)r.push({claves:['cli_nombre'],texto:ctNombreCli,max:LIMITES_TEXTO.cli_nombre,ancla:'ct-cli-am',etiqueta:'Nombre completo del contratante'});
   if(DOM_PARTES.indexOf(parte)>=0&&id.indexOf('ct-srv-')===0)
@@ -3245,10 +3586,86 @@ function ctAvisoAnexos(){
   d.innerHTML=on?'✓ Consentimiento de procedimientos invasivos marcado por regla: la cotización incluye '+txt+'.':
     '⚠️ La cotización incluye procedimientos invasivos ('+txt+'). Según las reglas va el <strong>consentimiento de procedimientos invasivos</strong> y lo quitaste.';
 }
+// ── Contrato de una cotización con varios perfiles (V0030) ──
+// Un apartado por perfil (de la cotización; se cambian con una nueva versión de ella) con sus días o fechas, sus jornadas
+// en las fechas del contrato, su precio y su complemento. En «Horario(s)» va un renglón por perfil con sus días: el asesor
+// solo pone las horas. En la carátula, «Perfil del profesional» lleva cada uno con su precio y el precio es el total.
+const CT_CORTO={c:'Cuidadora',a:'Auxiliar',e:'Enfermera'};
+function ctPerfiles(){var t=CT.turno;return t&&t.perfiles&&t.perfiles.length>1?t.perfiles:null;}
+function ctPerfilJornadas(p,ini,fin){var t=CT.turno;if(t.contratacion==='jornadas')return Number(p.dias_periodo)||null;
+  return ctJornadasMembresia(ini,fin,p.dias_semana_lista||[]);}
+function ctPerfilDias(p,ini){var t=CT.turno;
+  if(t.contratacion==='jornadas'){var n=Math.ceil(Number(p.dias_periodo)||1),d=ini?sumarDias(ini,Number(p.desfase||0)):null;
+    return n+' jornada'+(n===1?'':'s')+(d?' · '+(n>1?'del '+pxFechaCorta(d)+' al '+pxFechaCorta(sumarDias(d,n-1)):'el '+pxFechaCorta(d)):'');}
+  return diasTexto(p.dias_semana_lista||[]);}
+// Precio y complemento de cada perfil (V0031): los del contrato (contrato.perfiles) o, si aún no se guarda, los de la
+// cotización. El asesor los ajusta aquí; «Perfil del profesional», «Complemento», el precio acordado y el total se arman
+// con ellos (igual que _contrato_perfiles_componer en la BD) y son de solo lectura.
+function ctPerfilesDatos(){var ps=ctPerfiles();if(!ps)return null;var k=CT.perfilesContrato||[];
+  return ps.map(function(p,i){var x=k.filter(function(y){return y.orden===p.orden;})[0];if(!x)return ctPPDeCotizacion(i);
+    return{orden:p.orden,precio_servicio:x.precio_servicio!=null?Number(x.precio_servicio):null,
+      complemento_importe:x.complemento_importe!=null?Number(x.complemento_importe):null,complemento_texto:x.complemento_texto||''};});}
+// Lo que trae la cotización para el perfil i: su precio sin el complemento, el importe del complemento y su texto.
+function ctPPDeCotizacion(i){var p=ctPerfiles()[i],imp=p.importe!=null?Number(p.importe):null,ci=Number(p.complemento_importe||0);
+  return{orden:p.orden,precio_servicio:imp!=null?cqR2(imp-ci):null,complemento_importe:ci||null,complemento_texto:p.complemento||''};}
+function ctPPIgualCot(i){var a=CT.pp[i],b=ctPPDeCotizacion(i);
+  return a.precio_servicio===b.precio_servicio&&(a.complemento_importe||0)===(b.complemento_importe||0)&&(a.complemento_texto||'').trim()===(b.complemento_texto||'').trim();}
+// «↺ Traer de la cotización»: el precio y el complemento de un perfil (o de todos) vuelven a los de la cotización.
+function ctPPRestablecer(i){if(!CT.pp||CT.editable===false)return;CT.pp[i]=ctPPDeCotizacion(i);ctPintarPerfiles();CT.sucio=true;
+  ctMsg('El perfil '+CT.pp[i].orden+' volvió al precio y el complemento de la cotización: guarda para conservarlo');}
+function ctPPRestablecerTodos(){if(!CT.pp||CT.editable===false)return;CT.pp=ctPerfiles().map(function(_,i){return ctPPDeCotizacion(i);});ctPintarPerfiles();CT.sucio=true;
+  ctMsg('Todos los perfiles volvieron al precio y el complemento de la cotización: guarda para conservarlos');}
+function ctPPNombre(i){var p=ctPerfiles()[i];return p.perfil_nombre||CT_CORTO[p.perfil]||'';}
+function ctPPTotal(x){return x.precio_servicio==null?null:cqR2(x.precio_servicio+(x.complemento_importe||0));}
+const CT_COMPUESTOS=['ct-perfil','ct-complemento','ct-precio','ct-total'];
+function ctComponerPerfiles(){
+  var ps=ctPerfiles();
+  CT_COMPUESTOS.forEach(function(id){var e=document.getElementById(id);if(e){e.readOnly=!!ps;e.classList.toggle('ct-calculado',!!ps);}});
+  var cw=document.getElementById('ct-complemento-wrap');if(cw)cw.style.display=ps?'none':'';
+  if(!ps||!CT.pp)return;
+  var suma=0,falta=false;
+  var perf=CT.pp.map(function(x,i){var t=ctPPTotal(x);if(t==null)falta=true;else suma+=t;
+    return ctPPNombre(i)+' '+(ps[i].turno_horas||'')+' h: '+(t==null?'sin precio':'$'+cqMoneda(t));}).join(' · ');
+  var comps=CT.pp.map(function(x,i){var txt=cqComplementoTexto(x.complemento_texto);if(!txt&&!(x.complemento_importe>0))return null;
+    return ctPPNombre(i)+': '+(txt||'Complemento')+(x.complemento_importe>0?' ($'+cqMoneda(x.complemento_importe)+')':'');}).filter(Boolean).join(' · ');
+  var total=falta?null:cqR2(suma);
+  cqSet('ct-perfil',perf);cqSet('ct-complemento',comps);cqSet('ct-precio',total);cqSet('ct-total',total);ctDesglose();
+  CT.pp.forEach(function(x,i){var e=document.getElementById('ct-pp-tot-'+i),t=ctPPTotal(x);if(e)e.textContent=t!=null?'$'+cqMoneda(t)+(CT.turno.contratacion!=='jornadas'?' al mes':''):'sin precio';
+    var b=document.getElementById('ct-pp-cot-'+i);if(b)b.disabled=CT.editable===false||ctPPIgualCot(i);});
+  var bt=document.getElementById('ct-pp-cot-todos');if(bt)bt.disabled=CT.editable===false||CT.pp.every(function(_,i){return ctPPIgualCot(i);});
+  var h=document.getElementById('ct-pp-suma');if(h)h.innerHTML=total!=null?'Total del contrato (suma de los '+CT.pp.length+' perfiles): <strong>$'+cqMoneda(total)+'</strong>':'<span class="sev-media">Falta el precio de algún perfil</span>';}
+function ctPPCambio(i,campo,v){var x=CT.pp&&CT.pp[i];if(!x)return;x[campo]=campo==='complemento_texto'?v:cqNum(v);ctComponerPerfiles();}
+function ctPintarPerfiles(){
+  var w=document.getElementById('ct-perfiles');if(!w)return;var ps=ctPerfiles();
+  w.style.display=ps?'':'none';if(!ps){w.innerHTML='';ctComponerPerfiles();return;}
+  if(!CT.pp||CT.pp.length!==ps.length)CT.pp=ctPerfilesDatos();
+  var ini=gv('ct-fini'),fin=gv('ct-ffin'),mem=CT.turno.contratacion!=='jornadas',dis=CT.editable===false?' disabled':'';
+  w.innerHTML='<div class="ct-perfiles-tit">👥 '+ps.length+' perfiles en este contrato <span class="cq-hint">· de la cotización '+cqEsc(CT.cotizacion||'')+
+    (dis?'. El contrato ya no está en borrador: el precio y el complemento de cada perfil ya no se modifican.</span></div>'
+        :'. El precio y el complemento de cada uno se pueden ajustar aquí; el perfil, su turno y sus días se cambian con una nueva versión de la cotización.</span></div>')+
+    ps.map(function(p,i){var j=ctPerfilJornadas(p,ini,fin),x=CT.pp[i];
+      return'<div class="sec-lbl px-titulo"><span class="px-num">Perfil '+p.orden+'</span><span class="px-que">'+cqEsc((p.perfil_nombre||CT_CORTO[p.perfil]||'')+' · '+
+          (p.turno_horas||'—')+' h · '+(mem?'membresía ('+ctPerfilDias(p,ini)+')':ctPerfilDias(p,ini)))+'</span><span class="px-cap" id="ct-pp-tot-'+i+'"></span></div>'+
+        '<div class="ct-perfil-det">Jornadas en el contrato: <strong>'+(j!=null?j:'—')+'</strong>'+(j==null&&mem?' <span class="cq-hint">(se calculan al poner la fecha de término)</span>':'')+
+          (dis?'':' <button type="button" class="btn btn-ghost btn-sm solo-edita ct-pp-cot" id="ct-pp-cot-'+i+'" onclick="ctPPRestablecer('+i+')" title="Precio, complemento y su texto como en la cotización">↺ Traer de la cotización'+
+            (ctPPTotal(ctPPDeCotizacion(i))!=null?' ($'+cqMoneda(ctPPTotal(ctPPDeCotizacion(i)))+')':'')+'</button>')+'</div>'+
+        '<div class="g4 ct-pp"><div class="fl"><label>Precio del servicio (IVA incluido) *</label><input type="number" step="0.01" min="0" id="ct-pp-precio-'+i+'" value="'+(x.precio_servicio!=null?x.precio_servicio:'')+'"'+dis+
+          ' oninput="ctPPCambio('+i+',\'precio_servicio\',this.value)"><div class="cq-hint">'+(mem?'Al mes, sin el complemento':'Sin el complemento')+'</div></div>'+
+        '<div class="fl"><label>Complemento (importe, IVA incluido)</label><input type="number" step="0.01" min="0" id="ct-pp-cimp-'+i+'" value="'+(x.complemento_importe!=null?x.complemento_importe:'')+'"'+dis+
+          ' placeholder="0" oninput="ctPPCambio('+i+',\'complemento_importe\',this.value)"><div class="cq-hint">'+(mem?'Al mes':'Del periodo')+'; se suma al precio del perfil</div></div>'+
+        '<div class="fl ct-pp-texto"><label>Texto del complemento</label><input type="text" id="ct-pp-ctxt-'+i+'" value="'+cqEsc(x.complemento_texto||'')+'"'+dis+
+          ' placeholder="Aplica complemento de …" oninput="ctPPCambio('+i+',\'complemento_texto\',this.value)"></div></div>';}).join('')+
+    '<div class="ct-pp-pie"><div class="cq-hint" id="ct-pp-suma"></div>'+(dis?'':'<button type="button" class="btn btn-ghost btn-sm solo-edita" id="ct-pp-cot-todos" onclick="ctPPRestablecerTodos()" title="Los '+ps.length+' perfiles con el precio y el complemento de la cotización">↺ Traer todos de la cotización</button>')+'</div>';
+  ctComponerPerfiles();}
+// Horarios: si el contrato aún no tiene, un renglón por perfil con sus días («Auxiliar: lun, mié y vie»), sin horas.
+function ctHorariosPorPerfil(){var ps=ctPerfiles();if(!ps)return;
+  var vacios=Array.from(document.querySelectorAll('#ct-horarios .ct-horario')).every(function(f){return!f.querySelector('.ct-h-dias').value.trim()&&!f.querySelector('.ct-h-ent').value&&!f.querySelector('.ct-h-sal').value;});
+  if(!vacios)return;var ini=gv('ct-fini');
+  ctRenderHorarios(ps.map(function(p){return{dias:(CT_CORTO[p.perfil]||p.perfil_nombre||'')+': '+ctPerfilDias(p,ini)};}));}
 function ctLimpiar(){
   CT={id:null,cotizacion:null,sucio:false,cargando:false,cotId:null,precioSeq:0};ctLlenarCatalogos();ctPintarPrecioAviso(null);
   ctCampos().forEach(function(e){if(e.type==='checkbox')e.checked=false;else e.value='';e.classList.remove('ct-de-cot','ct-falta','ct-invalido');});
-  ctEdad();ctExtranjero('');telSet('ct-cli-tel','');ctRenderHorarios([]);cqSet('ct-marca',authMarcas()[0]||'scs');document.getElementById('ct-marca').disabled=false;
+  ctEdad();ctExtranjero('');telSet('ct-cli-tel','');ctRenderHorarios([]);ctPintarPerfiles();cqSet('ct-marca',authMarcas()[0]||'scs');document.getElementById('ct-marca').disabled=false;
   cqSet('ct-lugar','Ciudad de México');cqSet('ct-femision',new Date().toISOString().slice(0,10));cqSet('ct-testigo',cqSesion()||'');
   cqSet('ct-testigo-correo',AUTH.usuario&&AUTH.usuario.correo||'');
   ['ct-btn-pdf','ct-btn-enviar','ct-btn-firma','ct-btn-borrar','ct-btn-servicios','ct-firma'].forEach(function(id){var e=document.getElementById(id);if(e)e.style.display='none';});
@@ -3273,20 +3690,30 @@ function ctJornadasMembresia(ini,fin,lista){
   return n;
 }
 function ctTurnoJornadas(t){return !!t&&t.contratacion==='jornadas'&&Number(t.dias_periodo)>=1;}
+// Varios perfiles (V0030): la cotización trae los perfiles adicionales; las jornadas del contrato son las de todos y, por
+// jornadas, el término es el último día del que termina al final (cada uno conserva su distancia al inicio del perfil 1).
+function ctVarios(t){return !!t&&!!(t.perfiles_adicionales&&t.perfiles_adicionales.length);}
+function ctJornadasVarios(t,ini,fin){var n=ctJornadasMembresia(ini,fin,t.dias_semana_lista);if(n==null)return null;
+  t.perfiles_adicionales.forEach(function(a){var x=ctJornadasMembresia(ini,fin,a.dias_semana_lista||[]);n+=x||0;});return n;}
+function ctFinVarios(t,ini){var u=Math.ceil(Number(t.dias_periodo))-1;
+  t.perfiles_adicionales.forEach(function(a){u=Math.max(u,Number(a.desfase||0)+Math.ceil(Number(a.dias_periodo||1))-1);});return sumarDias(ini,u);}
+function ctSumaJornadas(t){return Number(t.dias_periodo)+t.perfiles_adicionales.reduce(function(s,a){return s+Number(a.dias_periodo||0);},0);}
 function ctTurnoMembresia(t){return !!t&&t.contratacion==='membresia'&&!!(t.dias_semana_lista&&t.dias_semana_lista.length);}
 // Por jornadas (6-nov-2026): las jornadas del contrato se pueden cambiar (de inicio salen las de la cotización); el término es
 // el último día de servicio: inicio + jornadas − 1 (19-nov-2026; antes era el día siguiente). Canalización: una visita, el mismo día. Cada cambio de inicio, jornadas o término rehace el precio.
 function ctAutoFechas(origen){
   var t=CT.turno;if(CT.cargando||!t)return;
   var ini=gv('ct-fini');
-  if(ctTurnoJornadas(t)){
+  if(ctTurnoJornadas(t)&&ctVarios(t)){
+    cqSet('ct-jornadas',ctSumaJornadas(t));if(ini)cqSet('ct-ffin',ctFinVarios(t,ini));
+  }else if(ctTurnoJornadas(t)){
     var canal=t.tipo_servicio==='canalizacion',n=cqNum(gv('ct-jornadas'));
     if(canal||!(n>=1)){n=Number(t.dias_periodo);cqSet('ct-jornadas',n);}
     if(ini)cqSet('ct-ffin',sumarDias(ini,canal?0:Math.ceil(n)-1));
   }else if(ctTurnoMembresia(t)){
-    var m=ctJornadasMembresia(ini,gv('ct-ffin'),t.dias_semana_lista);cqSet('ct-jornadas',m==null?'':m);
+    var m=ctVarios(t)?ctJornadasVarios(t,ini,gv('ct-ffin')):ctJornadasMembresia(ini,gv('ct-ffin'),t.dias_semana_lista);cqSet('ct-jornadas',m==null?'':m);
   }
-  ctHintsFechas();ctPrecioContrato(origen);
+  ctHintsFechas();ctPintarPerfiles();ctPrecioContrato(origen);
 }
 // Precio del contrato con sus fechas y jornadas (rpc_contrato_precio → _contrato_precio_calculado en la BD): por jornadas
 // y por jornada con días del periodo. Con las de la cotización da su mismo precio; si cambian, se rehace y sale el letrero.
@@ -3316,10 +3743,18 @@ function ctPintarPrecioAviso(r){
 }
 function ctHintsFechas(){
   var t=CT.turno,hj=document.getElementById('ct-jornadas-hint'),hf=document.getElementById('ct-ffin-hint');if(!hj||!hf)return;
-  var jor=ctTurnoJornadas(t),mem=ctTurnoMembresia(t),canal=jor&&t.tipo_servicio==='canalizacion';
-  document.getElementById('ct-jornadas').readOnly=mem||canal;document.getElementById('ct-ffin').readOnly=jor;
-  document.getElementById('ct-jornadas').classList.toggle('ct-calculado',mem||canal);document.getElementById('ct-ffin').classList.toggle('ct-calculado',jor);
-  if(jor){
+  var jor=ctTurnoJornadas(t),mem=ctTurnoMembresia(t),canal=jor&&t.tipo_servicio==='canalizacion',varios=ctVarios(t),fija=mem||canal||(jor&&varios);
+  document.getElementById('ct-jornadas').readOnly=fija;document.getElementById('ct-ffin').readOnly=jor;
+  document.getElementById('ct-jornadas').classList.toggle('ct-calculado',fija);document.getElementById('ct-ffin').classList.toggle('ct-calculado',jor);
+  var n=varios?1+t.perfiles_adicionales.length:1;
+  if(jor&&varios){
+    hf.textContent='Último día de servicio del perfil que termina al final. No se imprime.';
+    hj.textContent='Las jornadas de los '+n+' perfiles de la cotización. Para cambiarlas, haz una nueva versión de la cotización.';
+  }else if(mem&&varios){
+    var ini0=gv('ct-fini'),fin0=gv('ct-ffin');
+    hf.textContent='La pone el asesor; con ella se calculan las jornadas. No se imprime.';
+    hj.textContent=ini0&&fin0&&fin0>=ini0?'Se calcula: las jornadas de los '+n+' perfiles del '+fechaCorta(ini0)+' al '+fechaCorta(fin0):'Se calcula al poner la fecha de término (los '+n+' perfiles, cada uno con sus días)';
+  }else if(jor){
     hf.textContent=canal?'Canalización: el mismo día del inicio. No se imprime.':'Último día de servicio. No se imprime.';
     hj.textContent=canal?'De la cotización: 1 visita':'La cotización trae '+Number(t.dias_periodo)+' jornadas. Si cambias las jornadas o el inicio, el precio se recalcula.';
   }else if(mem){
@@ -3333,7 +3768,7 @@ function ctNuevo(){ctLimpiar();ciRenderLista(null);NR.sucio=false;nrMsg('');docu
 function ctCerrar(){if(CT.sucio&&!confirm('Hay cambios sin guardar. ¿Cerrar de todos modos?'))return;document.getElementById('ct-panel').style.display='none';CT.sucio=false;ciRenderLista(null);}
 function ctCargar(r){
   var k=r.contrato,cl=k.cliente||{},pa=k.paciente||{},ai=k.anexo_invasivo||{},nr=k.anexo_no_reanimacion||{},d=r.documento||{};
-  ctLimpiar();CT.cargando=true;CT.id=k.id;CT.cotizacion=k.cotizacion_folio||null;CT.turno=k.cotizacion_turno||null;CT.cotId=k.cotizacion_id||null;
+  ctLimpiar();CT.cargando=true;CT.id=k.id;CT.cotizacion=k.cotizacion_folio||null;CT.turno=k.cotizacion_turno||null;CT.perfilesContrato=k.perfiles||[];CT.pp=null;CT.editable=k.estado==='borrador'||k.estado==='listo_para_firma';CT.cotId=k.cotizacion_id||null;
   cqSet('ct-cot',k.cotizacion_folio);cqSet('ct-marca',k.marca);
   cqSet('ct-pac-nombre',d.pac_nombre);cqSet('ct-pac-fnac',pa.fecha_nacimiento);CT.edadCapturada=pa.fecha_nacimiento?null:(pa.edad_capturada==null?null:pa.edad_capturada);ctEdad();
   cqSet('ct-pac-dx',pa.diagnostico);cqSet('ct-pac-ec',pa.estado_clinico);cqSet('ct-pac-decide',pa.capacidad_decidir==null?'':String(pa.capacidad_decidir));
@@ -3366,7 +3801,11 @@ function ctCargar(r){
     var antes=gv('ct-jornadas')+'|'+gv('ct-ffin');ctAutoFechas('carga');
     if(gv('ct-jornadas')+'|'+gv('ct-ffin')!==antes){CT.sucio=true;ctMsg('Jornadas o fecha de término calculadas: guarda para conservarlas');}}
   else ctPintarPrecioAviso(r.precio_calculado);
-  ctHintsFechas();ctMedir();
+  if(k.estado==='borrador'||k.estado==='listo_para_firma')ctHorariosPorPerfil();
+  // Varios perfiles: el precio y la carátula salen de los perfiles; si al abrirlo cambian (contrato anterior a V0031), queda por guardar
+  var previo=CT_COMPUESTOS.map(gv).join('|');ctHintsFechas();ctPintarPerfiles();
+  if(ctPerfiles()&&CT.editable&&CT_COMPUESTOS.map(gv).join('|')!==previo){CT.sucio=true;ctMsg('Se armaron el precio y la carátula con el precio de cada perfil: guarda para conservarlos');}
+  ctMedir();
 }
 function ctAplicar(r){
   var k=r.contrato,editable=k.estado==='borrador'||k.estado==='listo_para_firma';
@@ -3409,6 +3848,9 @@ function ctNumONull(id){var n=cqNum(gv(id));return n==null?null:n;}
 function ctPayload(){
   var t=ctNumONull('ct-total'),dec=gv('ct-pac-decide');
   return{id:CT.id,marca:gv('ct-marca')||'scs',
+    // Varios perfiles (V0031): precio y complemento de cada uno; la BD arma con ellos el precio y la carátula
+    perfiles:ctPerfiles()&&CT.pp?CT.pp.map(function(x){return{orden:x.orden,precio_servicio:x.precio_servicio,complemento_importe:x.complemento_importe,
+      complemento_texto:x.complemento_texto};}):null,
     contrato:{cuenta_expediente:gv('ct-expediente'),lugar_firma:gv('ct-lugar'),fecha_emision:gv('ct-femision'),fecha_inicio:gv('ct-fini'),fecha_termino:gv('ct-ffin'),
       jornadas_contratadas:ctNumONull('ct-jornadas'),texto_perfil:gv('ct-perfil'),servicio_solicitado:gv('ct-servicio'),
       srv_calle:gv('ct-srv-calle'),srv_numero:gv('ct-srv-numero'),srv_colonia:gv('ct-srv-colonia'),srv_alcaldia_municipio:gv('ct-srv-alcaldia'),
