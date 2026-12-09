@@ -109,7 +109,7 @@ header{background:var(--teal-d);color:#fff;padding:12px 28px;display:flex;align-
 .memb-btn .mt{font-size:.76rem;font-weight:600;color:var(--teal-d)}
 .memb-btn .ms2{font-size:.65rem;color:var(--muted);margin-top:2px}
 .memb-btn .md{font-size:.65rem;color:var(--teal);font-weight:700;margin-top:2px}
-.turno-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+.turno-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
 .tcard{padding:11px 9px;border:2px solid var(--border);border-radius:8px;background:#fff;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .14s;text-align:center}
 .tcard:hover{border-color:var(--teal-l)}.tcard.on{border-color:var(--teal);background:#E6F5F7}
 .tcard.disabled{opacity:.3;pointer-events:none}
@@ -237,6 +237,15 @@ header{background:var(--teal-d);color:#fff;padding:12px 28px;display:flex;align-
 .aviso-regla{margin:8px 0;padding:10px 12px;border-radius:10px;border:2px solid #E5484D;background:#FFF0EF;color:#A4161A;font-size:.78rem;font-weight:600;line-height:1.4}
 .aviso-regla.ok{border-color:var(--teal);background:#EAF7F6;color:var(--teal-d);font-weight:500}
 .aviso-regla.media{border-color:#F5A11C;background:#FFF7E6;color:#8A5300;font-weight:500}
+/* Aprobación de descuentos (lista de precios 2026) */
+.ap-perfil{margin-top:4px;font-weight:400}
+.dto-max-btn{margin-left:6px;padding:1px 8px;font-size:.7rem}
+.ap-badge{display:inline-block;min-width:18px;padding:0 6px;margin-left:4px;border-radius:9px;background:#F5A11C;color:#fff;font-size:.68rem;font-weight:700;text-align:center;line-height:18px}
+.ap-item{border:1px solid var(--border);border-left:4px solid #F5A11C;border-radius:10px;padding:12px 14px;margin-bottom:12px;background:#fff}
+.ap-item.aprobada{border-left-color:var(--teal)}.ap-item.rechazada{border-left-color:#E5484D}.ap-item.sin_efecto{border-left-color:var(--border);opacity:.75}
+.ap-cab{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:.85rem}
+.ap-item table.cq-lista{margin-top:8px}
+.ap-item .cq-acciones{margin-top:8px}
 .hst-search{flex:1;min-width:200px}
 .pac-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
 .pac-card{border:1px solid var(--border);border-radius:10px;background:#FAFCFD;padding:13px 15px;cursor:pointer;transition:all .13s}
@@ -504,6 +513,7 @@ body:not(.es-conta) .solo-conta{display:none!important}
   <div class="mode-tab" id="mt-k" onclick="setMode('k')">📝 Contratos</div>
   <div class="mode-tab" id="mt-s" onclick="setMode('s')">💳 Servicios</div>
   <div class="mode-tab" id="mt-b" onclick="setMode('b')">📊 Cobranza</div>
+  <div class="mode-tab" id="mt-a" onclick="setMode('a')">✅ Aprobaciones<span class="ap-badge" id="ap-badge" style="display:none"></span></div>
   <div class="mode-tab" id="mt-u" onclick="setMode('u')" style="display:none">👥 Usuarios</div>
 </div>
 <div id="mode-p">
@@ -697,7 +707,6 @@ body:not(.es-conta) .solo-conta{display:none!important}
 <div class="tcard" id="tc8" onclick="setTurno(8)"><div class="tn">☀️ 8 horas</div><div class="th">—</div></div>
 <div class="tcard" id="tc12" onclick="setTurno(12)"><div class="tn">🔄 12 horas</div><div class="th">—</div></div>
 <div class="tcard" id="tc16" onclick="setTurno(16)"><div class="tn">🌙 16 horas</div><div class="th">—</div></div>
-<div class="tcard" id="tc24" onclick="setTurno(24)"><div class="tn">⏰ 24 horas</div><div class="th">—</div></div>
 </div>
 <div style="margin-top:22px" id="contrato-wrap">
 <div class="sec-lbl">🧾 Forma de contratación</div>
@@ -776,8 +785,10 @@ body:not(.es-conta) .solo-conta{display:none!important}
 <div class="fl"><label>Modalidad de cobro *</label><select id="cq-modalidad" onchange="cqModalidadCambio()"></select></div>
 <div class="fl" id="cq-dias-wrap"><label>Jornadas del paquete</label><input type="number" id="cq-dias-periodo" min="1" placeholder="Ej. 11" oninput="cqRecalcular(true)"></div>
 <div class="fl"><label>Precio de lista (código)</label><input type="text" id="cq-precio-lista" readonly><div class="cq-hint" id="cq-precio-origen"></div></div>
-<div class="fl"><label>Descuento %</label><input type="number" id="cq-descuento" min="0" max="100" step="0.5" placeholder="0" oninput="cqRecalcular(true)"><div class="cq-hint">Máximo habitual: 20 %. No se aplica a festivos ni al complemento</div></div>
+<div class="fl"><label>Descuento %</label><input type="number" id="cq-descuento" min="0" max="100" step="0.5" placeholder="0" oninput="cqRecalcular(true)"><div class="cq-hint" id="cq-dto-hint">Máximo habitual: 20 %. No se aplica a festivos ni al complemento</div></div>
 </div>
+<div class="aviso-regla media" id="cq-dto-aviso" style="display:none"></div>
+<div class="aviso-regla" id="cq-aprob" style="display:none"></div>
 <div class="g4">
 <div class="fl"><label>Precio acordado (IVA incluido) *</label><input type="number" id="cq-precio-acordado" step="0.01" oninput="cqPrecioManual()"><div class="cq-hint" id="cq-precio-modo"></div></div>
 <div class="fl"><label>Subtotal</label><input type="text" id="cq-subtotal" readonly></div>
@@ -905,7 +916,7 @@ body:not(.es-conta) .solo-conta{display:none!important}
 <span class="bdg" onclick="tgP(this)">Activador Recreativo</span>
 </div></div>
 <div class="g3" style="margin-top:10px">
-<div class="fl"><label>Jornada</label><select id="fi-jorn" onchange="updF()"><option value="">— Jornada —</option><option>8 horas</option><option>12 horas</option><option>16 horas</option><option>24 horas</option></select></div>
+<div class="fl"><label>Jornada</label><select id="fi-jorn" onchange="updF()"><option value="">— Jornada —</option><option>8 horas</option><option>12 horas</option><option>16 horas</option></select></div>
 <div class="fl"><label>Turno (no cambia el precio)</label><select id="fi-turno" onchange="updF()"><option value="">— Turno —</option><option>Diurno</option><option>Nocturno</option><option>Mixto</option></select></div>
 <div class="fl"><label>Días de servicio</label><select id="fi-dias" onchange="updF()"><option value="">— Días —</option><option>Lunes a viernes</option><option>Lunes a sábado</option><option>Lunes a domingo</option><option>Fines de semana</option><option>A definir</option></select></div>
 </div>
@@ -1309,6 +1320,7 @@ body:not(.es-conta) .solo-conta{display:none!important}
 <div class="cq-msg" id="ct-nr-firma" style="display:none;margin-top:6px"></div>
 </details>
 <div class="cq-acciones">
+<div class="aviso-regla media" id="ct-aprob" style="display:none;flex-basis:100%"></div>
 <button class="btn btn-primary solo-edita" id="ct-btn-guardar" onclick="ctGuardar()">💾 Guardar contrato</button>
 <button class="btn btn-ghost btn-sm" id="ct-btn-pdf" onclick="ctVistaPrevia()" style="display:none">👁 Vista previa PDF</button>
 <button class="btn btn-ghost btn-sm solo-edita" id="ct-btn-enviar" onclick="ctEnviarFirma()" style="display:none">📤 Enviar a firma (Cincel)</button>
@@ -1423,10 +1435,19 @@ body:not(.es-conta) .solo-conta{display:none!important}
 </div>
 </div></div>
 </div>
+<div id="mode-a" style="display:none">
+<div class="cl-container"><div class="cl-panel">
+<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;flex-wrap:wrap;gap:10px">
+<div><h2 style="font-family:'DM Serif Display',serif;font-size:1.2rem;color:var(--teal-d)">Aprobación de descuentos</h2><p style="font-size:.75rem;color:var(--muted);margin-top:2px">Cotizaciones y contratos con un descuento mayor al máximo de la lista de precios 2026 (o un precio debajo del mínimo). Se pueden guardar, pero no se envían a firma hasta que los apruebe alguien con <strong>Aprueba descuentos</strong> (lo define un administrador en Usuarios). Quien tiene ese permiso también aprueba lo que pidió él mismo: queda como autoaprobado.</p></div>
+<div style="display:flex;gap:8px;align-items:center"><select id="ap-filtro" onchange="apListar()"><option value="pendiente">Pendientes</option><option value="resueltas">Aprobadas y rechazadas (90 días)</option><option value="todas">Todas</option></select><button class="btn btn-sm btn-cyan" onclick="apListar()">↻ Actualizar</button></div>
+</div>
+<div id="ap-lista"><div class="cq-vacio">Cargando…</div></div>
+</div></div>
+</div>
 <div id="mode-u" style="display:none">
 <div class="cl-container"><div class="cl-panel">
 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;flex-wrap:wrap;gap:10px">
-<div><h2 style="font-family:'DM Serif Display',serif;font-size:1.2rem;color:var(--teal-d)">Usuarios y roles</h2><p style="font-size:.75rem;color:var(--muted);margin-top:2px">Solo administradores. <strong>General</strong>: usa el Perfilador con Salus y con Médica Sur. <strong>General · Salus</strong> y <strong>General · Médica Sur</strong>: solo con los formatos de esa empresa. <strong>Coordinador Clínico</strong> (de una empresa o de las dos): consulta cotizaciones y contratos sin editarlos, y llena y envía el consentimiento de no reanimación. <strong>Admin</strong>: las dos empresas; además crea usuarios, asigna roles y restablece contraseñas.</p></div>
+<div><h2 style="font-family:'DM Serif Display',serif;font-size:1.2rem;color:var(--teal-d)">Usuarios y roles</h2><p style="font-size:.75rem;color:var(--muted);margin-top:2px">Solo administradores. <strong>General</strong>: usa el Perfilador con Salus y con Médica Sur. <strong>General · Salus</strong> y <strong>General · Médica Sur</strong>: solo con los formatos de esa empresa. <strong>Coordinador Clínico</strong> (de una empresa o de las dos): consulta cotizaciones y contratos sin editarlos, y llena y envía el consentimiento de no reanimación. <strong>Admin</strong>: las dos empresas; además crea usuarios, asigna roles y restablece contraseñas. <strong>Aprueba descuentos</strong>: puede aprobar los descuentos arriba del máximo de la lista de precios (apartado Aprobaciones), también los que pidió con su propio usuario (quedan como autoaprobados).</p></div>
 <button class="btn btn-sm btn-cyan" onclick="usListar()">↻ Actualizar</button>
 </div>
 <div class="sec-lbl">Nuevo usuario</div>
@@ -1436,7 +1457,7 @@ body:not(.es-conta) .solo-conta{display:none!important}
 <div class="fl"><label>Rol</label><select id="us-rol"><option value="general:scs">General · Salus</option><option value="general:ms">General · Médica Sur</option><option value="general">General (Salus y Médica Sur)</option><option value="coordinador_clinico:scs">Coordinador Clínico · Salus</option><option value="coordinador_clinico:ms">Coordinador Clínico · Médica Sur</option><option value="coordinador_clinico">Coordinador Clínico (Salus y Médica Sur)</option><option value="contabilidad">Contabilidad (Salus y Médica Sur)</option><option value="admin">Admin</option></select></div>
 <div class="fl"><label>Contraseña temporal *</label><div style="display:flex;gap:6px"><input type="text" id="us-clave" autocomplete="new-password" placeholder="mín. 8, letras y números"><button class="btn btn-ghost btn-sm" type="button" onclick="usGenerarClave('us-clave')" title="Generar contraseña">🎲</button></div></div>
 </div>
-<div class="cq-acciones"><button class="btn btn-primary btn-sm" onclick="usCrear()">➕ Crear usuario</button><span class="cq-msg">Al entrar por primera vez se le pedirá cambiar la contraseña. Compártela por un canal seguro.</span></div>
+<div class="cq-acciones"><label class="cq-msg" style="display:flex;align-items:center;gap:6px;margin-right:8px"><input type="checkbox" id="us-aprueba"> Aprueba descuentos</label><button class="btn btn-primary btn-sm" onclick="usCrear()">➕ Crear usuario</button><span class="cq-msg">Al entrar por primera vez se le pedirá cambiar la contraseña. Compártela por un canal seguro.</span></div>
 <div class="sec-lbl">Usuarios</div>
 <div id="us-lista"><div class="cq-vacio">Cargando…</div></div>
 <div class="sec-lbl" style="margin-top:26px">🛡 Auditoría de accesos · hora UTC</div>
@@ -1465,17 +1486,17 @@ const ESTANDAR={scs:{c:{8:1017,12:1285,16:1652,24:2570},a:{8:1285,12:1541,16:181
 // Médica Sur: lista 2026 (PDF «LISTA DE PRECIOS 2026 01-MS»), igual a ESTANDAR.ms y MEMB.ms; 24 h = 2 × 12 h, también en
 // las mensualidades (lo indicó Juan el 28-oct-2026; el PDF llega hasta 18 h).
 // 24 h = 2 × el precio de 12 h, en las dos listas (lo indicó Juan el 28-oct-2026; la lista 2026 llega hasta 18 h).
-const GUARDIA_CORTA={scs:{c:{8:1170,12:1478,16:1900,24:2956},a:{8:1478,12:1772,16:2087,24:3544},e:{8:1786,12:2087,16:2777,24:4174}}};const MEMB={scs:{c:{8:{sd:[4420,8840,22100,26520,30940],cd:[4420,8840,20995,23338,26299]},12:{sd:[5587,11173,27934,33520,39107],cd:[5587,11173,25699,29498,33241]},16:{sd:[7176,14353,35882,43059,50235],cd:[7176,14353,31576,36600,40188]},24:{sd:[11173,22347,55867,67041,78214],cd:[11173,22347,49163,56985,62571]}},a:{8:{sd:[5587,11173,27934,33520,39107],cd:[5587,11173,26537,29498,33241]},12:{sd:[6696,13393,33482,40178,46874],cd:[6696,13393,30803,35357,39843]},16:{sd:[7890,15779,39449,47338,55228],cd:[7890,15779,34715,40237,44182]},24:{sd:[13393,26785,66963,80356,93749],cd:[13393,26785,58927,68303,74999]}},e:{8:{sd:[6750,13500,33751,40501,47251],cd:[6750,13500,32063,35641,40163]},12:{sd:[7890,15780,39450,45933,55230],cd:[7890,15780,36294,40421,46946]},16:{sd:[10493,20987,52467,62961,73454],cd:[10493,20987,46171,53517,58763]},24:{sd:[15780,31560,78899,91866,110459],cd:[15780,31560,69431,78086,88367]}}},ms:{c:{8:{sd:[5934.56,11869.12,29672.80,35607.36,41543.08],cd:[5935,11869,27299,32047,36558]},12:{sd:[7698.92,15397.84,38494.60,46193.52,53892.44],cd:[7699,15398,35415,41574,47425]},16:{sd:[10104.76,20209.52,50524.96,60629.72,70734.48],cd:[10105,20210,46483,54567,62246]},24:{sd:[15397.84,30795.68,76989.20,92387.04,107784.88],cd:[15398,30796,70830,83148,94851]}},a:{8:{sd:[7566.68,15132.20,37831.08,45396.60,52964.44],cd:[7567,15132,34805,40857,46609]},12:{sd:[9220.84,18441.68,46106.52,55327.36,64550.52],cd:[9221,18442,42418,49795,56804]},16:{sd:[10994.48,21990.12,54973.56,65968.04,76963.68],cd:[10994,21990,50576,59371,67728]},24:{sd:[18441.68,36883.36,92213.04,110654.72,129101.04],cd:[18442,36883,84836,99589,113609]}},e:{8:{sd:[9300.88,18600.60,46500.92,55800.64,65101.52],cd:[9301,18601,42781,50221,57289]},12:{sd:[11822.72,23644.28,59111.28,68096.64,82755.56],cd:[11823,23644,54382,61287,72825]},16:{sd:[15251.68,30501.04,76253.76,91504.28,106754.80],cd:[15252,30501,70153,82354,93944]},24:{sd:[23645.44,47288.56,118222.56,136193.28,165511.12],cd:[23645,47289,108765,122574,145650]}}},polar:{c:{8:{sd:[5083,10166,25415,30498,35581],cd:[5083,10166,24144,28058,32023]},12:{sd:[6425,12849,32124,38548,44973],cd:[6425,12849,30517,35464,40476]},16:{sd:[8253,16506,41265,49518,57771],cd:[8253,16506,39202,45556,51994]},24:{sd:[null,null,null,null,null],cd:[null,null,null,null,null]}},a:{8:{sd:[6425,12849,32124,38548,44973],cd:[6425,12849,30517,35464,40476]},12:{sd:[7701,15402,38504,46205,53906],cd:[7701,15402,36579,42508,48515]},16:{sd:[9073,18146,45366,54439,63512],cd:[9073,18146,43098,50084,57161]},24:{sd:[null,null,null,null,null],cd:[null,null,null,null,null]}},e:{8:{sd:[7763,15525,38813,46576,54339],cd:[7763,15525,36873,42850,48905]},12:{sd:[9073,18147,45367,52823,63514],cd:[9073,18147,43099,48597,57163]},16:{sd:[12067,24135,60337,72405,84472],cd:[12067,24135,57321,66613,76025]},24:{sd:[null,null,null,null,null],cd:[null,null,null,null,null]}}}};
+const GUARDIA_CORTA={scs:{c:{8:1170,12:1478,16:1900,24:2956},a:{8:1478,12:1772,16:2087,24:3544},e:{8:1786,12:2087,16:2777,24:4175}}};const MEMB={scs:{c:{8:{sd:[4420,8840,13260,17680,22100,26520,30940],cd:[4420,8840,12995,17150,20995,23338,26299]},12:{sd:[5587,11173,16760,22347,27934,33520,39107],cd:[5587,11173,16257,21230,25699,29498,33241]},16:{sd:[7176,14353,21529,28706,35882,43059,50235],cd:[7176,14353,20668,26410,31576,36600,40188]},24:{sd:[11173,22347,33520,44694,55867,67041,78214],cd:[11173,22347,32179,41118,49163,56985,62571]}},a:{8:{sd:[5587,11173,16760,22347,27934,33520,39107],cd:[5587,11173,16425,21677,26537,29498,33241]},12:{sd:[6696,13393,20089,26785,33481,40178,46874],cd:[6696,13393,19486,25446,30803,35357,39843]},16:{sd:[7890,15779,23669,31559,39449,47338,55228],cd:[7890,15779,22722,29034,34715,40237,44182]},24:{sd:[13393,26785,40178,53571,66964,80356,93749],cd:[13393,26785,38571,49285,58928,68303,74999]}},e:{8:{sd:[6750,13500,20250,27001,33751,40501,47251],cd:[6750,13500,19845,26191,32063,35641,40163]},12:{sd:[7890,15780,23670,31560,39450,47340,55230],cd:[7890,15780,22960,29982,36294,41659,46946]},16:{sd:[10493,20987,31480,41974,52467,62961,73454],cd:[10493,20987,30221,38616,46171,53517,58763]},24:{sd:[15780,31560,47340,63119,78899,94679,110459],cd:[15780,31560,45446,58069,69431,80477,88367]}}},ms:{c:{8:{sd:[5934.56,11869.12,null,null,29672.80,35607.36,41543.08],cd:[5935,11869,null,null,27299,32047,36558]},12:{sd:[7698.92,15397.84,null,null,38494.60,46193.52,53892.44],cd:[7699,15398,null,null,35415,41574,47425]},16:{sd:[10104.76,20209.52,null,null,50524.96,60629.72,70734.48],cd:[10105,20210,null,null,46483,54567,62246]},24:{sd:[15397.84,30795.68,null,null,76989.20,92387.04,107784.88],cd:[15398,30796,null,null,70830,83148,94851]}},a:{8:{sd:[7566.68,15132.20,null,null,37831.08,45396.60,52964.44],cd:[7567,15132,null,null,34805,40857,46609]},12:{sd:[9220.84,18441.68,null,null,46106.52,55327.36,64550.52],cd:[9221,18442,null,null,42418,49795,56804]},16:{sd:[10994.48,21990.12,null,null,54973.56,65968.04,76963.68],cd:[10994,21990,null,null,50576,59371,67728]},24:{sd:[18441.68,36883.36,null,null,92213.04,110654.72,129101.04],cd:[18442,36883,null,null,84836,99589,113609]}},e:{8:{sd:[9300.88,18600.60,null,null,46500.92,55800.64,65101.52],cd:[9301,18601,null,null,42781,50221,57289]},12:{sd:[11822.72,23644.28,null,null,59111.28,68096.64,82755.56],cd:[11823,23644,null,null,54382,61287,72825]},16:{sd:[15251.68,30501.04,null,null,76253.76,91504.28,106754.80],cd:[15252,30501,null,null,70153,82354,93944]},24:{sd:[23645.44,47288.56,null,null,118222.56,136193.28,165511.12],cd:[23645,47289,null,null,108765,122574,145650]}}},polar:{c:{8:{sd:[5083,10166,null,null,25415,30498,35581],cd:[5083,10166,null,null,24144,28058,32023]},12:{sd:[6425,12849,null,null,32124,38548,44973],cd:[6425,12849,null,null,30517,35464,40476]},16:{sd:[8253,16506,null,null,41265,49518,57771],cd:[8253,16506,null,null,39202,45556,51994]},24:{sd:[null,null,null,null,null,null,null],cd:[null,null,null,null,null,null,null]}},a:{8:{sd:[6425,12849,null,null,32124,38548,44973],cd:[6425,12849,null,null,30517,35464,40476]},12:{sd:[7701,15402,null,null,38504,46205,53906],cd:[7701,15402,null,null,36579,42508,48515]},16:{sd:[9073,18146,null,null,45366,54439,63512],cd:[9073,18146,null,null,43098,50084,57161]},24:{sd:[null,null,null,null,null,null,null],cd:[null,null,null,null,null,null,null]}},e:{8:{sd:[7763,15525,null,null,38813,46576,54339],cd:[7763,15525,null,null,36873,42850,48905]},12:{sd:[9073,18147,null,null,45367,52823,63514],cd:[9073,18147,null,null,43099,48597,57163]},16:{sd:[12067,24135,null,null,60337,72405,84472],cd:[12067,24135,null,null,57321,66613,76025]},24:{sd:[null,null,null,null,null,null,null],cd:[null,null,null,null,null,null,null]}}}};
 const MATCH_PRICES={c:8352,a:9164,e:10904};const SELECT_BASICO=4466;
 const MEMB_MENSUAL={c:{trim:599,sem:539,anual:479},a:{trim:799,sem:719,anual:639},e:{trim:899,sem:809,anual:719}};
 const MEMB_DISC={trim:0,sem:.10,anual:.20};const MEMB_MES={trim:3,sem:6,anual:12};const GUARDIAS_INC={trim:1,sem:3,anual:7};
 const HIERARCHY=['c','a','e'];
 const PM={c:{icon:'🤝',name:'Cuidadora',sub:'Cuidado básico',cls:'ic-c',acls:'ac',pcls:'lp-c'},a:{icon:'🩺',name:'Auxiliar de Enfermería',sub:'Procedimientos técnicos',cls:'ic-a',acls:'aa',pcls:'lp-a'},e:{icon:'👩‍⚕️',name:'Enfermera Titulada',sub:'Procedimientos avanzados',cls:'ic-e',acls:'ae',pcls:'lp-e'}};
 const MARCA_L={scs:'Salus Care Solutions',ms:'Médica Sur en tu casa',polar:'Hospital San Ángel Inn en tu Casa'};
-const DIAS_A_COL={1:0,2:1,3:null,4:null,5:2,6:3,7:4};
+const DIAS_A_COL={1:0,2:1,3:2,4:3,5:4,6:5,7:6};
 // 3 y 4 días por semana no tienen columna en la lista mensual. Desde el 4-nov-2026 se mensualizan igual que los demás, en
 // todas las marcas: la mensualidad de 1 día × 3 o × 4 (sin descuento por frecuencia, como 1 y 2 días).
-const MENSUAL_X_1DIA={scs:[3,4],ms:[3,4],polar:[3,4]};
+const MENSUAL_X_1DIA={ms:[3,4],polar:[3,4]};
 function mensualX1Dia(pk,h,d){var l=MENSUAL_X_1DIA[marca];if(!l||l.indexOf(d)<0)return null;var m=MEMB[marca]&&MEMB[marca][pk]&&MEMB[marca][pk][h];
   if(!m||!m.sd||m.sd[0]==null)return null;return{sd:m.sd[0]*d,cd:(m.cd&&m.cd[0]!=null?m.cd[0]:m.sd[0])*d,dias_mes:Math.round(COL_DIAS_MES[0]*d*10)/10};}
 // Recargo por día festivo (complemento con IVA que se suma a la jornada), del Excel «Adicionales» (4-nov-2026). «Planta» = 18 h en el Excel: desde el 30-nov-2026, el turno de 16 h.
@@ -1534,7 +1555,7 @@ function pintarFestivos(){
   var ff=document.getElementById('jorn-ffin');if(ff)ff.value=r?r.fin:'';
   var txt=r&&pk&&turno?festivosTexto(pk,turno):'';
   ['jorn-festivos','cq-festivos-detalle'].forEach(function(id){var e=document.getElementById(id);if(e){e.style.display=txt?'':'none';e.innerHTML=txt;}});}
-const COL_DIAS_MES=[4.3,8.7,21.7,26.1,30.4];const COL_LABEL=['4.3 días/mes','8.7 días/mes','21.7 días/mes','26.1 días/mes','30.4 días/mes'];
+const COL_DIAS_MES=[4.3,8.7,13,17.4,21.7,26.1,30.4];const COL_LABEL=['4.3 días/mes','8.7 días/mes','13 días/mes','17.4 días/mes','21.7 días/mes','26.1 días/mes','30.4 días/mes'];
 const sel={};let marca=null,producto=null,variante=null,memb=null,turno=null,dias=null,step=0,tipoSvc=null;
 // Forma de contratación (pestaña Turno, 4-nov-2026): «membresia» = días de la semana marcados (dias = cuántos) con la lista
 // normal; «jornadas» = número fijo de jornadas seguidas desde la fecha de inicio: hasta 4 con la lista de urgencia (+15 % en
@@ -1555,7 +1576,7 @@ function setTipoSvc(t){var antes=esCanal();tipoSvc=t;['guardia','posthosp','adul
   // Al entrar o salir de canalización cambian las necesidades que se pueden elegir: se limpian las marcadas.
   if(antes!==esCanal()){document.querySelectorAll('#step1 .ci.on').forEach(el=>el.classList.remove('on'));for(const k in sel)delete sel[k];renderPerfil();
     if(esCanal()){contrato='jornadas';jornadas=1;turno=8;diasSel=[];dias=null;EXTRAS=[];}else{contrato=null;jornadas=null;turno=null;}
-    [8,12,16,24].forEach(function(x){var tc=document.getElementById('tc'+x);if(tc)tc.classList.toggle('on',x===turno);});}
+    TURNOS.forEach(function(x){var tc=document.getElementById('tc'+x);if(tc)tc.classList.toggle('on',x===turno);});}
   document.getElementById('nec-canal').style.display=esCanal()?'':'none';document.getElementById('nec-regular').style.display=esCanal()?'none':'';var fs=document.getElementById('fi-tiposvc');if(fs&&TIPO_SVC_L[t]){fs.value=TIPO_SVC_L[t];if(typeof updF==='function')updF();}validateStep0();}
 function onFechaInicioTop(){var v=document.getElementById('fi-inicio-top').value;var fi=document.getElementById('fi-inicio');if(fi){fi.value=v;}if(typeof updF==='function')updF();validateStep0();cargarFestivos();
   if(typeof EXTRAS!=='undefined'&&EXTRAS.length){if(step===4)pxPintarTurno();pxCargarFestivos();}}
@@ -1598,8 +1619,9 @@ const PRODUCTOS_ACTIVOS=['premium'];
 function setProd(p,forzar){if(!forzar&&PRODUCTOS_ACTIVOS.indexOf(p)<0)return;producto=p;variante=null;memb=null;['match','select','premium'].forEach(x=>{document.getElementById('pc-'+x).classList.toggle('on',x===p);document.getElementById('pr-'+x).classList.toggle('on',x===p);});document.getElementById('select-options').style.display=p==='select'?'block':'none';if(p==='select')document.querySelectorAll('.var-btn,.memb-btn').forEach(b=>b.classList.remove('on'));updateBtns();}
 function setVariant(v){variante=v;document.getElementById('vb-basico').classList.toggle('on',v==='basico');document.getElementById('vb-plus').classList.toggle('on',v==='plus');updateBtns();}
 function setMemb(m){memb=m;['trim','sem','anual'].forEach(x=>document.getElementById('mb-'+x).classList.toggle('on',x===m));updateBtns();}
-// Turno de 24 h: Salus y las marcas con precio de 24 h en ESTANDAR. Salus y Médica Sur: 2 × el de 12 h; Médica Sur,
-// como en las cotizaciones que envía desde su cuenta de PandaDoc (revisadas el 21-oct-2026).
+// Turnos que se cotizan: 8, 12 y 16 h, en todas las marcas. El de 24 h se quitó el 9-dic-2026 (ya no existe); sus precios
+// (2 × el de 12 h) se quedan en las tablas solo para abrir cotizaciones viejas. Al entrar a Turno, un 24 h guardado se
+// borra y hay que elegir otro.
 // Lista de urgencia: la guardia y cualquier servicio contratado por jornadas, hasta 4 jornadas. Desde 5 jornadas va la lista
 // estándar, sea cual sea el servicio (19-nov-2026). La BD aplica la misma regla al recalcular el contrato
 // (_contrato_precio_calculado, con calculo.precios_jornada).
@@ -1607,8 +1629,56 @@ const JORNADAS_LISTA_ESTANDAR=5;
 function esGuardiaCorta(){return(tipoSvc==='guardia'||contrato==='jornadas')&&!!GUARDIA_CORTA[marca]&&!(contrato==='jornadas'&&jornadas>=JORNADAS_LISTA_ESTANDAR);}
 // Precio por servicio c/IVA: la lista de guardias cortas si el servicio es Urgencia / Guardia Hospitalaria (solo Salus), si no la base
 function precioServicio(pk,h){var t=esGuardiaCorta()?GUARDIA_CORTA:ESTANDAR;return t[marca]&&t[marca][pk]?t[marca][pk][h]:null;}
-function con24(){return isSCS()||Object.values(ESTANDAR[marca]||{}).some(p=>p[24]!=null);}
-function prepTurnoStep(){const t24=document.getElementById('tc24');if(!con24()){t24.classList.add('disabled');if(turno===24){turno=null;t24.classList.remove('on');}EXTRAS.forEach(function(ex){if(ex.turno===24)ex.turno=null;});}else t24.classList.remove('disabled');
+// ══ Lista de precios Salus 2026 (Excel «Lista_de_Precios_SCS_2026_por_Jobs», 7-dic-2026) ══
+// Por omisión va el precio BASE, sin descuento: en membresía la mensualidad de la lista base (MEMB.sd); por jornadas la
+// jornada de la lista (de 1 a 4, la de urgencia +15 %, que es obligatoria). El asesor puede dar de 0 hasta el descuento
+// MÁXIMO de esta tabla:
+//   · por jornadas (todo servicio que se cobra por días): según cuántas jornadas: de 1 a 19 sin descuento; desde 20, 5 %;
+//     desde 30, 5 %; desde 45, 7 %; desde 60, 10 %. Los «días de cortesía» (jornadas × %) son solo una referencia;
+//   · membresía (mensualidad o por jornada): según el turno y los días por semana; 1 y 2 días sin descuento.
+// Uno mayor (o un precio escrito a mano debajo del mínimo) se puede guardar, pero no se envía a firma hasta que lo apruebe
+// alguien con «Aprueba descuentos» (apartado Usuarios): lo revisa la BD (_descuento_revision).
+// El descuento se calcula como siempre (sobre el total, a centavos; el recargo de los festivos y el complemento van aparte y
+// sin descuento), así el PDF no cambia. El Excel redondea al peso la jornada (o la mensualidad) con descuento: para que sus
+// precios también pasen, el mínimo acepta hasta 50 centavos por jornada (o por mes) menos (dtoTolerancia).
+// Médica Sur no tiene tabla: sigue con el 20 % habitual (solo advertencia). La BD usa esta misma tabla
+// (_descuento_max_tabla, la genera extraer_catalogos.py).
+const DESCUENTO_MAX={scs:{jornadas:[[1,0],[5,0],[20,5],[30,5],[45,7],[60,10]],membresia:{8:[0,0,2,3,5,12,15],12:[0,0,3,5,8,12,15],16:[0,0,4,8,12,15,20],24:[0,0,4,8,12,15,20]}}};
+const DTO_MODALIDADES=['mensualidad','por_jornada','paquete_jornadas'];
+// Descuento máximo (%) para un cálculo (cqCalculo) y su modalidad; null = sin tope (Médica Sur, Match/Select o cotización vieja).
+function dtoMax(c,mod){var t=c&&c.lista_2026&&DESCUENTO_MAX[c.marca];if(!t||DTO_MODALIDADES.indexOf(mod)<0)return null;
+  if(c.contratacion==='jornadas'){var n=Number(c.jornadas)||0,m=null;t.jornadas.forEach(function(x){if(n>=x[0])m=x[1];});return m;}
+  var f=t.membresia[c.turno],d=Number(c.dias);return f&&d>=1&&d<=7?f[d-1]:null;}
+// El siguiente escalón por jornadas (para el aviso al asesor): {desde, pct} o null.
+function dtoSiguiente(c){var t=c&&c.lista_2026&&DESCUENTO_MAX[c.marca];if(!t||c.contratacion!=='jornadas')return null;var n=Number(c.jornadas)||0,a=dtoMax(c,'paquete_jornadas');
+  var x=t.jornadas.filter(function(e){return e[0]>n&&e[1]>a;})[0];return x?{desde:x[0],pct:x[1]}:null;}
+// Precio con d % de descuento, como siempre: (lista − festivos) con el descuento, a centavos, + festivos (rf, enteros).
+function precioConDto(lista,rf,d){if(lista==null)return null;rf=rf||0;return cqR2(cqR2(cqR2(lista-rf)*(1-(d||0)/100))+rf);}
+function dtoTolerancia(mod,n){return 0.5*(mod==='paquete_jornadas'&&n>=1?n:1);}
+// El tope de un perfil: máximo, precio mínimo (con el máximo) y si el descuento o el precio (sin complemento) lo pasa.
+function dtoInfo(c,mod,lista,rf,n,d,precio){var mx=dtoMax(c,mod);if(mx==null||lista==null)return null;
+  var min=precioConDto(lista,rf,mx),pd=precio!=null&&precio<min-dtoTolerancia(mod,n)-0.005,dd=(d||0)>mx+1e-9;
+  return{max:mx,min:min,excede:pd||dd,porPrecio:pd&&!dd,dif:pd?cqR2(min-precio):0,d:d||0,precio:precio,mod:mod,lista:lista,
+    cortesia:c.contratacion==='jornadas'&&mx>0?Math.round(Number(c.jornadas)*mx)/100:null,sig:dtoSiguiente(c),c:c};}
+// Texto bajo «Descuento %»: el máximo para lo cotizado y el botón para aplicarlo (fnBoton: la llamada del onclick).
+function dtoHintHtml(info,fnBoton){
+  var fijo=' No se aplica a festivos ni al complemento.';
+  if(!info)return'Máximo habitual: 20 %.'+fijo;
+  var c=info.c,porJ=c.contratacion==='jornadas',n=Number(c.jornadas),s='';
+  if(info.max>0){s='Máximo permitido: <strong>'+info.max+' %</strong>'+(porJ?' ('+n+' jornada'+(n===1?'':'s')+(info.cortesia?' · ≈ '+fmt(info.cortesia)+' día'+(info.cortesia===1?'':'s')+' de cortesía':'')+')':' ('+c.turno+' h · '+c.dias+' día'+(c.dias>1?'s':'')+'/sem)')+
+    ' · precio mínimo $'+cqMoneda(info.min)+'. <button type="button" class="btn btn-ghost btn-sm solo-edita dto-max-btn" onclick="'+fnBoton+'">Aplicar máximo ('+info.max+' %)</button>';}
+  else s='<strong>Sin descuento</strong>: '+(porJ?(n<JORNADAS_LISTA_ESTANDAR?'de 1 a 4 jornadas va la lista de urgencia (+15 %)':'de 5 a 19 jornadas va la lista base'):'con '+c.dias+' día'+(c.dias>1?'s':'')+' por semana va la lista base')+'; un descuento necesita aprobación.';
+  if(info.sig)s+=' Desde '+info.sig.desde+' jornadas el máximo es '+info.sig.pct+' %.';
+  return s+fijo;}
+// Aviso junto al descuento cuando lo pasa: cuánto es el permitido y que necesita aprobación para enviarse a firma.
+function dtoAvisoHtml(info,quien){if(!info||!info.excede)return'';
+  var u={mensualidad:' al mes',por_jornada:' por jornada',paquete_jornadas:''}[info.mod]||'';
+  return'⚠️ <strong>'+(quien?quien+': ':'')+(info.porPrecio?'Precio por debajo del mínimo permitido':'Descuento mayor al permitido')+'.</strong> '+
+    (info.porPrecio?'El precio $'+cqMoneda(info.precio)+u+' queda $'+cqMoneda(info.dif)+' abajo del mínimo ($'+cqMoneda(info.min)+', con el descuento máximo de '+info.max+' %).':
+      'Pusiste <strong>'+fmt(info.d)+' %</strong> y el máximo permitido para este servicio es <strong>'+info.max+' %</strong> (precio mínimo $'+cqMoneda(info.min)+u+(info.dif?'; este precio queda $'+cqMoneda(info.dif)+' abajo':'')+').')+
+    ' Se puede guardar, pero <strong>no se envía a firma hasta que lo apruebe</strong> alguien autorizado (apartado Aprobaciones).';}
+var TURNOS=[8,12,16];
+function prepTurnoStep(){if(TURNOS.indexOf(turno)<0)turno=null;EXTRAS.forEach(function(ex){if(ex.turno!=null&&TURNOS.indexOf(+ex.turno)<0)ex.turno=null;});
   if(esCanal()){contrato='jornadas';jornadas=1;turno=8;var cf=document.getElementById('canal-fecha');if(cf)cf.value=gv('fi-inicio-top');pintarContrato();renderTurnoCards();updateBtns();return;}
   if(tipoSvc==='guardia'&&contrato!=='jornadas')setContrato('jornadas');else pintarContrato();renderTurnoCards();}
 // El día de la visita es la fecha de inicio del servicio (la del paso 1).
@@ -1634,28 +1704,34 @@ function setJornadas(v){var n=parseInt(v,10);jornadas=n>=1?n:null;pxPintarTurno(
 // Texto de los días: «lun, mié y vie».
 function diasTexto(lista){var l=(lista||[]).map(function(d){return DIA_CORTO[d]||d;});return l.length>1?l.slice(0,-1).join(', ')+' y '+l[l.length-1]:l.join('');}
 function fmt(n){return n!=null?Number(n).toLocaleString('es-MX',{minimumFractionDigits:0,maximumFractionDigits:2}):'N/D';}
-function renderTurnoCards(){const profile=getProfile();const pk=profile;const hint=document.getElementById('turno-hint');const perfiles=[{k:'c',label:'Cuidadora'},{k:'a',label:'Auxiliar Enf.'},{k:'e',label:'Enfermera'}];const ts=[8,12,16,24];let tabla='<div style="overflow-x:auto;margin-bottom:18px"><table style="width:100%;border-collapse:collapse;font-size:.76rem"><thead><tr style="background:var(--tag-bg)"><th style="padding:7px 11px;text-align:left;border:1px solid var(--border);color:var(--muted);font-weight:600;font-size:.64rem;text-transform:uppercase">Perfil</th>'+ts.map(h=>{const av=con24()||(h!==24);return'<th style="padding:7px 11px;text-align:center;border:1px solid var(--border);color:'+(av?'var(--teal-d)':'var(--muted)')+';font-weight:600;font-size:.64rem;text-transform:uppercase">'+h+'h'+(!av?' *':'')+'</th>';}).join('')+'</tr></thead><tbody>'+perfiles.map(p=>'<tr style="'+(p.k===pk?'background:#E6F5F7;font-weight:600':'')+'"><td style="padding:7px 11px;border:1px solid var(--border)">'+(p.k===pk?'<span style="color:var(--teal);margin-right:3px">★</span>':'')+p.label+'</td>'+ts.map(h=>{const av=con24()||(h!==24);const price=av?precioServicio(p.k,h):null;return'<td style="padding:7px 11px;text-align:center;border:1px solid var(--border);color:'+(!av?'var(--muted)':p.k===pk?'var(--teal-d)':'var(--text)')+'">'+(price!=null?'$'+fmt(price):'—')+'</td>';}).join('')+'</tr>').join('')+'</tbody></table>'+(!isSCS()?'<p style="font-size:.63rem;color:var(--muted);margin-top:3px">* Turno 24h no disponible en esta marca.</p>':'')+'</div>';
+function renderTurnoCards(){const profile=getProfile();const pk=profile;const hint=document.getElementById('turno-hint');const perfiles=[{k:'c',label:'Cuidadora'},{k:'a',label:'Auxiliar Enf.'},{k:'e',label:'Enfermera'}];const ts=TURNOS;let tabla='<div style="overflow-x:auto;margin-bottom:18px"><table style="width:100%;border-collapse:collapse;font-size:.76rem"><thead><tr style="background:var(--tag-bg)"><th style="padding:7px 11px;text-align:left;border:1px solid var(--border);color:var(--muted);font-weight:600;font-size:.64rem;text-transform:uppercase">Perfil</th>'+ts.map(h=>{const av=true;return'<th style="padding:7px 11px;text-align:center;border:1px solid var(--border);color:'+(av?'var(--teal-d)':'var(--muted)')+';font-weight:600;font-size:.64rem;text-transform:uppercase">'+h+'h'+(!av?' *':'')+'</th>';}).join('')+'</tr></thead><tbody>'+perfiles.map(p=>'<tr style="'+(p.k===pk?'background:#E6F5F7;font-weight:600':'')+'"><td style="padding:7px 11px;border:1px solid var(--border)">'+(p.k===pk?'<span style="color:var(--teal);margin-right:3px">★</span>':'')+p.label+'</td>'+ts.map(h=>{const av=true;const price=av?precioServicio(p.k,h):null;return'<td style="padding:7px 11px;text-align:center;border:1px solid var(--border);color:'+(!av?'var(--muted)':p.k===pk?'var(--teal-d)':'var(--text)')+'">'+(price!=null?'$'+fmt(price):'—')+'</td>';}).join('')+'</tr>').join('')+'</tbody></table>'+''+'</div>';
 if(esCanal()){var pc=precioServicio('e',8);hint.innerHTML='<strong>'+MARCA_L[marca]+'</strong>'+(isSCS()?' · <strong>'+prodLabel()+'</strong>':'')+' · '+(sel.canalizacion?'Canalización de paciente':'Administración de medicamentos')+' · Enfermera Titulada: <strong>$'+fmt(pc)+' MXN</strong> c/IVA por la visita (jornada de enfermería esporádica de 8 h). Elige el día:';}
 else if(!isSCS())hint.innerHTML='<strong>'+MARCA_L[marca]+'</strong> · Precios c/IVA. Selecciona turno:'+tabla;else hint.innerHTML='<strong>SCS</strong> · Producto: <strong>'+prodLabel()+'</strong>.'+(esGuardiaCorta()?' <strong>Guardia corta: lista +15%</strong>.':'')+' Selecciona turno:'+tabla;
-ts.forEach(h=>{const av=con24()||(h!==24);const price=av?precioServicio(pk,h):null;const card=document.getElementById('tc'+h);card.querySelector('.th').innerHTML=price!=null?'$'+fmt(price)+' MXN':'N/D';});}
+ts.forEach(h=>{const av=true;const price=av?precioServicio(pk,h):null;const card=document.getElementById('tc'+h);card.querySelector('.th').innerHTML=price!=null?'$'+fmt(price)+' MXN':'N/D';});}
 // El turno de 18 h pasó a ser de 16 h (30-nov-2026, mismo precio): una cotización guardada con 18 h se abre con 16 h.
-function setTurno(h){h=+h===18?16:+h;turno=h;[8,12,16,24].forEach(x=>document.getElementById('tc'+x).classList.toggle('on',x===h));if(step===4)pxPintarTurno();updateBtns();pintarFestivos();}
+function setTurno(h){h=+h===18?16:+h;turno=h;TURNOS.forEach(x=>document.getElementById('tc'+x).classList.toggle('on',x===h));if(step===4)pxPintarTurno();updateBtns();pintarFestivos();}
 // Cotizaciones guardadas antes del 4-nov-2026: solo traen cuántos días por semana (sin cuáles).
 function setDias(d){contrato='membresia';dias=d;if(diasSel.length!==d)diasSel=DIAS_SEMANA.slice(0,d);pintarContrato();updateBtns();}
 function renderCotiz(){const profile=getProfile();const pk=profile;const main=document.getElementById('cotiz-main');const aside=document.getElementById('cotiz-aside');var fIni=document.getElementById('fi-inicio-top')?document.getElementById('fi-inicio-top').value:'';var fIniFmt=fIni?new Date(fIni+'T12:00:00').toLocaleDateString('es-MX',{day:'2-digit',month:'long',year:'numeric'}):'—';
 aside.innerHTML='<div class="cotiz-destacado">'+(tipoSvc?'<div class="cd-row"><span class="cd-ico">🔖</span><div><div class="cd-l">Tipo de servicio (Job)</div><div class="cd-v">'+TIPO_SVC_L[tipoSvc]+'</div></div></div>':'')+'<div class="cd-row"><span class="cd-ico">📅</span><div><div class="cd-l">Fecha probable de inicio</div><div class="cd-v">'+fIniFmt+'</div></div></div></div><div class="summary-box"><div class="sb-title">Resumen</div><div class="sb-row"><span class="sb-l">Perfil</span><span class="sb-v">'+PM[profile].icon+' '+PM[profile].name+'</span></div><div class="sb-row"><span class="sb-l">Marca</span><span class="sb-v">'+MARCA_L[marca]+'</span></div>'+(isSCS()?'<div class="sb-row"><span class="sb-l">Producto</span><span class="sb-v">'+prodLabel()+'</span></div>':'')+'<div class="sb-row"><span class="sb-l">Turno</span><span class="sb-v">'+turno+'h</span></div>'+(contrato==='jornadas'?'<div class="sb-row"><span class="sb-l">Contratación</span><span class="sb-v">'+jornadas+' jornada'+(jornadas>1?'s':'')+'</span></div>':'<div class="sb-row"><span class="sb-l">Días/sem</span><span class="sb-v">'+dias+' · '+diasTexto(diasSel)+'</span></div>')+
-EXTRAS.map(function(ex,i){return'<div class="sb-row"><span class="sb-l">Perfil '+(i+2)+'</span><span class="sb-v">'+(ex.perfil?PM[ex.perfil].icon+' ':'')+cqEsc(pxResumen(ex.perfil,ex.turno,ex.diasSel,ex.jornadas,ex.fini))+'</span></div>';}).join('')+'</div><div class="guardias-box"><strong>Guardias adicionales c/IVA</strong><br>Cuidadora: $928 (8-12h)/$1,392 (16-24h)<br>Auxiliar: $1,160 (8-12h)/$1,624 (16-24h)<br>Enfermería: $1,392 (8-12h)/$2,088 (16-24h)</div><div style="margin-top:10px"><button class="btn btn-primary btn-sm" onclick="saveCotizacion()">☁️ Guardar cotización en Drive</button></div>';
+EXTRAS.map(function(ex,i){return'<div class="sb-row"><span class="sb-l">Perfil '+(i+2)+'</span><span class="sb-v">'+(ex.perfil?PM[ex.perfil].icon+' ':'')+cqEsc(pxResumen(ex.perfil,ex.turno,ex.diasSel,ex.jornadas,ex.fini))+'</span></div>';}).join('')+'</div><div class="guardias-box"><strong>Guardias adicionales c/IVA</strong><br>Cuidadora: $928 (8-12h)/$1,392 (16h)<br>Auxiliar: $1,160 (8-12h)/$1,624 (16h)<br>Enfermería: $1,392 (8-12h)/$2,088 (16h)</div><div style="margin-top:10px"><button class="btn btn-primary btn-sm" onclick="saveCotizacion()">☁️ Guardar cotización en Drive</button></div>';
 let html='';if(!isSCS()){html+=precioBlock(pk,PM[profile].name);}else if(producto==='match'){const recl=MATCH_PRICES[pk],plan=2900,total=recl+plan;html+='<div class="match-note note-green"><strong>Salus Match — Pago único · Garantía 30 días</strong><br>Reclutamiento + Valoración + Plan de cuidados + Seguridad del hogar.</div><div class="price-breakdown"><div class="pb-head">Desglose pago único</div><div class="pb-row"><span class="pb-l">Reclutamiento ('+PM[profile].name+')</span><span class="pb-v">$'+fmt(recl)+'</span></div><div class="pb-row"><span class="pb-l">Valoración + Plan + Seguridad</span><span class="pb-v">$'+fmt(plan)+'</span></div><div class="pb-row"><span class="pb-l"><strong>Total c/IVA</strong></span><span class="pb-v hi">$'+fmt(total)+' MXN</span></div></div>';html+=precioBlock(pk,PM[profile].name);}else if(producto==='select'){const isB=variante==='basico';const up=isB?SELECT_BASICO:MATCH_PRICES[pk];const disc=MEMB_DISC[memb];const mML=MEMB_MENSUAL[pk]['trim'];const mMD=MEMB_MENSUAL[pk][memb];const meses=MEMB_MES[memb];const tM=mMD*meses;const tC=up+tM;html+='<div class="match-note note-green"><strong>Salus Select '+(isB?'Básico':'Plus')+' · '+membLabel()+'</strong><br>'+(isB?'Solo valoración clínica + membresía.':'Reclutamiento + valoración + membresía.')+(disc>0?' <strong>'+(disc*100)+'% dto.</strong> en membresía.':'')+'</div><div class="price-breakdown"><div class="pb-head">Desglose</div><div class="pb-row"><span class="pb-l">'+(isB?'Valoración + Plan':'Reclutamiento + Valoración + Plan')+'</span><span class="pb-v">$'+fmt(up)+'</span></div><div class="pb-row"><span class="pb-l">Membresía '+(disc>0?'($'+fmt(mML)+'/mes → $'+fmt(mMD)+'/mes)':'')+' × '+meses+' meses</span><span class="pb-v">$'+fmt(tM)+'</span></div><div class="pb-row"><span class="pb-l"><strong>Total '+meses+' meses c/IVA</strong></span><span class="pb-v hi">$'+fmt(tC)+' MXN</span></div></div><div class="memb-breakdown"><div class="mb-head"><span>Beneficios '+membLabel()+'</span></div><div class="mb-row"><span class="mb-l">Guardias incluidas</span><span class="mb-v">'+GUARDIAS_INC[memb]+' día(s)</span></div><div class="mb-row"><span class="mb-l">Serenity + SOFIA</span><span class="mb-v">✓</span></div><div class="mb-row"><span class="mb-l">Dto. re-reclutamiento</span><span class="mb-v">'+(memb==='trim'?'15%':memb==='sem'?'25%':'50%')+'</span></div><div class="mb-row"><span class="mb-l">Dto. guardias adicionales</span><span class="mb-v">'+(memb==='trim'?'10%':memb==='sem'?'15%':'20%')+'</span></div></div>';html+=precioBlock(pk,PM[profile].name);}else if(producto==='premium'){html+='<div class="match-note note-purple"><strong>Salus Premium — Todo incluido</strong><br>Salus emplea, supervisa y gestiona. Riesgo laboral 100% Salus.</div>';html+=precioBlock(pk,PM[profile].name);}main.innerHTML=html;}
 function precioBlock(pk,pl){const esp=precioServicio(pk,turno),base=ESTANDAR[marca]&&ESTANDAR[marca][pk]?ESTANDAR[marca][pk][turno]:null;if(!esp)return'<p style="font-size:.7rem;color:var(--muted);margin-top:8px">⚠️ No disponible para esta marca/turno.</p>';
 if(contrato==='jornadas')return'<div class="match-note note-blue"><strong>'+MARCA_L[marca]+' · '+pl+' · '+turno+'h · '+jornadas+' jornada'+(jornadas>1?'s':'')+'</strong></div><div class="price-hero"><div class="ph-label">Precio por jornada c/IVA'+(esGuardiaCorta()?' · lista de urgencia (+15%)':'')+'</div><div class="ph-price">$'+fmt(esp)+' MXN</div><div class="ph-sub">'+turno+' horas · '+pl+'</div></div><div class="price-breakdown"><div class="pb-head">Por jornadas</div><div class="pb-row"><span class="pb-l">Jornadas</span><span class="pb-v">'+jornadas+'</span></div><div class="pb-row"><span class="pb-l">Precio por jornada</span><span class="pb-v">$'+fmt(esp)+'</span></div>'+(function(){var rg=jornRango(),l=festivosDelRango(),rc=recargoFestivo(pk,turno),s='';
   if(rg)s+='<div class="pb-row"><span class="pb-l">Del '+fechaCorta(rg.desde)+' al</span><span class="pb-v">'+fechaCorta(rg.fin)+'</span></div>';
   if(l.length&&rc!=null)s+='<div class="pb-row"><span class="pb-l">Recargo por festivos ('+l.length+' × $'+fmt(rc)+')</span><span class="pb-v">$'+fmt(Math.round(rc*l.length*100)/100)+'</span></div>';
-  return s;})()+'<div class="pb-row"><span class="pb-l"><strong>Total c/IVA</strong></span><span class="pb-v hi">$'+fmt(Math.round((esp*jornadas+(function(){var rc=recargoFestivo(pk,turno);return rc!=null?rc*festivosDelRango().length:0;})())*100)/100)+' MXN</span></div></div>'+(function(){var t=festivosTexto(pk,turno);return t?'<div class="aviso-regla" style="margin-top:8px">'+t+'</div>':'';})();const data=MEMB[marca]&&MEMB[marca][pk]?MEMB[marca][pk][turno]:null;const ci=DIAS_A_COL[dias];let html='<div class="match-note note-blue"><strong>'+MARCA_L[marca]+' · '+pl+' · '+turno+'h · '+dias+'d/sem ('+diasTexto(diasSel)+')</strong></div><div class="price-hero"><div class="ph-label">Precio por servicio c/IVA'+(esGuardiaCorta()?' · Guardia corta (+15%)':'')+'</div><div class="ph-price">$'+fmt(esp)+' MXN</div><div class="ph-sub">'+turno+' horas · '+pl+'</div></div>';const x1=ci===null?mensualX1Dia(pk,turno,dias):null;
+  // Lista 2026 (Salus): el descuento máximo que puede dar el asesor con estas jornadas (por omisión, sin descuento)
+  var cx={lista_2026:!!DESCUENTO_MAX[marca],marca:marca,contratacion:'jornadas',jornadas:jornadas},mx=dtoMax(cx,'paquete_jornadas');
+  if(mx!=null)s+='<div class="pb-row"><span class="pb-l">Descuento máximo permitido</span><span class="pb-v">'+(mx>0?mx+' %'+(jornadas*mx>=100?' (≈ '+fmt(Math.round(jornadas*mx)/100)+' días de cortesía)':''):'Sin descuento')+'</span></div>';
+  return s;})()+'<div class="pb-row"><span class="pb-l"><strong>Total c/IVA</strong></span><span class="pb-v hi">$'+fmt(Math.round((esp*jornadas+(function(){var rc=recargoFestivo(pk,turno);return rc!=null?rc*festivosDelRango().length:0;})())*100)/100)+' MXN</span></div></div>'+(function(){var t=festivosTexto(pk,turno);return t?'<div class="aviso-regla" style="margin-top:8px">'+t+'</div>':'';})();const data=MEMB[marca]&&MEMB[marca][pk]?MEMB[marca][pk][turno]:null;const ci=DIAS_A_COL[dias];let html='<div class="match-note note-blue"><strong>'+MARCA_L[marca]+' · '+pl+' · '+turno+'h · '+dias+'d/sem ('+diasTexto(diasSel)+')</strong></div><div class="price-hero"><div class="ph-label">Precio por servicio c/IVA'+(esGuardiaCorta()?' · Guardia corta (+15%)':'')+'</div><div class="ph-price">$'+fmt(esp)+' MXN</div><div class="ph-sub">'+turno+' horas · '+pl+'</div></div>';const conCol=ci!=null&&!!(data&&data.sd&&data.sd[ci]!=null);const x1=!conCol?mensualX1Dia(pk,turno,dias):null;
 if(x1){html+='<div class="price-breakdown"><div class="pb-head">Precio mensual · ~'+x1.dias_mes+' días/mes</div><div class="pb-row"><span class="pb-l">Mensualidad de 1 día</span><span class="pb-v">$'+fmt(data.cd&&data.cd[0]!=null?data.cd[0]:data.sd[0])+'</span></div><div class="pb-row"><span class="pb-l">× días por semana</span><span class="pb-v">'+dias+'</span></div><div class="pb-row"><span class="pb-l"><strong>Precio mensual</strong></span><span class="pb-v hi">$'+fmt(x1.cd)+' MXN</span></div></div>';return html;}
-if(ci===null){const sb=data&&data.sd?data.sd[1]:null;const sa=data&&data.sd?data.sd[2]:null;html+='<div class="price-breakdown"><div class="pb-head">Referencia mensual</div><div class="pb-row"><span class="pb-l">~8.7 días/mes sin dto.</span><span class="pb-v">$'+fmt(sb)+' MXN</span></div><div class="pb-row"><span class="pb-l">~21.7 días/mes sin dto.</span><span class="pb-v">$'+fmt(sa)+' MXN</span></div></div>';return html;}const dm=COL_DIAS_MES[ci];const cl=COL_LABEL[ci];const pSD=data&&data.sd?data.sd[ci]:null;const pCD=data&&data.cd?data.cd[ci]:null;const td=pCD!=null&&pCD!==pSD;const dp=td?Math.round((1-pCD/pSD)*100):0;html+='<div class="price-breakdown"><div class="pb-head">Precio mensual · '+cl+'</div><div class="pb-row"><span class="pb-l">Días al mes</span><span class="pb-v">'+dm+'</span></div><div class="pb-row"><span class="pb-l">Precio unitario'+(esGuardiaCorta()?' (lista base)':'')+'</span><span class="pb-v">$'+fmt(base)+'</span></div><div class="pb-row"><span class="pb-l">Mensual sin dto.</span><span class="pb-v">$'+fmt(pSD)+'</span></div>';if(td)html+='<div class="pb-row"><span class="pb-l">Dto. frecuencia</span><span class="pb-v" style="color:var(--teal)">−'+dp+'% (−$'+fmt(pSD-pCD)+')</span></div><div class="pb-row"><span class="pb-l"><strong>Mensual con dto.</strong></span><span class="pb-v hi">$'+fmt(pCD)+' MXN</span></div>';else html+='<div class="pb-row"><span class="pb-l"><strong>Precio mensual</strong></span><span class="pb-v hi">$'+fmt(pSD)+' MXN</span></div>';html+='</div>';return html;}
+if(!conCol){const sb=data&&data.sd?data.sd[1]:null;const sa=data&&data.sd?data.sd[4]:null;html+='<div class="price-breakdown"><div class="pb-head">Referencia mensual</div><div class="pb-row"><span class="pb-l">~8.7 días/mes sin dto.</span><span class="pb-v">$'+fmt(sb)+' MXN</span></div><div class="pb-row"><span class="pb-l">~21.7 días/mes sin dto.</span><span class="pb-v">$'+fmt(sa)+' MXN</span></div></div>';return html;}const dm=COL_DIAS_MES[ci];const cl=COL_LABEL[ci];const pSD=data&&data.sd?data.sd[ci]:null;const pCD=data&&data.cd?data.cd[ci]:null;const td=pCD!=null&&pCD!==pSD;const dp=td?Math.round((1-pCD/pSD)*100):0;html+='<div class="price-breakdown"><div class="pb-head">Precio mensual · '+cl+'</div><div class="pb-row"><span class="pb-l">Días al mes</span><span class="pb-v">'+dm+'</span></div><div class="pb-row"><span class="pb-l">Precio unitario'+(esGuardiaCorta()?' (lista base)':'')+'</span><span class="pb-v">$'+fmt(base)+'</span></div>';
+if(DESCUENTO_MAX[marca]){var mf=DESCUENTO_MAX[marca].membresia[turno],mx=mf?mf[dias-1]:null;
+  html+='<div class="pb-row"><span class="pb-l"><strong>Precio mensual (lista base)</strong></span><span class="pb-v hi">$'+fmt(pSD)+' MXN</span></div><div class="pb-row"><span class="pb-l">Descuento máximo permitido</span><span class="pb-v">'+(mx>0?mx+' % → $'+fmt(pCD):'Sin descuento')+'</span></div></div>';return html;}
+html+='<div class="pb-row"><span class="pb-l">Mensual sin dto.</span><span class="pb-v">$'+fmt(pSD)+'</span></div>';if(td)html+='<div class="pb-row"><span class="pb-l">Dto. frecuencia</span><span class="pb-v" style="color:var(--teal)">−'+dp+'% (−$'+fmt(pSD-pCD)+')</span></div><div class="pb-row"><span class="pb-l"><strong>Mensual con dto.</strong></span><span class="pb-v hi">$'+fmt(pCD)+' MXN</span></div>';else html+='<div class="pb-row"><span class="pb-l"><strong>Precio mensual</strong></span><span class="pb-v hi">$'+fmt(pSD)+' MXN</span></div>';html+='</div>';return html;}
 function prodLabel(){if(producto==='match')return'Salus Match';if(producto==='select')return'Salus Select '+(variante==='basico'?'Básico':'Plus')+(memb?' · '+membLabel():'');if(producto==='premium')return'Salus Premium';return'—';}
 function membLabel(){return{trim:'Trimestral',sem:'Semestral',anual:'Anual'}[memb]||'—';}
-function resetAll(){perfilElegido=null;EXTRAS=[];FEST_PX={};PX_FIRMA_CQ=null;var pxt=document.getElementById('px-turno');if(pxt)pxt.innerHTML='';document.querySelectorAll('.ci.on').forEach(el=>el.classList.remove('on'));for(const k in sel)delete sel[k];marca=null;producto=null;variante=null;memb=null;turno=null;dias=null;tipoSvc=null;contrato=null;jornadas=null;diasSel=[];var jn=document.getElementById('jorn-num');if(jn)jn.value='';['dsem-wrap','jorn-wrap','canal-wrap','nec-canal'].forEach(function(id){var e=document.getElementById(id);if(e)e.style.display='none';});var nr=document.getElementById('nec-regular');if(nr)nr.style.display='';var tg=document.querySelector('#step4 .turno-grid');if(tg)tg.style.display='';document.querySelectorAll('.tsvc-card,.mcard,.prod-card,.var-btn,.memb-btn,.tcard').forEach(b=>b.classList.remove('on'));document.querySelectorAll('.mcard-radio,.prod-radio').forEach(b=>b.classList.remove('on'));document.getElementById('select-options').style.display='none';document.getElementById('tc24').classList.remove('disabled');var ft=document.getElementById('fi-inicio-top');if(ft)ft.value='';var b0=document.getElementById('btn0');if(b0)b0.disabled=true;renderPerfil();updateBtns();step=0;goStep(0);}
+function resetAll(){perfilElegido=null;EXTRAS=[];FEST_PX={};PX_FIRMA_CQ=null;var pxt=document.getElementById('px-turno');if(pxt)pxt.innerHTML='';document.querySelectorAll('.ci.on').forEach(el=>el.classList.remove('on'));for(const k in sel)delete sel[k];marca=null;producto=null;variante=null;memb=null;turno=null;dias=null;tipoSvc=null;contrato=null;jornadas=null;diasSel=[];var jn=document.getElementById('jorn-num');if(jn)jn.value='';['dsem-wrap','jorn-wrap','canal-wrap','nec-canal'].forEach(function(id){var e=document.getElementById(id);if(e)e.style.display='none';});var nr=document.getElementById('nec-regular');if(nr)nr.style.display='';var tg=document.querySelector('#step4 .turno-grid');if(tg)tg.style.display='';document.querySelectorAll('.tsvc-card,.mcard,.prod-card,.var-btn,.memb-btn,.tcard').forEach(b=>b.classList.remove('on'));document.querySelectorAll('.mcard-radio,.prod-radio').forEach(b=>b.classList.remove('on'));document.getElementById('select-options').style.display='none';var ft=document.getElementById('fi-inicio-top');if(ft)ft.value='';var b0=document.getElementById('btn0');if(b0)b0.disabled=true;renderPerfil();updateBtns();step=0;goStep(0);}
 function setMode(m){document.getElementById('mode-p').style.display=m==='p'?'block':'none';document.getElementById('mode-c').style.display=m==='c'?'block':'none';document.getElementById('mode-h').style.display=m==='h'?'block':'none';document.getElementById('mt-p').classList.toggle('active',m==='p');document.getElementById('mt-c').classList.toggle('active',m==='c');document.getElementById('mt-h').classList.toggle('active',m==='h');if(m==='c')clUpdAll();if(m==='h')renderHistorial();}
 var CL={},clM=null,clObj=null,clPS=[];
 var clSvcN=Math.floor(Math.random()*90000)+10000;
@@ -1676,7 +1752,10 @@ function clReset(){CL={};clM=null;clObj=null;clPS=[];document.querySelectorAll('
 function autoEdad(){var f=document.getElementById('fi-fnac').value;if(!f)return;try{var d=new Date(f+'T12:00:00');var hoy=new Date();var e=hoy.getFullYear()-d.getFullYear();var mm=hoy.getMonth()-d.getMonth();if(mm<0||(mm===0&&hoy.getDate()<d.getDate()))e--;if(e>=0&&e<=120){document.getElementById('fi-edad').value=e;}}catch(err){}}
 function tgP(el){var v=el.textContent.trim();el.classList.toggle('on');var idx=clPS.indexOf(v);if(idx>-1)clPS.splice(idx,1);else clPS.push(v);updF();}
 function gv(id){var el=document.getElementById(id);return el?(el.value||'').trim():'';}
-// Jornada oficial: 8/12/16/24 h (la de 16 h era de 18 h hasta el 30-nov-2026, con el mismo precio). El turno (diurno, nocturno o mixto) va aparte y no cambia el precio.
+// Jornada oficial: 8/12/16 h (la de 16 h era de 18 h hasta el 30-nov-2026, con el mismo precio; la de 24 h se quitó el 9-dic-2026). El turno (diurno, nocturno o mixto) va aparte y no cambia el precio.
+// Una ficha guardada con una jornada que ya no se ofrece (24 horas) la conserva: se agrega su opción solo para mostrarla.
+function fiJornadaOpcion(v){var s=document.getElementById('fi-jorn');if(!v||!s||[].some.call(s.options,function(o){return o.value===v;}))return;
+  var o=document.createElement('option');o.value=v;o.textContent=v+' (ya no se ofrece)';s.appendChild(o);}
 function fiJornadaTexto(){var j=gv('fi-jorn'),t=gv('fi-turno');return[j,t?'turno '+t.toLowerCase():''].filter(Boolean).join(' · ');}
 // Fichas guardadas con la lista anterior ("12 horas nocturnas", "24 horas (relevos)", "Mensualidad"): horas y turno por separado.
 function fiJornadaLegado(p){var v=p.jornada||'',m=/(8|12|16|18|24)\s*horas/i.exec(v);return{jornada:m?(m[1]==='18'?'16':m[1])+' horas':'',turno:p.turno||(/noctur/i.test(v)?'Nocturno':/diurn/i.test(v)?'Diurno':'')};}
@@ -1700,7 +1779,7 @@ function savePaciente(){var d=getFichaData();if(!d.nombrePaciente){showToast('�
 function onRolChange(){var rol=gv('hst-rol')||'asesor';var wrap=document.getElementById('hst-asesor-wrap');var ha=document.getElementById('hst-asesor');var sess=getSession();if(rol==='supervisor'){if(wrap)wrap.style.opacity='.4';if(ha){ha.disabled=true;}}else{if(wrap)wrap.style.opacity='1';if(ha){ha.disabled=false;if(sess&&sess.rol==='asesor')ha.value=sess.name;}}renderHistorial();}
 function renderHistorial(){var arr=getAllPacientes().filter(function(x){return typeof authPacientePermitido!=='function'||authPacientePermitido(x);});var search=(gv('hst-search')||'').toLowerCase();var marcaF=gv('hst-marca-filter')||'';var rol=gv('hst-rol')||'asesor';var asesorF=(gv('hst-asesor')||'').toLowerCase();var grid=document.getElementById('pac-grid');if(!grid)return;var filtered=arr.filter(function(p){var txt=[p.nombrePaciente,p.diagnostico,p.asesor,p.contacto,p.calle,p.delegacion].join(' ').toLowerCase();var mOk=!marcaF||p.marca===marcaF;var rolOk=true;if(rol==='asesor'&&asesorF){rolOk=(p.asesor||'').toLowerCase().includes(asesorF);}return txt.includes(search)&&mOk&&rolOk;});if(!filtered.length){grid.innerHTML='<div class="pac-empty"><span class="pe-icon">🔍</span>'+(arr.length?'No se encontraron registros con ese filtro.':'Aún no hay pacientes registrados.<br>Completa una ficha de servicio y guarda el registro.')+'</div>';return;}var mc={SCS:'#29B8D4','Médica Sur en tu Casa':'#1a6b3a','Hospital San Ángel Inn en tu Casa':'#b45309',HSAI:'#b45309'};grid.innerHTML=filtered.map(function(p){var col=mc[p.marca]||'#007B8A';return'<div class="pac-card" onclick="openPacModal(\''+p.id+'\')"><div class="pc-name">'+(p.nombrePaciente||'Sin nombre')+'</div><div class="pc-meta">'+(p.diagnostico?'🏥 '+p.diagnostico+'<br>':'')+(p.asesor?'👤 '+p.asesor+'<br>':'')+(p.fechaInicio?'📅 Inicio: '+p.fechaInicio+'<br>':'')+(p.total?'💰 '+p.total:'')+'</div><span class="pc-badge" style="background:'+col+'20;color:'+col+';border:1px solid '+col+'40">'+(p.marca||'SCS')+'</span><span style="font-size:.6rem;color:var(--muted);margin-left:6px">'+(p.updatedAt||'')+'</span></div>';}).join('');}
 function openPacModal(id){var arr=getAllPacientes();var p=arr.find(function(x){return x.id===id;});if(!p)return;document.getElementById('modal-title').textContent=p.nombrePaciente||'Detalle del paciente';var flds=[['Asesor',p.asesor],['Marca',p.marca],['Tipo de servicio',p.tipoServicio],['Coordinador',p.coord],['Diagnóstico',p.diagnostico],['Fecha nac.',p.fechaNacimiento],['Edad',p.edad?p.edad+' años':''],['Peso',p.peso?p.peso+' kg':''],['Talla',p.talla?p.talla+' cm':''],['Médico tratante',p.medico],['Tel. médico',p.telefonoMedico],['Dirección',[p.calle,p.numero,p.colonia,p.delegacion,p.cp].filter(Boolean).join(', ')],['Contacto',p.contacto],['Tel. contacto',p.telefonoContacto],['Correo',p.correoContacto],['Perfil',p.perfil],['Jornada',p.jornada],['Turno',p.turno],['Días',p.diasServicio],['Horario entrada',p.horarioEntrada],['Horario salida',p.horarioSalida],['Período',p.periodoMes?p.periodoMes+' días/mes':''],['Fecha inicio',p.fechaInicio],['Fecha término',p.fechaTermino],['Sexo personal',p.sexoPersonal],['Forma de pago',p.formaPago],['Total',p.total],['Facturar a',p.factura],['Especificaciones',p.comentarios]];document.getElementById('modal-body').innerHTML='<div style="display:grid;grid-template-columns:1fr 1fr;gap:0">'+flds.filter(function(f){return f[1];}).map(function(f){return'<div style="padding:8px 12px;border-bottom:1px solid var(--border)"><div style="font-size:.62rem;font-weight:700;text-transform:uppercase;color:var(--muted);letter-spacing:.06em;margin-bottom:2px">'+f[0]+'</div><div style="font-size:.8rem;color:var(--text)">'+f[1]+'</div></div>';}).join('')+'</div><div style="display:flex;gap:8px;margin-top:14px;padding-top:14px;border-top:1px solid var(--border)"><button class="btn btn-primary btn-sm" onclick="loadPaciente(\''+id+'\')">✏️ Editar en ficha</button><button class="btn btn-ghost btn-sm" style="color:var(--red);border-color:var(--red)" onclick="deletePaciente(\''+id+'\')">🗑 Eliminar</button></div>';document.getElementById('pac-modal').classList.add('open');}
-function loadPaciente(id){var arr=getAllPacientes();var p=arr.find(function(x){return x.id===id;});if(!p)return;var sv=function(elId,val){var el=document.getElementById(elId);if(el)el.value=val||'';};sv('fi-asesor',p.asesor);sv('fi-marca',p.marca);sv('fi-tiposvc',p.tipoServicio);sv('fi-coord',p.coord);sv('fi-nombre',p.nombrePaciente);sv('fi-fnac',p.fechaNacimiento);sv('fi-edad',p.edad);sv('fi-peso',p.peso);sv('fi-talla',p.talla);sv('fi-diag',p.diagnostico);sv('fi-medico',p.medico);sv('fi-telmedico',p.telefonoMedico);sv('fi-calle',p.calle);sv('fi-numero',p.numero);sv('fi-colonia',p.colonia);sv('fi-deleg',p.delegacion);sv('fi-cp',p.cp);sv('fi-contacto',p.contacto);sv('fi-tel',p.telefonoContacto);sv('fi-correo',p.correoContacto);var jl=fiJornadaLegado(p);sv('fi-jorn',jl.jornada);sv('fi-turno',jl.turno);sv('fi-dias',p.diasServicio);sv('fi-entrada',p.horarioEntrada);sv('fi-salida',p.horarioSalida);sv('fi-periodo',p.periodoMes);sv('fi-inicio',p.fechaInicio);sv('fi-termino',p.fechaTermino);sv('fi-sexo',p.sexoPersonal);sv('fi-pago',p.formaPago);sv('fi-total',p.total);sv('fi-factura',p.factura);sv('fi-coments',p.comentarios);clPS=(p.perfil||'').split(' + ').filter(Boolean);document.querySelectorAll('#fi-pw .bdg').forEach(function(b){b.classList.toggle('on',clPS.includes(b.textContent.trim()));});window._editId=id;updF();closePacModal();setMode('c');clTab('ficha');showToast('✓ Datos cargados en la ficha');}
+function loadPaciente(id){var arr=getAllPacientes();var p=arr.find(function(x){return x.id===id;});if(!p)return;var sv=function(elId,val){var el=document.getElementById(elId);if(el)el.value=val||'';};sv('fi-asesor',p.asesor);sv('fi-marca',p.marca);sv('fi-tiposvc',p.tipoServicio);sv('fi-coord',p.coord);sv('fi-nombre',p.nombrePaciente);sv('fi-fnac',p.fechaNacimiento);sv('fi-edad',p.edad);sv('fi-peso',p.peso);sv('fi-talla',p.talla);sv('fi-diag',p.diagnostico);sv('fi-medico',p.medico);sv('fi-telmedico',p.telefonoMedico);sv('fi-calle',p.calle);sv('fi-numero',p.numero);sv('fi-colonia',p.colonia);sv('fi-deleg',p.delegacion);sv('fi-cp',p.cp);sv('fi-contacto',p.contacto);sv('fi-tel',p.telefonoContacto);sv('fi-correo',p.correoContacto);var jl=fiJornadaLegado(p);fiJornadaOpcion(jl.jornada);sv('fi-jorn',jl.jornada);sv('fi-turno',jl.turno);sv('fi-dias',p.diasServicio);sv('fi-entrada',p.horarioEntrada);sv('fi-salida',p.horarioSalida);sv('fi-periodo',p.periodoMes);sv('fi-inicio',p.fechaInicio);sv('fi-termino',p.fechaTermino);sv('fi-sexo',p.sexoPersonal);sv('fi-pago',p.formaPago);sv('fi-total',p.total);sv('fi-factura',p.factura);sv('fi-coments',p.comentarios);clPS=(p.perfil||'').split(' + ').filter(Boolean);document.querySelectorAll('#fi-pw .bdg').forEach(function(b){b.classList.toggle('on',clPS.includes(b.textContent.trim()));});window._editId=id;updF();closePacModal();setMode('c');clTab('ficha');showToast('✓ Datos cargados en la ficha');}
 function deletePaciente(id){if(!confirm('¿Eliminar este registro permanentemente?'))return;var arr=getAllPacientes().filter(function(p){return p.id!==id;});savePacientes(arr);closePacModal();renderHistorial();showToast('Registro eliminado');}
 function closePacModal(){document.getElementById('pac-modal').classList.remove('open');}
 function exportCSV(){var arr=getAllPacientes();if(!arr.length){showToast('No hay registros para exportar','err');return;}var keys=Object.keys(arr[0]);var csv=[keys.join(',')].concat(arr.map(function(r){return keys.map(function(k){return'"'+String(r[k]||'').replace(/"/g,'""')+'"';}).join(',');})).join('\n');var a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent('\uFEFF'+csv);a.download='scs_pacientes_'+new Date().toISOString().slice(0,10)+'.csv';a.click();showToast('✓ CSV exportado');}
@@ -1890,6 +1969,7 @@ async function authAplicar(u){
   document.getElementById('login-overlay').classList.add('hidden');
   await cqCargarCatalogos();
   authAplicarMarcas();
+  apContar();
   if(u.debe_cambiar_password)authCambiarClave(true);
 }
 async function authSalir(){
@@ -2010,12 +2090,13 @@ async function usListar(){
   box.innerHTML='<div class="cq-vacio">Cargando…</div>';
   try{var r=await execSP('rpc_usuario_listar',{});}catch(e){box.innerHTML='<div class="cq-vacio">⚠️ '+cqEsc(e.message)+'</div>';return;}
   var yo=AUTH.usuario&&AUTH.usuario.id;
-  box.innerHTML='<table class="cq-lista"><thead><tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Estado</th><th>Último acceso</th><th>Acciones</th></tr></thead><tbody>'+
+  box.innerHTML='<table class="cq-lista"><thead><tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Aprueba descuentos</th><th>Estado</th><th>Último acceso</th><th>Acciones</th></tr></thead><tbody>'+
     r.usuarios.map(function(u){
       var bloq=u.bloqueado_hasta&&new Date(u.bloqueado_hasta)>new Date();
       return'<tr><td><strong>'+cqEsc(u.nombre)+'</strong>'+(u.id===yo?' <span class="cq-msg">(tú)</span>':'')+(u.debe_cambiar_password?'<div class="cq-msg">Debe cambiar contraseña</div>':'')+'</td>'+
         '<td>'+cqEsc(u.correo)+'</td>'+
         '<td><select onchange="usActualizar(\''+u.id+'\',usRolPartes(this.value),this)" style="width:170px">'+ROLES_USUARIO.map(function(x){return'<option value="'+x.v+'"'+(usRolValor(u)===x.v?' selected':'')+'>'+x.n+'</option>';}).join('')+'</select></td>'+
+        '<td style="text-align:center"><input type="checkbox" title="Puede aprobar descuentos arriba del máximo"'+(u.aprueba_descuentos?' checked':'')+' onchange="usActualizar(\''+u.id+'\',{aprueba_descuentos:this.checked})"></td>'+
         '<td>'+(u.activo?'<span class="cq-estado aceptada">activo</span>':'<span class="cq-estado rechazada">inactivo</span>')+(bloq?' <span class="cq-estado vencida">bloqueado</span>':'')+'</td>'+
         '<td class="cq-msg">'+(u.ultimo_acceso?new Date(u.ultimo_acceso).toLocaleString('es-MX',{dateStyle:'short',timeStyle:'short'}):'—')+'</td>'+
         '<td><button class="btn btn-ghost btn-sm" onclick="usActualizar(\''+u.id+'\',{activo:'+(!u.activo)+'})">'+(u.activo?'Desactivar':'Activar')+'</button> '+
@@ -2024,11 +2105,11 @@ async function usListar(){
   auListar(); // la auditoría refleja de inmediato las acciones del admin
 }
 async function usCrear(){
-  var p=Object.assign({correo:gv('us-correo'),nombre:gv('us-nombre'),password:gv('us-clave')},usRolPartes(gv('us-rol')));
+  var p=Object.assign({correo:gv('us-correo'),nombre:gv('us-nombre'),password:gv('us-clave'),aprueba_descuentos:document.getElementById('us-aprueba').checked},usRolPartes(gv('us-rol')));
   try{
     var r=await execSP('rpc_usuario_crear',p);
     showToast('✓ Usuario '+r.usuario.correo+' creado');
-    ['us-correo','us-nombre','us-clave'].forEach(function(id){cqSet(id,'');});cqSet('us-rol','general:scs');
+    ['us-correo','us-nombre','us-clave'].forEach(function(id){cqSet(id,'');});cqSet('us-rol','general:scs');document.getElementById('us-aprueba').checked=false;
     usListar();
   }catch(e){showToast('⚠️ '+e.message,'err');}
 }
@@ -2064,8 +2145,11 @@ function cqCalculo(){
     dias_lista:porJ?null:diasSel.slice(),producto:isSCS()?producto:null,variante:isSCS()?variante:null,memb:isSCS()?memb:null,
     precio_servicio:esp==null?null:esp,lista_servicio:lista,columna:ci==null?null:ci,dias_mes:ci==null?null:COL_DIAS_MES[ci],
     mensual_sin_dto:ci!=null&&data&&data.sd?data.sd[ci]:null,mensual_con_dto:ci!=null&&data&&data.cd?data.cd[ci]:null};
-  // 3 o 4 días en Salus: mensualidad de 1 día × días (MENSUAL_X_1DIA).
-  var x1=!porJ&&ci==null?mensualX1Dia(pk,turno,dias):null;
+  // Lista 2026 de Salus (9-dic-2026): precio base por omisión y descuento hasta el máximo de DESCUENTO_MAX (dtoMax).
+  // La marca le dice a la BD y al contrato que la cotización va con esa regla; las de antes conservan la suya.
+  if(DESCUENTO_MAX[marca])r.lista_2026=true;
+  // 3 o 4 días sin columna en MEMB (Médica Sur y San Ángel Inn): mensualidad de 1 día × días (MENSUAL_X_1DIA).
+  var x1=!porJ&&r.mensual_sin_dto==null?mensualX1Dia(pk,turno,dias):null;
   if(x1){r.mensual_sin_dto=x1.sd;r.mensual_con_dto=x1.cd;r.dias_mes=x1.dias_mes;r.mensual_x_1dia=dias;}
   // Por jornadas: días festivos que caen en las jornadas y su recargo (RECARGO_FESTIVO).
   if(porJ){var rg=jornRango();r.fecha_final=rg?rg.fin:null;r.festivos=festivosDelRango().map(function(x){return{fecha:x.fecha,nombre:x.nombre};});
@@ -2077,7 +2161,8 @@ function cqCalculo(){
     if(GUARDIA_CORTA[marca]&&!esCanal()){var gc=GUARDIA_CORTA[marca][pk],es=ESTANDAR[marca][pk],ru=RECARGO_FESTIVO[marca+'_urgencia'],re=RECARGO_FESTIVO[marca];
       r.precios_jornada={min_estandar:JORNADAS_LISTA_ESTANDAR,urgencia:{precio_servicio:gc?gc[turno]:null,recargo_festivo:ru&&ru[pk]?ru[pk][turno]:null},
         estandar:{precio_servicio:es?es[turno]:null,recargo_festivo:re&&re[pk]?re[pk][turno]:null}};}}
-  if(r.mensual_sin_dto!=null&&r.mensual_con_dto!=null&&r.mensual_con_dto!==r.mensual_sin_dto)r.dto_frecuencia_pct=Math.round((1-r.mensual_con_dto/r.mensual_sin_dto)*100);
+  // (Lista 2026: MEMB.cd es la mensualidad con el descuento máximo, una referencia; no va por omisión.)
+  if(!r.lista_2026&&r.mensual_sin_dto!=null&&r.mensual_con_dto!=null&&r.mensual_con_dto!==r.mensual_sin_dto)r.dto_frecuencia_pct=Math.round((1-r.mensual_con_dto/r.mensual_sin_dto)*100);
   if(r.producto==='match'){r.match={reclutamiento:MATCH_PRICES[pk],valoracion_plan:CQ_PLAN_MATCH,total:MATCH_PRICES[pk]+CQ_PLAN_MATCH};}
   if(r.producto==='select'&&memb){var isB=variante==='basico';var up=isB?SELECT_BASICO:MATCH_PRICES[pk];var mMD=MEMB_MENSUAL[pk][memb];var meses=MEMB_MES[memb];
     r.select={pago_unico:up,mensual:mMD,meses:meses,total_membresia:mMD*meses,total:up+mMD*meses};}
@@ -2109,6 +2194,8 @@ function cqPrecioLista(c,mod,jornadas){
   if(!c)return{v:null,o:''};
   switch(mod){
     case'mensualidad':if(c.mensual_x_1dia)return{v:c.mensual_con_dto,o:'MEMB 1 día × '+c.mensual_x_1dia};
+      // Lista 2026 (Salus): la mensualidad base, sin descuento; el asesor da el descuento hasta el máximo.
+      if(c.lista_2026)return c.mensual_sin_dto!=null?{v:c.mensual_sin_dto,o:'Lista 2026 · mensualidad base'}:{v:null,o:'MEMB (sin precio para '+c.dias+' días/sem)'};
       return c.mensual_con_dto!=null?{v:c.mensual_con_dto,o:'MEMB.cd'}:c.mensual_sin_dto!=null?{v:c.mensual_sin_dto,o:'MEMB.sd'}:{v:null,o:'MEMB (sin precio para '+c.dias+' días/sem)'};
     case'por_jornada':var ls=c.lista_servicio||'ESTANDAR';return{v:c.precio_servicio,o:c.precio_servicio==null?ls+' (sin precio para '+c.turno+' h)':ls};
     // Por jornadas: precio por jornada × jornadas + el recargo de cada jornada que cae en día festivo.
@@ -2295,7 +2382,8 @@ function cqRecalcular(){
   // El precio acordado es el del servicio (calculado o escrito a mano); el complemento se suma encima (cqTotal).
   // El descuento va sobre las jornadas: el recargo de los festivos se suma entero, sin descuento (30-nov-2026).
   var rf=mod==='paquete_jornadas'&&c.festivos_sin_descuento?(c.recargo_festivos_total||0):0;CQ.festivosSinDto=rf;
-  if(!CQ.precioManual){var d=cqNum(gv('cq-descuento'))||0;cqSet('cq-precio-acordado',lista.v!=null?cqR2(cqR2(cqR2(lista.v-rf)*(1-d/100))+rf):'');}
+  if(!CQ.precioManual){var d=cqNum(gv('cq-descuento'))||0;cqSet('cq-precio-acordado',lista.v!=null?precioConDto(lista.v,rf,d):'');}
+  CQ.dtoCtx={c:c,mod:mod,lista:lista.v,rf:rf,n:cqNum(gv('cq-dias-periodo'))};
   cqPintarAdicionales(c,mod,nj,CQ.adicionalesTotal);
   cqDesglose();
   var auto=cqTextosAuto(c,mod,cqTotal(),gv('cq-turno-tipo'),cqNum(gv('cq-dias-periodo')));
@@ -2321,13 +2409,110 @@ function cqDesglose(){
   var w=document.getElementById('cq-total-adic-wrap');if(w)w.style.display=ad?'':'none';cqSet('cq-total-adic',ad&&t!=null?'$'+cqMoneda(t):'');
   var m=document.getElementById('cq-precio-modo');if(m)m.textContent=(CQ.precioManual?'Editado a mano':'Lista − descuento'+(CQ.festivosSinDto&&cqNum(gv('cq-descuento'))?' (los festivos van sin descuento)':''))+(ad?' · sin el complemento':'');
   if(typeof pxPintarTotal==='function')pxPintarTotal();
+  cqDtoPintar();
 }
+// Lista 2026: el máximo bajo «Descuento %» y, si se pasa (o el precio a mano queda debajo del mínimo), el aviso de que
+// necesita aprobación para enviarse a firma.
+function cqDtoInfo(){var x=CQ.dtoCtx;if(!x)return null;
+  // Con el precio escrito a mano cuenta solo el precio (el % que quedó en «Descuento» ya no aplica)
+  return dtoInfo(x.c,x.mod,x.lista,x.rf,x.n,CQ.precioManual?null:cqNum(gv('cq-descuento'))||0,cqNum(gv('cq-precio-acordado')));}
+function cqDtoPintar(){var info=cqDtoInfo(),h=document.getElementById('cq-dto-hint'),a=document.getElementById('cq-dto-aviso');
+  if(h)h.innerHTML=dtoHintHtml(info,'cqAplicarDtoMax()');
+  if(a){var t=dtoAvisoFinal(info,1,EXTRAS.length?'Perfil 1':'');a.style.display=t?'':'none';a.innerHTML=t;}
+  cqAprobPintar();}
+// Lo guardado ya tiene el descuento aprobado (y no hay cambios sin guardar): el aviso amarillo sobra, lo dice el verde.
+function dtoAprobadoGuardado(){return!!(CQ.aprobacion&&CQ.aprobacion.requiere&&CQ.aprobacion.estado==='aprobada'&&!CQ.sucio);}
+// Con cambios sin guardar: ¿el descuento sigue dentro del que se aprobó para ese perfil (misma lista, igual o menor)?
+function dtoCubierto(orden,info){var a=CQ.aprobacion;if(!a||a.estado!=='aprobada'||!info)return null;
+  var x=(a.detalle_solicitud||a.perfiles||[]).filter(function(y){return Number(y.orden)===orden;})[0];
+  if(!x||info.lista==null||Math.abs(Number(x.lista)-Number(info.lista))>=0.005)return null;
+  var dx=Math.max(Number(x.descuento)||0,Number(x.descuento_efectivo)||0);
+  return info.d<=dx+1e-9&&info.precio!=null&&info.precio>=Number(x.precio)-0.005?Math.round(dx*100)/100:null;}
+function dtoAvisoFinal(info,orden,quien){if(!info||!info.excede||dtoAprobadoGuardado())return'';var cub=dtoCubierto(orden,info);
+  return cub!=null?'ℹ️ <strong>'+(quien?quien+': ':'')+'Descuento mayor al máximo ('+info.max+' %), pero dentro del aprobado ('+cub+' %).</strong> Al guardar sigue aprobado y se puede enviar a firma.':dtoAvisoHtml(info,quien);}
+// Repinta solo los avisos de los perfiles adicionales (al guardar o al primer cambio)
+function pxDtoAvisos(){EXTRAS.forEach(function(ex,i){var r=ex._r,da=document.getElementById('px'+i+'-dto-aviso');if(!r||!da)return;
+  var dt=dtoAvisoFinal(r.dto,i+2,'Perfil '+(i+2));da.style.display=dt?'':'none';da.innerHTML=dt;});}
+function cqAplicarDtoMax(){var info=cqDtoInfo();if(!info)return;cqSet('cq-descuento',info.max||'');CQ.precioManual=false;cqRecalcular(true);}
+// Lo que dice la BD de la aprobación del descuento (lo guardado; con cambios sin guardar, se aclara).
+function cqAprobPintar(){var d=document.getElementById('cq-aprob');if(!d)return;var a=CQ.aprobacion;
+  var t=a&&a.requiere?aprobTexto(a,'cotizacion'):'';
+  d.style.display=t?'':'none';d.className=aprobClase(a);
+  d.innerHTML=t+(t&&CQ.sucio?' <span class="cq-msg">(así está lo guardado; guarda los cambios para revisarlo de nuevo)</span>':'');}
+function apFecha(x){return x?new Date(x).toLocaleString('es-MX',{dateStyle:'short',timeStyle:'short'}):'';}
+function apPct(v){return v==null||v===''?'—':(Math.round(Number(v)*100)/100)+' %';}
+function apUnidad(m){return m==='mensualidad'?' al mes':m==='por_jornada'?' por jornada':m==='paquete_jornadas'?' del paquete':'';}
+function apDto(x){return x.descuento!=null&&Number(x.descuento)?Number(x.descuento):x.descuento_efectivo;}
+// Renglones de los perfiles que pasan el máximo (o todos): lista, descuento, máximo, mínimo, precio y diferencia.
+function apPerfilesHtml(ps,soloExcede){var v=(ps||[]).filter(function(x){return!soloExcede||x.excede;});
+  return v.map(function(x){return'<div class="ap-perfil">'+((ps||[]).length>1||x.orden>1?'<b>Perfil '+x.orden+'</b> · ':'')+cqEsc((x.perfil_nombre||x.perfil||'')+(x.turno?' '+x.turno+' h':''))+
+    ' · lista $'+cqMoneda(x.lista)+apUnidad(x.modalidad)+' · descuento <b>'+apPct(apDto(x))+'</b> (máximo permitido '+apPct(x.permitido)+(Number(x.permitido)>Number(x.maximo)?', aprobado en la cotización; el de la lista es '+apPct(x.maximo):'')+')'+
+    ' · precio $'+cqMoneda(x.precio)+' (mínimo $'+cqMoneda(x.minimo)+')'+(x.excede&&Number(x.diferencia)?' · <b>$'+cqMoneda(x.diferencia)+' abajo del mínimo</b>':'')+'</div>';}).join('');}
+// Lo que dice la BD de la aprobación del documento guardado (R__0395 _aprobacion_json).
+// Cierra una frase con punto, sin duplicarlo cuando termina en «p.m.»
+function apPunto(t){return/\.$/.test(t)?t:t+'.';}
+function aprobTexto(a,tipo){if(!a||!a.requiere)return'';
+  var doc=tipo==='contrato'?'el contrato':'la cotización',Doc=tipo==='contrato'?'El contrato':'La cotización',dif=Number(a.diferencia_total)||0;
+  var cab={pendiente:'⏳ <strong>Descuento pendiente de aprobación.</strong> '+Doc+' se envía a firma cuando lo apruebe alguien autorizado (apartado <a href="#" onclick="setMode(\'a\');return false">Aprobaciones</a>).'+(a.solicitada_por_nombre?' Lo pidió '+cqEsc(a.solicitada_por_nombre)+' el '+apFecha(a.solicitada_en):'')+(AUTH.usuario&&AUTH.usuario.aprueba_descuentos?'<br>Tu usuario aprueba descuentos: lo puedes aprobar ahí, aunque lo hayas pedido tú.':''),
+    aprobada:apPunto('✅ <strong>Descuento '+(a.autoaprobada?'autoaprobado':'aprobado')+'</strong> por '+cqEsc(a.resuelta_por_nombre||'—')+(a.resuelta_en?' el '+apFecha(a.resuelta_en):'')+(a.comentario?' · «'+cqEsc(a.comentario)+'»':''))+' Ya se puede enviar a firma.',
+    rechazada:'✖ <strong>Descuento rechazado</strong> por '+cqEsc(a.resuelta_por_nombre||'—')+(a.comentario?': «'+cqEsc(a.comentario)+'»':'')+'. Ajusta el descuento o el precio y guarda para pedir la aprobación de nuevo; así no se envía a firma.',
+    sin_solicitud:'⚠️ <strong>El descuento pasa el máximo permitido.</strong> Guarda '+doc+' para pedir la aprobación.'}[a.estado]||'';
+  return cab+apPerfilesHtml(a.perfiles,true)+(dif&&a.estado!=='aprobada'?'<div class="ap-perfil">Diferencia contra los precios mínimos: <b>$'+cqMoneda(dif)+'</b></div>':'');}
+function aprobClase(a){return'aviso-regla'+(a&&a.estado==='aprobada'?' ok':a&&a.estado==='rechazada'?'':' media');}
+function apBadgeLista(e){return e==='pendiente'?'<div class="cq-msg sev-media">⏳ Descuento por aprobar</div>':e==='rechazada'?'<div class="cq-msg sev-alta">✖ Descuento rechazado</div>':e==='aprobada'?'<div class="cq-msg">✅ Descuento aprobado</div>':'';}
+// Número de solicitudes pendientes en la pestaña «Aprobaciones»
+async function apContar(){try{var r=await execSP('rpc_aprobacion_listar',{estado:'pendiente'});apBadge(r.pendientes);return r;}catch(e){return null;}}
+function apBadge(n){var b=document.getElementById('ap-badge');if(!b)return;b.style.display=n?'':'none';b.textContent=n||'';}
+var AP_FILAS={};  // solicitudes que se ven en Aprobaciones, por id
+async function apListar(){
+  var box=document.getElementById('ap-lista');if(!box)return;
+  if(!SP_URL){box.innerHTML='<div class="cq-vacio">🔌 Sin conexión a la base de datos.</div>';return;}
+  box.innerHTML='<div class="cq-vacio">Cargando…</div>';
+  try{var r=await execSP('rpc_aprobacion_listar',{estado:gv('ap-filtro')||'pendiente'});}catch(e){box.innerHTML='<div class="cq-vacio">⚠️ '+cqEsc(e.message)+'</div>';return;}
+  apBadge(r.pendientes);
+  if(!r.aprobaciones.length){box.innerHTML='<div class="cq-vacio">'+(gv('ap-filtro')==='pendiente'?'No hay descuentos pendientes de aprobación.':'No hay solicitudes con ese filtro.')+'</div>';return;}
+  var est={pendiente:'<span class="cq-estado etapa-borrador">⏳ Pendiente</span>',aprobada:'<span class="cq-estado aceptada">✅ Aprobada</span>',rechazada:'<span class="cq-estado rechazada">✖ Rechazada</span>',sin_efecto:'<span class="cq-estado vencida">Sin efecto (el documento cambió)</span>'};
+  AP_FILAS={};r.aprobaciones.forEach(function(a){AP_FILAS[a.id]=a;});
+  box.innerHTML=(r.aprueba?'':'<div class="cq-msg" style="margin-bottom:10px">Tu usuario no aprueba descuentos: aquí ves qué está pendiente. Un administrador lo habilita en Usuarios.</div>')+
+    r.aprobaciones.map(function(a){var tipo=a.tipo==='contrato'?'Contrato':'Cotización';
+      var filas=(a.detalle||[]).map(function(x){return'<tr><td>'+(x.orden>1||(a.detalle||[]).length>1?'<b>Perfil '+x.orden+'</b><br>':'')+cqEsc((x.perfil_nombre||x.perfil||'')+(x.turno?' · '+x.turno+' h':''))+
+        '<div class="cq-msg">'+cqEsc((x.contratacion==='jornadas'?(x.jornadas!=null?Number(x.jornadas)+' jornadas':''):(x.dias?x.dias+' días/sem':''))+' · '+pxModNombre(x.modalidad))+'</div></td>'+
+        '<td>$'+cqMoneda(x.lista)+'<div class="cq-msg">'+apUnidad(x.modalidad).trim()+'</div></td><td><b>'+apPct(apDto(x))+'</b></td><td>'+apPct(x.permitido)+(Number(x.permitido)>Number(x.maximo)?'<div class="cq-msg">aprobado en la cotización</div>':'')+'</td>'+
+        '<td>$'+cqMoneda(x.minimo)+'</td><td><b>$'+cqMoneda(x.precio)+'</b></td><td>'+(x.excede?'<b class="sev-alta">$'+cqMoneda(x.diferencia)+'</b>':'<span class="cq-ok">dentro del máximo</span>')+'</td></tr>';}).join('');
+      var acc='<button class="btn btn-sm btn-ghost" onclick="apAbrir(\''+a.tipo+'\',\''+a.documento_id+'\')">'+(a.tipo==='contrato'?'📝 Abrir contrato':'🧾 Ver cotización')+'</button>';
+      if(a.puede_resolver)acc+=(a.propia?' <span class="cq-msg">Lo pediste tú: al aprobarlo queda como autoaprobado.</span>':'')+
+        ' <input type="text" id="ap-com-'+a.id+'" placeholder="Comentario (obligatorio para rechazar)" style="min-width:260px;flex:1">'+
+        ' <button class="btn btn-sm btn-primary" onclick="apResolver(\''+a.id+'\',\'aprobar\')">'+(a.propia?'✅ Autoaprobar':'✅ Aprobar')+'</button> <button class="btn btn-sm btn-ghost" onclick="apResolver(\''+a.id+'\',\'rechazar\')">✖ Rechazar</button>';
+      else if(a.estado==='pendiente')acc+=' <span class="cq-msg">'+(a.propia?'Tú pediste este descuento: lo aprueba un usuario con «Aprueba descuentos».':'Lo aprueba un usuario con «Aprueba descuentos».')+'</span>';
+      return'<div class="ap-item '+cqEsc(a.estado)+'"><div class="ap-cab"><strong>'+cqEsc(a.folio||'—')+'</strong><span class="cq-msg">'+tipo+' · '+cqEsc(a.marca_nombre||a.marca||'')+'</span>'+(est[a.estado]||'')+
+        (a.documento_etapa_nombre?'<span class="cq-msg">Documento: '+cqEsc(a.documento_etapa_nombre)+(a.vigente===false?' · versión anterior':'')+'</span>':'')+'</div>'+
+        '<div class="cq-msg" style="margin-top:4px">Cliente: <b>'+cqEsc(a.cliente||'—')+'</b>'+(a.paciente?' · paciente: '+cqEsc(a.paciente):'')+' · asesor: '+cqEsc(a.asesor||'—')+
+        ' · total del documento: <b>$'+cqMoneda(a.total)+'</b>'+apUnidad(a.modalidad)+'</div>'+
+        '<div class="cq-msg">Lo pidió '+cqEsc(a.solicitada_por_nombre||'—')+' el '+apFecha(a.solicitada_en)+
+        (a.resuelta_en?' · '+(a.estado==='aprobada'?(a.autoaprobada?'lo autoaprobó':'aprobó'):'rechazó')+' '+cqEsc(a.resuelta_por_nombre||'—')+' el '+apFecha(a.resuelta_en)+(a.comentario?': «'+cqEsc(a.comentario)+'»':''):'')+'</div>'+
+        '<table class="cq-lista"><thead><tr><th>Perfil</th><th>Lista</th><th>Descuento</th><th>Máximo permitido</th><th>Precio mínimo</th><th>Precio</th><th>Abajo del mínimo</th></tr></thead><tbody>'+filas+'</tbody></table>'+
+        (Number(a.diferencia_total)?'<div style="margin-top:6px;font-size:.8rem">Diferencia total contra los precios mínimos: <b>$'+cqMoneda(a.diferencia_total)+'</b>'+apUnidad(a.modalidad)+'</div>':'')+
+        '<div class="cq-acciones">'+acc+'</div></div>';}).join('');
+}
+async function apResolver(id,decision){
+  var com=gv('ap-com-'+id);
+  if(decision==='rechazar'&&!com){showToast('⚠️ Escribe el motivo del rechazo en el comentario','err');var e=document.getElementById('ap-com-'+id);if(e)e.focus();return;}
+  var fila=AP_FILAS[id]||{};
+  if(decision==='aprobar'&&!confirm(fila.propia?'Este descuento lo pediste tú. ¿Autoaprobarlo? Queda registrado como autoaprobado y el documento se podrá enviar a firma.':'¿Aprobar este descuento? El documento se podrá enviar a firma.'))return;
+  try{var r=await execSP('rpc_aprobacion_resolver',{id:id,decision:decision,comentario:com});
+    showToast(decision==='aprobar'?'✓ Descuento de '+r.aprobacion.folio+(r.aprobacion.autoaprobada?' autoaprobado':' aprobado'):'✓ Descuento de '+r.aprobacion.folio+' rechazado');}
+  catch(e){showToast('⚠️ '+e.message,'err');}
+  apListar();
+}
+function apAbrir(tipo,id){if(tipo==='contrato'){setMode('k');ctAbrir(id);}else{setMode('q');cqVerDetalle(id);}}
 function cqPrecioManual(){CQ.precioManual=true;cqDesglose();var c=cqCalculo();if(c&&!CQ.manualTextos['cq-tx-precio']){var a=cqTextosAuto(c,gv('cq-modalidad'),cqTotal(),gv('cq-turno-tipo'),cqNum(gv('cq-dias-periodo')));cqSet('cq-tx-precio',a['cq-tx-precio']);}
   cqPintarAdicionales(c,gv('cq-modalidad'),c?cqJornadasAdicionales(c,gv('cq-modalidad'),cqNum(gv('cq-dias-periodo'))):null,CQ.adicionalesTotal||0);cqMarcarCambio();}
 function cqPrecioAuto(){CQ.precioManual=false;cqRecalcular();}
 function cqTextoManual(el){CQ.manualTextos[el.id]=true;el.classList.add('manual');cqMarcarCambio();}
 function cqRegenerarTextos(){CQ.manualTextos={};EXTRAS.forEach(function(ex){ex.manual={};});cqRecalcular();}
-function cqMarcarCambio(){if(CQ.cargando)return;CQ.sucio=true;if(CQ.id)cqMsg('Cambios sin guardar');}
+function cqMarcarCambio(){if(CQ.cargando)return;var antes=CQ.sucio;CQ.sucio=true;if(CQ.id)cqMsg('Cambios sin guardar');
+  // Con el descuento aprobado, al primer cambio vuelve el aviso (si pasa el máximo, se revisa al guardar)
+  if(!antes&&CQ.aprobacion&&CQ.aprobacion.estado==='aprobada'){cqDtoPintar();pxDtoAvisos();}}
 
 // ══ Varios perfiles en una cotización (V0030, 1-dic-2026) ══
 // En Turno, «Añadir perfil» agrega hasta 3 perfiles al que se cotiza (4 en total), cada uno con su turno y sus días
@@ -2374,7 +2559,7 @@ function pxErrores(){var e=[];
   EXTRAS.forEach(function(ex,i){var n='Perfil '+(i+2);
     if(!ex.perfil)e.push({i:i,msg:n+': elige el perfil'});
     else if(!ex.turno)e.push({i:i,msg:n+': elige el turno'});
-    else if(ex.turno===24&&!con24())e.push({i:i,msg:n+': esta marca no tiene turno de 24 horas'});
+    else if(TURNOS.indexOf(+ex.turno)<0)e.push({i:i,msg:n+': elige el turno de 8, 12 o 16 horas (ya no hay de 24)'});
     else if(contrato==='membresia'&&!(ex.diasSel&&ex.diasSel.length))e.push({i:i,msg:n+': marca sus días de servicio'});
     else if(contrato==='jornadas'&&!(ex.jornadas>=1))e.push({i:i,msg:n+': pon su número de jornadas'});
     else{var s=pxSolos(ex);if(s.length)e.push({i:i,msg:pxMsgSupervision(i,s),supervision:true});}});
@@ -2408,7 +2593,7 @@ function pxTarjeta(ex,i,b,errs){
   s+='<div class="perfil-cotizar px-perfiles">'+HIERARCHY.map(function(k,j){var bajo=j<ib;
     return'<span class="pc'+(k===ex.perfil?' on':'')+'" onclick="pxPerfil('+i+',\''+k+'\')" title="'+(bajo?'Más bajo que el recomendado: solo va los días en que va la '+cqEsc(pxNombre(b)):'Igual o más alto que el recomendado: puede ir cualquier día')+'">'+
       PM[k].icon+' '+PM[k].name+(bajo?' <small>· con supervisión</small>':'')+'</span>';}).join('')+'</div>';
-  s+='<div class="turno-grid px-turnos">'+[8,12,16,24].map(function(hh){var av=con24()||hh!==24,pr=ex.perfil&&av?pxCon(ex,function(){return precioServicio(ex.perfil,hh);}):null;
+  s+='<div class="turno-grid px-turnos">'+TURNOS.map(function(hh){var av=true,pr=ex.perfil&&av?pxCon(ex,function(){return precioServicio(ex.perfil,hh);}):null;
     return'<div class="tcard'+(ex.turno===hh?' on':'')+(av?'':' disabled')+'" onclick="pxTurno('+i+','+hh+')"><div class="tn">'+hh+' horas</div><div class="th">'+(pr!=null?'$'+fmt(pr)+' MXN':'—')+'</div></div>';}).join('')+'</div>';
   if(contrato==='membresia'){var sup=pxBajo(ex)?pxSupervision():null;
     s+='<div class="px-dias">'+DIAS_SEMANA.map(function(d){var on=(ex.diasSel||[]).indexOf(d)>=0,no=!!sup&&!sup[d];
@@ -2474,12 +2659,13 @@ function pxCalc(i){var ex=EXTRAS[i];if(!ex||!ex.perfil||!ex.turno)return null;
     var lista=perm.indexOf(mod)>=0?cqPrecioLista(c,mod,dp):{v:null,o:'Esta modalidad no aplica a este perfil'};
     var nj=cqJornadasAdicionales(c,mod,dp),pj=ex.compAplica&&ex.compMonto>0?ex.compMonto:0,adTot=pj&&nj?cqR2(pj*nj):0;
     var rf=mod==='paquete_jornadas'&&c.festivos_sin_descuento?(c.recargo_festivos_total||0):0,d=ex.descuento||0;
-    var precio=ex.precioManual?ex.precio:(lista.v!=null?cqR2(cqR2(cqR2(lista.v-rf)*(1-d/100))+rf):null);
+    var precio=ex.precioManual?ex.precio:(lista.v!=null?precioConDto(lista.v,rf,d):null);
     var total=precio==null?null:cqR2(precio+adTot);
     var tx=cqTextosAuto(c,mod,total,ex.turnoTipo,dp,d);
     // Por jornadas con otra fecha de inicio que el perfil 1: sus días en SERVICIO
     if(contrato==='jornadas'&&ex.fini&&ex.jornadas>=1)tx['cq-tx-servicio']+=' · del '+pxFechaCorta(ex.fini)+' al '+pxFechaCorta(sumarDias(ex.fini,Math.ceil(ex.jornadas)-1));
-    return{c:c,mod:mod,modOk:perm.indexOf(mod)>=0,dp:dp,lista:lista,nj:nj,adTot:adTot,rf:rf,precio:precio,total:total,tx:tx};});}
+    return{c:c,mod:mod,modOk:perm.indexOf(mod)>=0,dp:dp,lista:lista,nj:nj,adTot:adTot,rf:rf,precio:precio,total:total,tx:tx,
+      dto:perm.indexOf(mod)>=0?dtoInfo(c,mod,lista.v,rf,dp,ex.precioManual?null:d,precio):null};});}
 function pxImporte(total,mod,dp){return total==null?null:mod==='por_jornada'&&dp?cqR2(total*dp):total;}
 // Total de la propuesta: lo que cobra cada perfil (por jornada con días del periodo: precio × días). Sin perfiles
 // adicionales es el de siempre (cqTotal).
@@ -2499,10 +2685,11 @@ function pxBloque(ex,i){var p='px'+i+'-',lim=function(k){return LIMITES_TEXTO[k]
     '<div class="fl"><label>Modalidad de cobro</label><input type="text" id="'+p+'modalidad" readonly class="ct-calculado"><div class="cq-hint">La misma del perfil 1</div></div>'+
     '<div class="fl" id="'+p+'dias-wrap"><label id="'+p+'dias-lbl">Jornadas del paquete</label><input type="number" id="'+p+'dias-periodo" min="1" value="'+(ex.diasPeriodo||'')+'" oninput="pxCampo('+i+',\'diasPeriodo\',cqNum(this.value))"></div>'+
     '<div class="fl"><label>Precio de lista (código)</label><input type="text" id="'+p+'precio-lista" readonly><div class="cq-hint" id="'+p+'precio-origen"></div></div></div>'+
-    '<div class="g4"><div class="fl"><label>Descuento %</label><input type="number" id="'+p+'descuento" min="0" max="100" step="0.5" placeholder="0" value="'+(ex.descuento!=null?ex.descuento:'')+'" oninput="pxCampo('+i+',\'descuento\',cqNum(this.value))"><div class="cq-hint">Máximo habitual: 20 %. No se aplica a festivos ni al complemento</div></div>'+
+    '<div class="g4"><div class="fl"><label>Descuento %</label><input type="number" id="'+p+'descuento" min="0" max="100" step="0.5" placeholder="0" value="'+(ex.descuento!=null?ex.descuento:'')+'" oninput="pxCampo('+i+',\'descuento\',cqNum(this.value))"><div class="cq-hint" id="'+p+'dto-hint"></div></div>'+
     '<div class="fl"><label>Precio acordado (IVA incluido) *</label><input type="number" id="'+p+'precio" step="0.01" oninput="pxPrecioManual('+i+',this.value)"><div class="cq-hint" id="'+p+'precio-modo"></div></div>'+
     '<div class="fl"><label>Subtotal · IVA 16 %</label><input type="text" id="'+p+'subtotal-iva" readonly></div>'+
     '<div class="fl"><label>&nbsp;</label><button class="btn btn-ghost btn-sm" onclick="pxPrecioAuto('+i+')">↺ Usar precio calculado</button></div></div>'+
+    '<div class="aviso-regla media" id="'+p+'dto-aviso" style="display:none"></div>'+
     '<div class="g4 px-adic"><div class="fl"><label class="cq-check"><input type="checkbox" id="'+p+'comp-aplica"'+(ex.compAplica?' checked':'')+' onchange="pxComplemento('+i+',this.checked)"> Aplica complemento</label>'+
       '<input type="number" id="'+p+'comp-monto" min="0" step="0.01" placeholder="Monto por jornada" value="'+(ex.compMonto!=null?ex.compMonto:'')+'"'+(ex.compAplica?'':' style="display:none"')+' oninput="pxCampo('+i+',\'compMonto\',cqNum(this.value))"></div>'+
     '<div class="fl px-comp-texto-wrap"'+(ex.compAplica?'':' style="display:none"')+'><label>Texto del complemento <span class="cq-comp-cuenta" id="'+p+'comp-cuenta"></span></label>'+
@@ -2541,6 +2728,9 @@ function pxRecalcular(i){var ex=EXTRAS[i],p='px'+i+'-';if(!ex)return;var r=pxCal
   cqSet(p+'subtotal-iva',r.total!=null?'$'+cqMoneda(cqR2(r.total/1.16))+' · $'+cqMoneda(cqR2(r.total-cqR2(r.total/1.16))):'');
   var tw=document.getElementById(p+'total-adic-wrap');if(tw)tw.style.display=r.adTot?'':'none';cqSet(p+'total-adic',r.adTot&&r.total!=null?'$'+cqMoneda(r.total):'');
   var pm=document.getElementById(p+'precio-modo');if(pm)pm.textContent=(ex.precioManual?'Editado a mano':'Lista − descuento'+(r.rf&&ex.descuento?' (los festivos van sin descuento)':''))+(r.adTot?' · sin el complemento':'');
+  // Lista 2026: su máximo y, si lo pasa, el aviso de que necesita aprobación (como el perfil 1)
+  var dh=document.getElementById(p+'dto-hint');if(dh)dh.innerHTML=dtoHintHtml(r.dto,'pxAplicarDtoMax('+i+')');
+  var da=document.getElementById(p+'dto-aviso');if(da){var dt=dtoAvisoFinal(r.dto,i+2,'Perfil '+(i+2));da.style.display=dt?'':'none';da.innerHTML=dt;}
   var ah=document.getElementById(p+'adic-hint');
   if(ah){if(ex.compAplica&&!(ex.compMonto>0))ah.innerHTML='<span class="sev-media">Pon el monto por jornada del complemento.</span>';
     else if(!r.adTot)ah.textContent=ex.compAplica&&!r.nj?'El complemento no aplica a esta modalidad de cobro.':'';
@@ -2562,6 +2752,8 @@ function pxPintarComp(i){var ex=EXTRAS[i],p='px'+i+'-',v=document.getElementById
 function pxPintarTotal(){var d=document.getElementById('px-total-txt');if(d)d.textContent=EXTRAS.length?pxTextoTotal():'';}
 function pxCampo(i,campo,v){var ex=EXTRAS[i];if(!ex)return;ex[campo]=v;pxRecalcular(i);pxPintarTotal();cqMarcarCambio();}
 function pxPrecioManual(i,v){var ex=EXTRAS[i];if(!ex)return;ex.precioManual=true;ex.precio=cqNum(v);pxRecalcular(i);pxPintarTotal();cqMarcarCambio();}
+function pxAplicarDtoMax(i){var ex=EXTRAS[i],r=ex&&(ex._r||pxCalc(i));if(!r||!r.dto)return;ex.descuento=r.dto.max||null;ex.precioManual=false;ex.precio=null;
+  cqSet('px'+i+'-descuento',ex.descuento==null?'':ex.descuento);pxRecalcular(i);pxPintarTotal();cqMarcarCambio();}
 function pxPrecioAuto(i){var ex=EXTRAS[i];if(!ex)return;ex.precioManual=false;ex.precio=null;pxRecalcular(i);pxPintarTotal();cqMarcarCambio();}
 function pxComplemento(i,on){var ex=EXTRAS[i];if(!ex)return;ex.compAplica=on;if(!on){ex.compMonto=null;ex.compTexto='';}else if(!ex.compTexto)ex.compTexto=CQ_COMP_PREFIJO;
   pxSincronizarCq(true);cqMarcarCambio();
@@ -2627,7 +2819,9 @@ async function cqGuardar(enLote){
     try{localStorage.setItem('perf_correo_asesor:'+cqSesion(),gv('cq-asesor-correo'));}catch(e){}
     var pl=cqPayload(),nuevaOpcion=!CQ.id&&!!pl.caso_id;
     var r=await execSP('rpc_cotizacion_guardar',pl);CQ.opcionDe=null;cqAplicar(r);
-    if(!enLote)showToast(nuevaOpcion||(r.opciones||[]).length>1?'✓ Opción '+r.cotizacion.opcion_letra+' guardada: '+r.cotizacion.folio:'✓ Cotización '+r.cotizacion.folio+' guardada');
+    if(!enLote)showToast((nuevaOpcion||(r.opciones||[]).length>1?'✓ Opción '+r.cotizacion.opcion_letra+' guardada: '+r.cotizacion.folio:'✓ Cotización '+r.cotizacion.folio+' guardada')+
+      (r.aprobacion&&r.aprobacion.bloquea?(r.aprobacion.estado==='rechazada'?' · el descuento se rechazó: ajústalo para enviarla':' · el descuento pasa el máximo: se envía a firma cuando lo aprueben'):''));
+    if(r.aprobacion&&r.aprobacion.requiere)apContar();
     return r;
   }catch(e){cqMsg('');showToast('⚠️ '+e.message,'err');}
   finally{b.disabled=false;}
@@ -2654,6 +2848,7 @@ async function cqCambiarEstado(estado,id){
 }
 function cqAplicar(r){
   var c=r.cotizacion;CQ.id=c.id;CQ.folio=c.folio;CQ.version=c.version;CQ.estado=c.estado;CQ.sucio=false;CQ.asesorNombre=c.asesor_nombre||'';
+  CQ.aprobacion=r.aprobacion||null;var apB=!!(CQ.aprobacion&&CQ.aprobacion.bloquea);
   cqSet('cq-asesor-nombre',c.asesor_nombre);soloConsulta('cq-panel');
   document.getElementById('cq-folio').textContent=c.folio+((r.opciones||[]).length>1?' · Opción '+c.opcion_letra:'');
   cqPintarOpciones(r.opciones);
@@ -2665,19 +2860,20 @@ function cqAplicar(r){
   be.style.display='';
   if(LAMBDA_URL){ // envío real: se habilita solo cuando el Perfilador ya tiene todo lo que pide la plantilla
     var soportada=conPdf(c.plantilla),enCurso=c.firma_estado==='preparando';
-    be.disabled=yaEnviada||enCurso||!soportada||CQ.faltantes.length>0;
+    be.disabled=yaEnviada||enCurso||!soportada||CQ.faltantes.length>0||apB;
     be.textContent=enviadaTxt||(enCurso?'⏳ Enviando a firma…':'📤 Enviar a firma (Cincel)');
     be.title=yaEnviada?'Una cotización solo se envía una vez. Para cambiarla, genera una nueva versión.':
       !soportada?'La plantilla '+(c.plantilla||'—')+' todavía no tiene PDF montado para firma':
       CQ.faltantes.length?'Completa los '+CQ.faltantes.length+' dato(s) faltantes para habilitar el envío':
-      enCurso?'Hay un envío en curso':'Genera el PDF y lo envía al destinatario para que lo firme en Cincel';
+      enCurso?'Hay un envío en curso':apB?'El descuento pasa el máximo permitido: se envía cuando lo aprueben (apartado Aprobaciones)':
+      'Genera el PDF y lo envía al destinatario para que lo firme en Cincel';
     be.onclick=function(){cqEnviarFirma();};
     document.getElementById('cq-btn-pdf').style.display=soportada?'':'none';pdfBoton('cq-btn-pdf',!!c.firma_documento_id);
     document.getElementById('cq-btn-firma').style.display=c.firma_documento_id?'':'none';
   }else{
-    be.disabled=yaEnviada;
+    be.disabled=yaEnviada||apB;
     be.textContent=enviadaTxt||(yaEnviada?'📤 Envío no disponible':'📤 Marcar como enviada');
-    be.title=yaEnviada?'Una cotización solo se envía una vez. Para cambiarla, genera una nueva versión.':'';
+    be.title=yaEnviada?'Una cotización solo se envía una vez. Para cambiarla, genera una nueva versión.':apB?'El descuento pasa el máximo permitido: falta su aprobación':'';
   }
   var fi=document.getElementById('cq-firma'),ft=cqFirmaTexto(c);fi.style.display=ft?'':'none';fi.innerHTML=ft;
   document.getElementById('cq-btn-version').style.display=c.estado!=='borrador'&&c.estado!=='descartada'?'':'none';
@@ -2691,6 +2887,7 @@ function cqAplicar(r){
   document.getElementById('cq-btn-guardar').textContent=c.estado==='borrador'?'💾 Guardar cambios':'💾 Guardar como nueva versión';
   cqMsg('Guardado '+new Date().toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'}));
   cqRenderListas(document.getElementById('cq-faltantes'),document.getElementById('cq-advertencias'),r);
+  cqDtoPintar();pxDtoAvisos();
   cqMedir();
   opcAlAplicar(r);
 }
@@ -2739,6 +2936,7 @@ async function cqEnviarFirma(id){
   try{var info=await execSP('rpc_cotizacion_obtener',{id:objetivo});}catch(e){showToast('⚠️ '+e.message,'err');return;}
   var c=info.cotizacion;
   if(info.faltantes.length){showToast('⚠️ Faltan '+info.faltantes.length+' dato(s) para enviar: '+info.faltantes.map(function(x){return x.etiqueta;}).join(', '),'err');return;}
+  if(info.aprobacion&&info.aprobacion.bloquea){showToast('⚠️ El descuento pasa el máximo permitido: se envía a firma cuando lo aprueben (apartado Aprobaciones)','err');return;}
   var av=info.advertencias.filter(function(a){return a.severidad!=='baja';});
   var msg='Se enviará la cotización '+c.folio+' a firma por Cincel a:\n\n   '+[c.dest_nombres,c.dest_segundo_nombre,c.dest_apellidos].filter(Boolean).join(' ')+' <'+c.dest_correo+'>\n\n'+
     'Solo se puede enviar UNA vez: después, cualquier cambio requiere una nueva versión.'+
@@ -2872,7 +3070,7 @@ function opcRestaurar(it){
     CQ.protos=new Set(k.protos);CQ.protosManual=k.protosManual;CQ.faltantes=k.faltantes;CQ.firma=k.firma;}
   cqPintarComplementoTexto();
   document.querySelectorAll('#cq-panel .cq-tabla input').forEach(function(e){e.classList.toggle('manual',!!CQ.manualTextos[e.id]);});
-  [8,12,16,24].forEach(function(x){var e=document.getElementById('tc'+x);if(e)e.classList.toggle('on',x===turno);});
+  TURNOS.forEach(function(x){var e=document.getElementById('tc'+x);if(e)e.classList.toggle('on',x===turno);});
   pintarContrato();if(step===4){pintarPerfilCotizar();renderTurnoCards();pxPintarTurno();}
   var sucio=q?q.cq.sucio:true;
   if(it.resp){if(opcFirma()!==it.firmaGuardada)sucio=true;OPC.restaurando=true;try{cqAplicar(it.resp);}finally{OPC.restaurando=false;}}else opcUiNueva();
@@ -2885,7 +3083,7 @@ function opcRestaurar(it){
 }
 // Botones y encabezado de una opción que todavía no se guarda.
 function opcUiNueva(){
-  CQ.id=null;CQ.folio=null;CQ.version=null;CQ.estado=null;CQ.faltantes=null;CQ.firma=null;
+  CQ.id=null;CQ.folio=null;CQ.version=null;CQ.estado=null;CQ.faltantes=null;CQ.firma=null;CQ.aprobacion=null;
   var L=opcLetras(),cid=opcCasoId();
   var fo=document.getElementById('cq-folio');if(fo)fo.textContent=(OPC.lista.length>1?'Opción '+L[OPC.act]+' · ':'')+'Nueva · sin guardar';
   var es=document.getElementById('cq-estado');if(es)es.style.display='none';
@@ -2960,7 +3158,7 @@ function cqOtraOpcion(){opcAgregar();}
 // Las opciones del caso ahora se ven como pestañas (opcPintar).
 function cqPintarOpciones(ops){var w=document.getElementById('cq-opciones');if(w){w.style.display='none';w.innerHTML='';}}
 function cqLimpiar(){
-  CQ.id=null;CQ.folio=null;CQ.version=null;CQ.estado=null;CQ.asesorNombre='';CQ.manualTextos={};CQ.precioManual=false;CQ.modalidadManual=false;CQ.modalidadGuardada=null;CQ.firmaTurnoGuardada=null;CQ.precioGuardadoPendiente=null;CQ.protos=new Set();CQ.protosManual=false;CQ.sucio=false;
+  CQ.id=null;CQ.folio=null;CQ.version=null;CQ.estado=null;CQ.aprobacion=null;CQ.asesorNombre='';CQ.manualTextos={};CQ.precioManual=false;CQ.modalidadManual=false;CQ.modalidadGuardada=null;CQ.firmaTurnoGuardada=null;CQ.precioGuardadoPendiente=null;CQ.protos=new Set();CQ.protosManual=false;CQ.sucio=false;
   ['cq-dest-nombres','cq-dest-nombre2','cq-dest-ap','cq-dest-am','cq-dest-correo','cq-dest-tel','cq-turno-tipo','cq-modalidad','cq-dias-periodo','cq-descuento','cq-precio-acordado',
    'cq-tx-perfil','cq-tx-jornada','cq-tx-servicio','cq-tx-precio','cq-pac-nombre','cq-pac-fnac','cq-pac-dx','cq-cli-rfc','cq-cli-curp','cq-cli-cp','cq-cli-alcaldia','cq-observaciones'].forEach(function(id){cqSet(id,'');var el=document.getElementById(id);if(el)el.classList.remove('manual');});
   telSet('cq-dest-tel','');
@@ -3189,7 +3387,7 @@ async function cqListar(){
     dlFilas('cq',r.cotizaciones);
     if(!r.cotizaciones.length){box.innerHTML='<div class="cq-vacio">No hay cotizaciones con ese filtro.</div>';return;}
     box.innerHTML='<table class="cq-lista"><thead><tr>'+dlTh('cq')+'<th>Folio</th><th>Destinatario</th><th>Marca</th><th>Perfil · turno</th><th>Servicio</th><th>Precio</th><th>Estado</th><th>Faltan</th><th>Avisos</th><th>Creada · actualizada</th></tr></thead><tbody>'+
-      r.cotizaciones.map(function(c){return'<tr class="fila" onclick="cqVerDetalle(\''+c.id+'\')">'+dlTd('cq',c)+'<td><strong>'+cqEsc(c.folio)+'</strong>'+(c.vigente===false?'<div class="cq-msg">Versión anterior</div>':'')+'<div class="cq-msg">'+cqEsc(c.asesor_nombre||'')+'</div></td><td>'+cqEsc(c.destinatario||'—')+'<div class="cq-msg">'+cqEsc(c.dest_correo||'')+'</div></td><td>'+cqEsc(c.marca_nombre||'—')+'</td><td>'+cqEsc(c.perfil_nombre||'—')+(c.turno_horas?' · '+c.turno_horas+'h':'')+(c.perfiles>1?' <span class="cq-msg">+ '+(c.perfiles-1)+' perfil'+(c.perfiles>2?'es':'')+'</span>':'')+'</td><td>'+cqEsc(c.texto_servicio||'—')+'</td><td>'+(c.precio_acordado!=null?'$'+cqMoneda(c.precio_acordado):'—')+'</td><td>'+etapaBadge(c)+'</td><td>'+(c.faltantes?'<span class="sev-media">'+c.faltantes+'</span>':'<span class="cq-ok">0</span>')+'</td><td>'+(c.advertencias?'<span class="sev-media">'+c.advertencias+'</span>':'0')+'</td><td class="cq-msg">'+dlFechas(c)+'</td></tr>';}).join('')+'</tbody></table>';
+      r.cotizaciones.map(function(c){return'<tr class="fila" onclick="cqVerDetalle(\''+c.id+'\')">'+dlTd('cq',c)+'<td><strong>'+cqEsc(c.folio)+'</strong>'+(c.vigente===false?'<div class="cq-msg">Versión anterior</div>':'')+'<div class="cq-msg">'+cqEsc(c.asesor_nombre||'')+'</div></td><td>'+cqEsc(c.destinatario||'—')+'<div class="cq-msg">'+cqEsc(c.dest_correo||'')+'</div></td><td>'+cqEsc(c.marca_nombre||'—')+'</td><td>'+cqEsc(c.perfil_nombre||'—')+(c.turno_horas?' · '+c.turno_horas+'h':'')+(c.perfiles>1?' <span class="cq-msg">+ '+(c.perfiles-1)+' perfil'+(c.perfiles>2?'es':'')+'</span>':'')+'</td><td>'+cqEsc(c.texto_servicio||'—')+'</td><td>'+(c.precio_acordado!=null?'$'+cqMoneda(c.precio_acordado):'—')+'</td><td>'+etapaBadge(c)+apBadgeLista(c.aprobacion)+'</td><td>'+(c.faltantes?'<span class="sev-media">'+c.faltantes+'</span>':'<span class="cq-ok">0</span>')+'</td><td>'+(c.advertencias?'<span class="sev-media">'+c.advertencias+'</span>':'0')+'</td><td class="cq-msg">'+dlFechas(c)+'</td></tr>';}).join('')+'</tbody></table>';
   }catch(e){box.innerHTML='<div class="cq-vacio">⚠️ '+cqEsc(e.message)+'</div>';}
 }
 async function cqVerDetalle(id){
@@ -3209,9 +3407,10 @@ async function cqVerDetalle(id){
   var acc='<button class="btn btn-sm btn-primary" onclick="cqAbrir(\''+c.id+'\')">✏️ Abrir en el cotizador</button>';
   if(LAMBDA_URL&&conPdf(c.plantilla))acc+=' <button class="btn btn-sm btn-ghost" onclick="cqVistaPrevia(\''+c.id+'\')">'+(c.firma_documento_id?'📄 PDF en Cincel':'👁 Vista previa PDF')+'</button>';
   if(c.estado==='borrador'&&!c.enviada_en){
-    if(LAMBDA_URL){var bloq=!conPdf(c.plantilla)?'La plantilla '+(c.plantilla||'—')+' todavía no tiene PDF montado':r.faltantes.length?'Faltan '+r.faltantes.length+' dato(s)':c.firma_estado==='preparando'?'Hay un envío en curso':'';
+    if(LAMBDA_URL){var bloq=!conPdf(c.plantilla)?'La plantilla '+(c.plantilla||'—')+' todavía no tiene PDF montado':r.faltantes.length?'Faltan '+r.faltantes.length+' dato(s)':c.firma_estado==='preparando'?'Hay un envío en curso':
+      r.aprobacion&&r.aprobacion.bloquea?'El descuento pasa el máximo permitido: falta su aprobación':'';
       acc+=' <button class="btn btn-sm btn-ghost" '+(bloq?'disabled title="'+cqEsc(bloq)+'"':'')+' onclick="cqEnvioDesdeModal(\''+c.id+'\')">📤 Enviar a firma (Cincel)</button>';}
-    else acc+=' <button class="btn btn-sm btn-ghost" onclick="cqEstadoDesdeModal(\''+c.id+'\',\'enviada\')">📤 Marcar como enviada</button>';}
+    else acc+=' <button class="btn btn-sm btn-ghost" '+(r.aprobacion&&r.aprobacion.bloquea?'disabled title="El descuento pasa el máximo permitido: falta su aprobación"':'')+' onclick="cqEstadoDesdeModal(\''+c.id+'\',\'enviada\')">📤 Marcar como enviada</button>';}
   else if(c.enviada_en)acc+=' <button class="btn btn-sm btn-ghost" disabled title="Una cotización solo se envía una vez">📤 Enviada '+cqEsc(new Date(c.enviada_en).toLocaleString('es-MX',{dateStyle:'short',timeStyle:'short'}))+'</button>';
   if(LAMBDA_URL&&c.firma_documento_id&&c.firma_estado!=='firmada')acc+=' <button class="btn btn-sm btn-ghost" onclick="cqFirmaDesdeModal(\''+c.id+'\')">🔄 Consultar firma</button>';
   if(c.contrato_id)acc+=' <button class="btn btn-sm btn-ghost" onclick="cqCerrarModal();setMode(\'k\');ctAbrir(\''+c.contrato_id+'\')">📝 Abrir contrato</button>';
@@ -3226,6 +3425,7 @@ async function cqVerDetalle(id){
     '<div class="sec-lbl">Protocolos</div><div class="cq-msg">'+(d.protocolos.length?d.protocolos.map(function(p){return cqEsc(p.nombre);}).join(' · '):'Ninguno')+'</div>'+
     '<div class="cq-resultado"><div><strong>Faltantes</strong><ul id="cq-m-f"></ul></div><div><strong>Advertencias</strong><ul id="cq-m-a"></ul></div></div>'+
     '<div class="sec-lbl">Versiones del caso</div><div class="cq-protos">'+(r.versiones||[]).map(function(v){return'<span class="cq-proto'+(v.id===c.id?' sug':'')+'" onclick="cqVerDetalle(\''+v.id+'\')">V'+v.version+' · <span class="cq-estado etapa-'+cqEsc(v.etapa||v.estado)+'">'+cqEsc(v.etapa_nombre||v.estado)+'</span>'+(v.precio_acordado!=null?' · $'+cqMoneda(v.precio_acordado):'')+'</span>';}).join('')+'</div>'+
+    (r.aprobacion&&r.aprobacion.requiere?'<div class="'+aprobClase(r.aprobacion)+'">'+aprobTexto(r.aprobacion,'cotizacion')+'</div>':'')+
     '<div class="cq-acciones">'+acc+'</div>';
   cqRenderListas(document.getElementById('cq-m-f'),document.getElementById('cq-m-a'),r);
   document.getElementById('cq-modal').classList.add('open');
@@ -3739,7 +3939,10 @@ function ctPintarPrecioAviso(r){
   d.style.display='';
   d.innerHTML='⚠️ <strong>Precio recalculado con las fechas del contrato.</strong> La cotización '+cqEsc(r.cotizacion||'')+' cobraba $'+cqMoneda(Number(r.precio_cotizacion))+
     ' por '+r.jornadas_cotizacion+' jornada'+(Number(r.jornadas_cotizacion)===1?'':'s')+fx(r.festivos_cotizacion)+'; el contrato cobra <strong>$'+cqMoneda(Number(r.precio))+'</strong> por '+
-    r.jornadas+' jornada'+(Number(r.jornadas)===1?'':'s')+fx(r.festivos,r.festivos_lista)+'. Se envía con este precio.';
+    r.jornadas+' jornada'+(Number(r.jornadas)===1?'':'s')+fx(r.festivos,r.festivos_lista)+'. Se envía con este precio.'+
+    // Lista 2026: con menos jornadas baja el descuento máximo (p. ej. de 30 a 10 jornadas, sin descuento)
+    (r.descuento!=null&&r.descuento_cotizacion!=null&&Number(r.descuento)<Number(r.descuento_cotizacion)?
+      ' El descuento baja de '+Number(r.descuento_cotizacion)+' % a '+Number(r.descuento)+' %, el máximo para '+r.jornadas+' jornadas.':'');
 }
 function ctHintsFechas(){
   var t=CT.turno,hj=document.getElementById('ct-jornadas-hint'),hf=document.getElementById('ct-ffin-hint');if(!hj||!hf)return;
@@ -3823,7 +4026,10 @@ function ctAplicar(r){
   var bp=document.getElementById('ct-btn-pdf'),be=document.getElementById('ct-btn-enviar'),bf=document.getElementById('ct-btn-firma');
   bp.style.display=LAMBDA_URL&&soportada?'':'none';pdfBoton('ct-btn-pdf',!!k.firma_documento_id);
   be.style.display=LAMBDA_URL?'':'none';
-  be.disabled=!soportada||yaEnviado||enCurso||!editable||(r.faltantes||[]).length>0;
+  // Lista 2026: con un precio debajo del permitido sin aprobar, no se envía (R__0395)
+  var apr=r.aprobacion||null,apB=!!(apr&&apr.bloquea),ad=document.getElementById('ct-aprob');CT.aprobacion=apr;
+  if(ad){var at=aprobTexto(apr,'contrato');ad.style.display=at?'':'none';ad.className=aprobClase(apr);ad.innerHTML=at;}
+  be.disabled=!soportada||yaEnviado||enCurso||!editable||(r.faltantes||[]).length>0||apB;
   be.textContent=yaEnviado?'📤 Enviado '+new Date(k.enviado_a_firma_en).toLocaleString('es-MX',{dateStyle:'short',timeStyle:'short'}):enCurso?'⏳ Enviando a firma…':'📤 Enviar a firma (Cincel)';
   be.title=yaEnviado?'El contrato solo se envía una vez':!soportada?'La plantilla '+(k.plantilla||'—')+' todavía no tiene PDF montado':(r.faltantes||[]).length?'Completa los '+r.faltantes.length+' dato(s) faltantes para habilitar el envío':enCurso?'Hay un envío en curso':'Genera el PDF y lo envía a firma al cliente y a los testigos';
   bf.style.display=LAMBDA_URL&&k.firma_documento_id&&k.firma_estado!=='firmada'?'':'none';
@@ -3876,7 +4082,8 @@ function ctPayload(){
 async function ctGuardar(silencioso){
   var b=document.getElementById('ct-btn-guardar');b.disabled=true;ctMsg('Guardando…');
   try{var marcas=ctMarcasDeCot();var r=await execSP('rpc_contrato_guardar',ctPayload());ctCargar(r);ctMarcasRestaurar(marcas);
-    if(!silencioso)showToast('✓ Contrato '+r.contrato.folio+' guardado');ctListar();return r;}
+    if(!silencioso)showToast('✓ Contrato '+r.contrato.folio+' guardado'+(r.aprobacion&&r.aprobacion.bloquea?' · el precio queda abajo del permitido: se envía a firma cuando lo aprueben':''));
+    if(r.aprobacion&&r.aprobacion.requiere)apContar();ctListar();return r;}
   catch(e){ctMsg('');showToast('⚠️ '+e.message,'err');}
   finally{b.disabled=false;}
 }
@@ -3935,6 +4142,7 @@ async function ctEnviarFirma(){
   if(CT.sucio){var g=await ctGuardar(true);if(!g)return;}
   try{var r0=await execSP('rpc_contrato_obtener',{id:CT.id});}catch(e){showToast('⚠️ '+e.message,'err');return;}
   if(r0.faltantes.length){ctCargar(r0);showToast('⚠️ Faltan '+r0.faltantes.length+' dato(s) para enviar el contrato','err');return;}
+  if(r0.aprobacion&&r0.aprobacion.bloquea){ctCargar(r0);showToast('⚠️ El precio queda abajo del permitido: se envía a firma cuando lo aprueben (apartado Aprobaciones)','err');return;}
   var k=r0.contrato,d=r0.documento,ai=k.anexo_invasivo||{},nr=k.anexo_no_reanimacion||{};
   var lista=[' • Cliente: '+d.cli_nombre+' <'+(d.cli_correo||'—')+'>',' • Testigo: '+(k.testigo_nombre||'—')+' <'+(k.testigo_correo||'—')+'>'];
   if(ai.aplica){lista.push(' • Atención a Clientes: '+(ai.testigo2_nombre||'—')+' <'+(ai.testigo2_correo||'—')+'>',' • Profesional de la salud: '+(ai.profesional_salud_nombre||'—')+' <'+(ai.profesional_salud_correo||'—')+'>');
@@ -4081,7 +4289,7 @@ async function ctListar(){
     dlFilas('ct',r.contratos);
     if(!r.contratos.length){box.innerHTML='<div class="cq-vacio">No hay contratos con ese filtro. Crea uno con «➕ Nuevo contrato».</div>';return;}
     box.innerHTML='<table class="cq-lista"><thead><tr>'+dlTh('ct')+'<th>Folio</th><th>Cliente</th><th>Paciente</th><th>Cotización</th><th>Marca</th><th>Inicio</th><th>Precio</th><th>Estado</th><th>Faltan</th><th>Avisos</th><th>Creado · actualizado</th></tr></thead><tbody>'+
-      r.contratos.map(function(k){return'<tr class="fila" onclick="ctAbrir(\''+k.id+'\')">'+dlTd('ct',k)+'<td><strong>'+cqEsc(k.folio)+'</strong><div class="cq-msg">'+cqEsc(k.creado_por||'')+'</div>'+((k.invasivos||{}).total?'<div class="cq-msg">💉 '+k.invasivos.total+' invasivo(s) extra · '+k.invasivos.firmados+' firmado(s)'+(k.invasivos.por_firmar?' · <strong>'+k.invasivos.por_firmar+' por firmar</strong>':'')+'</div>':'')+'</td><td>'+cqEsc(k.cliente||'—')+'</td><td>'+cqEsc(k.paciente||'—')+'</td><td>'+(k.cotizacion_folio?cqEsc(k.cotizacion_folio)+' <span class="cq-estado etapa-'+cqEsc(k.cotizacion_etapa||k.cotizacion_estado)+'">'+cqEsc(k.cotizacion_etapa_nombre||k.cotizacion_estado)+'</span>':'<span class="cq-msg">sin cotización</span>')+'</td><td>'+cqEsc(k.marca_nombre||'—')+'</td><td>'+(k.fecha_inicio?new Date(k.fecha_inicio+'T12:00').toLocaleDateString('es-MX'):'—')+'</td><td>'+(k.precio_acordado!=null?'$'+cqMoneda(k.precio_acordado):'—')+'</td><td>'+etapaBadge(k)+'</td><td>'+(k.faltantes?'<span class="sev-media">'+k.faltantes+'</span>':'<span class="cq-ok">0</span>')+'</td><td>'+(k.advertencias?'<span class="sev-media">'+k.advertencias+'</span>':'0')+'</td><td class="cq-msg">'+dlFechas(k,'Creado')+'</td></tr>';}).join('')+'</tbody></table>';
+      r.contratos.map(function(k){return'<tr class="fila" onclick="ctAbrir(\''+k.id+'\')">'+dlTd('ct',k)+'<td><strong>'+cqEsc(k.folio)+'</strong><div class="cq-msg">'+cqEsc(k.creado_por||'')+'</div>'+((k.invasivos||{}).total?'<div class="cq-msg">💉 '+k.invasivos.total+' invasivo(s) extra · '+k.invasivos.firmados+' firmado(s)'+(k.invasivos.por_firmar?' · <strong>'+k.invasivos.por_firmar+' por firmar</strong>':'')+'</div>':'')+'</td><td>'+cqEsc(k.cliente||'—')+'</td><td>'+cqEsc(k.paciente||'—')+'</td><td>'+(k.cotizacion_folio?cqEsc(k.cotizacion_folio)+' <span class="cq-estado etapa-'+cqEsc(k.cotizacion_etapa||k.cotizacion_estado)+'">'+cqEsc(k.cotizacion_etapa_nombre||k.cotizacion_estado)+'</span>':'<span class="cq-msg">sin cotización</span>')+'</td><td>'+cqEsc(k.marca_nombre||'—')+'</td><td>'+(k.fecha_inicio?new Date(k.fecha_inicio+'T12:00').toLocaleDateString('es-MX'):'—')+'</td><td>'+(k.precio_acordado!=null?'$'+cqMoneda(k.precio_acordado):'—')+'</td><td>'+etapaBadge(k)+apBadgeLista(k.aprobacion)+'</td><td>'+(k.faltantes?'<span class="sev-media">'+k.faltantes+'</span>':'<span class="cq-ok">0</span>')+'</td><td>'+(k.advertencias?'<span class="sev-media">'+k.advertencias+'</span>':'0')+'</td><td class="cq-msg">'+dlFechas(k,'Creado')+'</td></tr>';}).join('')+'</tbody></table>';
   }catch(e){box.innerHTML='<div class="cq-vacio">⚠️ '+cqEsc(e.message)+'</div>';}
 }
 document.addEventListener('input',function(ev){var p=document.getElementById('ct-panel');if(!p||!p.contains(ev.target)||CT.cargando)return;
@@ -4570,9 +4778,10 @@ var _opcUpdateBtns=updateBtns;updateBtns=function(){_opcUpdateBtns();if(step===4
 var _opcGoStep=goStep;goStep=function(n){_opcGoStep(n);if(step===4||step===5)opcPintar();};
 var _cqSetMode=setMode;setMode=function(m){
   if(m==='u'&&!authEsAdmin())m='p';
-  ['q','k','s','b','u'].forEach(function(x){document.getElementById('mode-'+x).style.display=m===x?'block':'none';document.getElementById('mt-'+x).classList.toggle('active',m===x);});
-  if(m==='q'||m==='k'||m==='s'||m==='b'||m==='u'){['p','c','h'].forEach(function(x){document.getElementById('mode-'+x).style.display='none';document.getElementById('mt-'+x).classList.remove('active');});
+  ['q','k','s','b','a','u'].forEach(function(x){document.getElementById('mode-'+x).style.display=m===x?'block':'none';document.getElementById('mt-'+x).classList.toggle('active',m===x);});
+  if(m==='q'||m==='k'||m==='s'||m==='b'||m==='a'||m==='u'){['p','c','h'].forEach(function(x){document.getElementById('mode-'+x).style.display='none';document.getElementById('mt-'+x).classList.remove('active');});
     if(m==='q')cqListar();else if(m==='k'){ctLlenarCatalogos();ctListar();}
+    else if(m==='a')apListar();
     else if(m==='s'){if(!SV.abriendo)svListar();alegraBarrer(function(){if(document.getElementById('mode-s').style.display==='block')svRefrescar();});}
     else if(m==='b'){cbCargar();alegraBarrer(function(){if(document.getElementById('mode-b').style.display==='block')cbCargar();});}
     else usListar();return;}
