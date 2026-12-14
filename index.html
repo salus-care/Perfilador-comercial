@@ -433,7 +433,7 @@ body:not(.es-conta) .solo-conta{display:none!important}
 .sv-chip{display:inline-block;font-size:.62rem;font-weight:700;letter-spacing:.04em;padding:2px 8px;border-radius:20px;background:var(--tag-bg);color:var(--teal-d);white-space:nowrap}
 .sv-chip.pendiente,.sv-chip.por_revisar,.sv-chip.por_enviar,.sv-chip.por_facturar,.sv-chip.por_timbrar{background:#FFF3DC;color:#8A5300}
 .sv-chip.pagado,.sv-chip.validado,.sv-chip.timbrada{background:#E3F3EA;color:#22663D}
-.sv-chip.cancelado,.sv-chip.rechazado,.sv-chip.error{background:#FDE8E6;color:#A4161A}
+.sv-chip.cancelado,.sv-chip.rechazado,.sv-chip.error,.sv-chip.anulada{background:#FDE8E6;color:#A4161A}
 .sv-chip.borrador{background:#E7EEF8;color:#24518F}.sv-chip.no_aplica{background:#EEF1F2;color:#5F7477}
 .sv-sel td{background:#E8F4F6!important}
 .sv-dias{display:flex;gap:6px;flex-wrap:wrap}.sv-dias label{font-size:.74rem;display:flex;align-items:center;gap:3px}
@@ -1165,9 +1165,11 @@ body:not(.es-conta) .solo-conta{display:none!important}
 <div class="fl"><label>Segundo apellido</label><input type="text" id="ct-cli-am"></div>
 </div>
 <div class="g4">
-<div class="fl"><label>R.F.C.</label><input type="text" id="ct-cli-rfc" maxlength="13" oninput="this.value=this.value.toUpperCase()">
-<label class="cq-check" style="margin:5px 0 0"><input type="checkbox" id="ct-cli-ext" onchange="ctExtranjero()"> Cliente extranjero (público en general)</label></div>
-<div class="fl"><label>C.U.R.P.</label><input type="text" id="ct-cli-curp" maxlength="18" oninput="this.value=this.value.toUpperCase()"><div class="cq-hint">Basta con uno de los dos.</div></div>
+<div class="fl"><label id="ct-cli-rfc-lbl">R.F.C.</label><input type="text" id="ct-cli-rfc" maxlength="13" oninput="this.value=this.value.toUpperCase();ctRfcAlegra()">
+<label class="cq-check" style="margin:5px 0 0"><input type="checkbox" id="ct-cli-ext" onchange="ctExtranjero()"> Cliente extranjero</label>
+<label class="cq-check" style="margin:2px 0 0"><input type="checkbox" id="ct-cli-sinfac" onchange="ctRfcAlegra(true)"> El cliente no desea factura</label>
+<div id="ct-cli-pais-caja" style="display:none;margin-top:5px"><select id="ct-cli-pais" onchange="ctFacturaModo()"></select><div class="cq-hint">País de residencia fiscal del cliente</div></div></div>
+<div class="fl"><label>C.U.R.P.</label><input type="text" id="ct-cli-curp" maxlength="18" oninput="this.value=this.value.toUpperCase();ctFacturaModo()"><div class="cq-hint">Basta con uno de los dos. Solo CURP (sin RFC): no quiere factura.</div></div>
 <div class="fl"><label>Teléfono *</label><div class="tel-dos" data-tel="ct-cli-tel"></div></div>
 <div class="fl"><label>Correo (para la firma) *</label><input type="email" id="ct-cli-correo"></div>
 </div>
@@ -1234,15 +1236,16 @@ body:not(.es-conta) .solo-conta{display:none!important}
 <div class="g4">
 <div class="fl"><label>Inicio del cobro</label><input type="date" id="ct-cobro-ini"><div class="cq-hint">Desde cuándo se cobra. Vacío: la fecha de inicio del servicio</div></div>
 <div class="fl"><label>Periodicidad del cobro</label><select id="ct-cobro-per"><option value="">Según la cotización</option><option value="unico">Pago único</option><option value="semanal">Semanal</option><option value="quincenal">Quincenal</option><option value="mensual">Mensual</option></select><div class="cq-hint">Membresía: mensual. Por jornadas: pago único</div></div>
-<div class="fl"><label>Correo para la factura</label><input type="email" id="ct-fis-correo"><div class="cq-hint">Vacío: el correo del contratante</div></div>
-<div class="fl"><label>C.P. fiscal</label><input type="text" id="ct-fis-cp" maxlength="5" inputmode="numeric"><div class="cq-hint">El de la constancia de situación fiscal</div></div>
+<div class="fl"><label>Correo para la factura</label><input type="email" id="ct-fis-correo" oninput="ctFisAviso()"><div class="cq-hint">Vacío: el correo del contratante</div></div>
+<div class="fl"><label>C.P. fiscal</label><input type="text" id="ct-fis-cp" maxlength="5" inputmode="numeric" oninput="ctFisAviso()"><div class="cq-hint">El de la constancia de situación fiscal</div></div>
 </div>
 <div class="g3">
-<div class="fl"><label>Nombre o razón social (constancia fiscal)</label><input type="text" id="ct-fis-razon" oninput="this.value=this.value.toUpperCase()"><div class="cq-hint">Vacío: el nombre del contratante. El RFC es el de arriba</div></div>
-<div class="fl"><label>Régimen fiscal</label><select id="ct-fis-regimen" class="sat-regimen"></select></div>
-<div class="fl"><label>Uso del CFDI</label><select id="ct-fis-uso" class="sat-uso"></select></div>
+<div class="fl"><label>Nombre o razón social (constancia fiscal)</label><input type="text" id="ct-fis-razon" oninput="this.value=this.value.toUpperCase();ctFisAviso()"><div class="cq-hint">Vacío: el nombre del contratante. El RFC es el de arriba</div></div>
+<div class="fl"><label>Régimen fiscal</label><select id="ct-fis-regimen" class="sat-regimen" onchange="ctFisAviso()"></select></div>
+<div class="fl"><label>Uso del CFDI</label><select id="ct-fis-uso" class="sat-uso" onchange="ctFisAviso()"></select></div>
 </div>
-<div class="cq-hint" style="margin-top:-2px">Son los datos de quien firma. Si paga otra persona o una empresa, se agrega como pagador en 💳 Servicios después de la firma. No bloquean el envío a firma.</div>
+<div class="aviso-regla ok" id="ct-fis-alegra" style="display:none"></div>
+<div class="cq-hint" style="margin-top:-2px">Son los datos de quien firma. Si el RFC ya es cliente en Alegra, se llenan con los de Alegra. Si paga otra persona o una empresa, se agrega como pagador en 💳 Servicios después de la firma. No bloquean el envío a firma.</div>
 </div>
 <div class="sec-lbl">Aviso de privacidad y consentimiento</div>
 <div class="g4">
@@ -1397,14 +1400,15 @@ body:not(.es-conta) .solo-conta{display:none!important}
 <div class="cl-container"><div class="cl-panel">
 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px">
 <div><h2 style="font-family:'DM Serif Display',serif;font-size:1.2rem;color:var(--teal-d)">Servicios</h2><p style="font-size:.75rem;color:var(--muted);margin-top:2px">Cada contrato firmado de Salus genera sus servicios (uno por periodo de cobro); Médica Sur se factura en su corte semanal (📊 Cobranza). Cada servicio es una cotización en Alegra; con el pago completo validado por Contabilidad pasa a factura en borrador, y Contabilidad la timbra.</p></div>
-<button class="btn btn-sm btn-cyan" onclick="svRefrescar()">↻ Actualizar</button>
+<div class="sync-caja"><button class="btn btn-sm btn-cyan" data-alegra-btn onclick="alegraActualizar()"><span class="sync-ico">↻</span> Actualizar</button><span class="firma-sync" data-alegra-sync></span></div>
 </div>
 <div id="sv-vista-lista">
 <div class="hst-toolbar fijo">
 <input class="hst-search" type="text" id="sv-buscar" placeholder="🔍 Folio, contrato, paciente, cliente, pagador, RFC…" oninput="svListarDiferido()">
-<select id="sv-f-estado" onchange="svListar()" style="width:160px"><option value="">Todos los cobros</option><option value="pendiente">Pendientes</option><option value="pagado">Pagados</option><option value="cancelado">Cancelados</option></select>
+<select id="sv-f-estado" onchange="svListar()" style="width:160px"><option value="">Todos los cobros</option><option value="pendiente">Pendientes</option><option value="pagado">Cobrados</option><option value="cancelado">Cancelados</option></select>
 <select id="sv-f-factura" onchange="svListar()" style="width:200px"><option value="">Todas las facturas</option></select>
 <label class="cq-check" style="margin:0"><input type="checkbox" id="sv-f-vencidos" onchange="svListar()"> Solo vencidos</label>
+<label class="cq-check" style="margin:0"><input type="checkbox" id="sv-f-alegra" onchange="svListar()"> Solo cambiados en Alegra</label>
 </div>
 <div id="sv-sin-iniciar"></div>
 <div id="sv-lista"><div class="cq-vacio">Cargando…</div></div>
@@ -1416,7 +1420,7 @@ body:not(.es-conta) .solo-conta{display:none!important}
 <div class="cl-container"><div class="cl-panel">
 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px">
 <div><h2 style="font-family:'DM Serif Display',serif;font-size:1.2rem;color:var(--teal-d)">Cobranza</h2><p style="font-size:.75rem;color:var(--muted);margin-top:2px">Lo que se cobra en el mes, lo cobrado y lo que falta. Aquí el asesor registra los cobros; Contabilidad los valida o los rechaza, factura y timbra.</p></div>
-<div style="display:flex;gap:8px;align-items:center"><label class="cq-msg">Mes</label><input type="month" id="cb-mes" onchange="cbCargar()" style="width:160px"><button class="btn btn-sm btn-cyan" onclick="cbCargar()">↻ Actualizar</button></div>
+<div class="sync-caja"><div style="display:flex;gap:8px;align-items:center"><label class="cq-msg">Mes</label><input type="month" id="cb-mes" onchange="cbCargar()" style="width:160px"><button class="btn btn-sm btn-cyan" data-alegra-btn onclick="alegraActualizar()"><span class="sync-ico">↻</span> Actualizar</button></div><span class="firma-sync" data-alegra-sync></span></div>
 </div>
 <div class="sv-kpis" id="cb-kpis"></div>
 <div id="cb-marcas"></div>
@@ -1427,7 +1431,7 @@ body:not(.es-conta) .solo-conta{display:none!important}
 <div class="sec-lbl" style="display:flex;align-items:center;justify-content:space-between;gap:10px"><span>Cobros registrados · Contabilidad los valida o los rechaza</span>
 <select id="cb-f-estado" onchange="cbBandeja()" style="width:170px;text-transform:none;letter-spacing:0"><option value="por_revisar">Por revisar</option><option value="validado">Validados</option><option value="rechazado">Rechazados</option><option value="todos">Todos</option></select></div>
 <div id="cb-cobros"><div class="cq-vacio">Cargando…</div></div>
-<div class="sec-lbl">Facturas en borrador · Contabilidad las revisa en Alegra y las timbra</div>
+<div class="sec-lbl">Facturas en borrador · Contabilidad las revisa en Alegra y las timbra (y decide si se vuelven a crear las anuladas)</div>
 <div id="cb-borradores"><div class="cq-vacio">Cargando…</div></div>
 <div id="cb-ms-box">
 <div class="sec-lbl">Médica Sur · corte semanal (viernes 1 pm) · una factura a Médica Sur por las jornadas de la semana</div>
@@ -1994,6 +1998,7 @@ function actividadRegistrar(){
   actividadMarcar();
   if(ahora-BD_ULTIMA_LLAMADA>2*60000){BD_ULTIMA_LLAMADA=ahora;execSP('rpc_sesion',{}).catch(function(){});}
   firmaActualizarEstados(false);
+  alegraRevisarAuto();  // revisión con Alegra: cada hora mientras alguien usa la app
 }
 ['mousemove','mousedown','keydown','wheel','touchstart'].forEach(function(ev){document.addEventListener(ev,actividadRegistrar,{capture:true,passive:true});});
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')actividadRegistrar();});
@@ -3656,19 +3661,47 @@ function curpError(v){
   if(curpDigito(v)!==v[17])return'El último dígito de la CURP no corresponde (debería ser '+curpDigito(v)+'): revisa que esté bien escrita.';
   return'';
 }
-// Cliente extranjero (sin RFC ni CURP): se le factura a público en general con el RFC genérico XAXX010101000 (regla de
-// Juan del 25-nov-2026; antes iba el genérico de extranjeros XEXX010101000, que Alegra no acepta para un cliente nacional).
-// No se guarda aparte: la casilla está marcada cuando el RFC es un genérico (también XEXX, de contratos anteriores).
-const RFC_PUBLICO='XAXX010101000',RFC_EXTRANJERO_ANTES='XEXX010101000';
+// Cliente extranjero (V0028, 23-nov-2026; regla del 25-nov-2026): al marcar la casilla, el RFC se rellena con el de
+// público en general (XAXX010101000) y la factura sale a «Público en General», como en producción. Si el cliente pide
+// factura a su nombre, se escribe el ID fiscal de su país y se elige el país (Alegra lo pide para facturarle como
+// extranjero). «No desea factura», o solo CURP sin RFC: Público en General (antes, el extranjero iba al extranjero
+// genérico de su país, XEXX010101000).
+const RFC_EXTRANJERO='XEXX010101000',RFC_PUBLICO='XAXX010101000';
+var PAISES=[['USA','Estados Unidos'],['CAN','Canadá'],['GTM','Guatemala'],['BLZ','Belice'],['SLV','El Salvador'],['HND','Honduras'],['NIC','Nicaragua'],
+  ['CRI','Costa Rica'],['PAN','Panamá'],['CUB','Cuba'],['DOM','República Dominicana'],['PRI','Puerto Rico'],['COL','Colombia'],['VEN','Venezuela'],
+  ['ECU','Ecuador'],['PER','Perú'],['BOL','Bolivia'],['CHL','Chile'],['ARG','Argentina'],['URY','Uruguay'],['PRY','Paraguay'],['BRA','Brasil'],
+  ['ESP','España'],['PRT','Portugal'],['FRA','Francia'],['ITA','Italia'],['DEU','Alemania'],['GBR','Reino Unido'],['IRL','Irlanda'],['NLD','Países Bajos'],
+  ['BEL','Bélgica'],['CHE','Suiza'],['AUT','Austria'],['SWE','Suecia'],['NOR','Noruega'],['DNK','Dinamarca'],['FIN','Finlandia'],['POL','Polonia'],
+  ['GRC','Grecia'],['RUS','Rusia'],['UKR','Ucrania'],['ISR','Israel'],['TUR','Turquía'],['LBN','Líbano'],['ARE','Emiratos Árabes Unidos'],
+  ['SAU','Arabia Saudita'],['IND','India'],['CHN','China'],['JPN','Japón'],['KOR','Corea del Sur'],['TWN','Taiwán'],['PHL','Filipinas'],
+  ['AUS','Australia'],['NZL','Nueva Zelanda'],['ZAF','Sudáfrica'],['EGY','Egipto'],['MAR','Marruecos']];
+function paisNombre(c){var x=PAISES.filter(function(p){return p[0]===c;})[0];return x?x[1]:(c||'');}
+function extIdError(v){if(!v)return'';return/^[A-Z0-9-]{3,40}$/.test(v)?'':'El ID fiscal extranjero lleva letras, números o guiones (de 3 a 40).';}
 function ctExtranjero(cargado){
-  var c=document.getElementById('ct-cli-ext'),r=document.getElementById('ct-cli-rfc');
-  if(cargado!==undefined)c.checked=cargado===RFC_PUBLICO||cargado===RFC_EXTRANJERO_ANTES;
-  else if(c.checked)r.value=RFC_PUBLICO;
-  else if(r.value===RFC_PUBLICO||r.value===RFC_EXTRANJERO_ANTES)r.value='';
-  r.readOnly=c.checked;ctValidarIds();
+  var c=document.getElementById('ct-cli-ext'),r=document.getElementById('ct-cli-rfc'),ps=document.getElementById('ct-cli-pais');
+  if(cargado!==undefined)c.checked=!!cargado;
+  if(ps&&!ps.options.length)ps.innerHTML=svOpts(PAISES,'','— País —');
+  if(cargado===undefined){  // la marcó o desmarcó el asesor: por omisión, público en general
+    if(c.checked&&(!r.value||r.value===RFC_EXTRANJERO))r.value=RFC_PUBLICO;
+    else if(!c.checked&&(r.value===RFC_PUBLICO||r.value===RFC_EXTRANJERO))r.value='';
+  }
+  r.readOnly=false;r.maxLength=c.checked?40:13;r.placeholder=c.checked?'XAXX010101000 o el ID fiscal de su país':'';
+  document.getElementById('ct-cli-rfc-lbl').textContent=c.checked?'R.F.C. o ID fiscal extranjero':'R.F.C.';
+  document.getElementById('ct-cli-pais-caja').style.display=c.checked?'':'none';
+  ctValidarIds();if(cargado===undefined)ctRfcAlegra(true);
 }
+// A quién se le factura según el RFC, la CURP y las casillas: '' (a su nombre) o 'PÚBLICO EN GENERAL' (genérico; también el
+// extranjero sin ID fiscal o con XEXX010101000, regla del 25-nov-2026; antes iba al extranjero genérico 'EXTRANJERO').
+function ctGenerico(){
+  var rfc=gv('ct-cli-rfc').replace(/\s/g,'').toUpperCase(),ext=document.getElementById('ct-cli-ext').checked;
+  var sin=document.getElementById('ct-cli-sinfac').checked,curp=gv('ct-cli-curp');
+  if(sin||(!rfc&&curp)||rfc===RFC_PUBLICO||rfc===RFC_EXTRANJERO)return'PÚBLICO EN GENERAL';
+  return'';
+}
+function CT_EXT(){var e=document.getElementById('ct-cli-ext');return !!(e&&e.checked);}
+function ctFacturaModo(){CT.alegraGen=ctGenerico();ctFisAviso();}
 function ctValidarIds(){
-  [['ct-cli-rfc',rfcError],['ct-cli-curp',curpError]].forEach(function(x){
+  [['ct-cli-rfc',function(v){return document.getElementById('ct-cli-ext').checked?extIdError(v):rfcError(v);}],['ct-cli-curp',curpError]].forEach(function(x){
     var e=document.getElementById(x[0]);if(!e)return;var err=x[1](gv(x[0]).toUpperCase().replace(/\s/g,'')),d=avisoBajo(x[0]);
     e.classList.toggle('ct-invalido',!!err);d.style.display=err?'':'none';d.innerHTML=err?'<span class="sev-alta">'+cqEsc(err)+'</span>':'';
   });
@@ -3865,7 +3898,7 @@ function ctHorariosPorPerfil(){var ps=ctPerfiles();if(!ps)return;
 function ctLimpiar(){
   CT={id:null,cotizacion:null,sucio:false,cargando:false,cotId:null,precioSeq:0};ctLlenarCatalogos();ctPintarPrecioAviso(null);
   ctCampos().forEach(function(e){if(e.type==='checkbox')e.checked=false;else e.value='';e.classList.remove('ct-de-cot','ct-falta','ct-invalido');});
-  ctEdad();ctExtranjero('');telSet('ct-cli-tel','');ctRenderHorarios([]);ctPintarPerfiles();cqSet('ct-marca',authMarcas()[0]||'scs');document.getElementById('ct-marca').disabled=false;
+  ctEdad();document.getElementById('ct-cli-sinfac').checked=false;ctExtranjero(false);cqSet('ct-cli-pais','');telSet('ct-cli-tel','');ctRenderHorarios([]);ctPintarPerfiles();cqSet('ct-marca',authMarcas()[0]||'scs');document.getElementById('ct-marca').disabled=false;
   cqSet('ct-lugar','Ciudad de México');cqSet('ct-femision',new Date().toISOString().slice(0,10));cqSet('ct-testigo',cqSesion()||'');
   cqSet('ct-testigo-correo',AUTH.usuario&&AUTH.usuario.correo||'');
   ['ct-btn-pdf','ct-btn-enviar','ct-btn-firma','ct-btn-borrar','ct-btn-servicios','ct-firma'].forEach(function(id){var e=document.getElementById(id);if(e)e.style.display='none';});
@@ -3976,7 +4009,7 @@ function ctCargar(r){
   cqSet('ct-pac-nombre',d.pac_nombre);cqSet('ct-pac-fnac',pa.fecha_nacimiento);CT.edadCapturada=pa.fecha_nacimiento?null:(pa.edad_capturada==null?null:pa.edad_capturada);ctEdad();
   cqSet('ct-pac-dx',pa.diagnostico);cqSet('ct-pac-ec',pa.estado_clinico);cqSet('ct-pac-decide',pa.capacidad_decidir==null?'':String(pa.capacidad_decidir));
   cqSet('ct-cli-nombres',cl.nombres);cqSet('ct-cli-nombre2',cl.segundo_nombre);cqSet('ct-cli-ap',cl.apellido_paterno);cqSet('ct-cli-am',cl.apellido_materno);
-  cqSet('ct-cli-rfc',cl.rfc);ctExtranjero(cl.rfc||'');cqSet('ct-cli-curp',cl.curp);telSet('ct-cli-tel',cl.telefono);cqSet('ct-cli-correo',cl.correo);
+  cqSet('ct-cli-rfc',cl.rfc);document.getElementById('ct-cli-sinfac').checked=!!cl.sin_factura;ctExtranjero(!!cl.extranjero||(cl.rfc||'').toUpperCase()===RFC_EXTRANJERO);cqSet('ct-cli-pais',cl.pais||'');cqSet('ct-cli-curp',cl.curp);telSet('ct-cli-tel',cl.telefono);cqSet('ct-cli-correo',cl.correo);
   cqSet('ct-cli-calidad',cl.calidad);cqSet('ct-cli-parentesco',cl.parentesco);document.getElementById('ct-cli-igual').checked=!!cl.dom_igual_servicio;
   cqSet('ct-cli-calle',cl.dom_calle);cqSet('ct-cli-numero',cl.dom_numero);cqSet('ct-cli-colonia',cl.dom_colonia);
   cqSet('ct-cli-alcaldia',cl.dom_alcaldia_municipio);cqSet('ct-cli-edo',cl.dom_estado);cqSet('ct-cli-cp',cl.dom_cp);
@@ -3987,6 +4020,7 @@ function ctCargar(r){
   cqSet('ct-precio',k.precio_acordado);cqSet('ct-total',k.total);
   cqSet('ct-cobro-ini',k.cobro_inicio);cqSet('ct-cobro-per',k.cobro_periodicidad);cqSet('ct-fis-razon',cl.fiscal_razon_social);cqSet('ct-fis-regimen',cl.fiscal_regimen);
   cqSet('ct-fis-cp',cl.fiscal_cp);cqSet('ct-fis-uso',cl.fiscal_uso_cfdi);cqSet('ct-fis-correo',cl.fiscal_correo);
+  CT.alegraRfc=null;CT.alegraRef=null;ctRfcAlegra(true); // ¿su RFC ya es cliente en Alegra? (sin cambiar lo capturado)
   document.getElementById('ct-btn-servicios').style.display=k.estado==='firmado'&&k.marca!=='ms'?'':'none';
   cqSet('ct-expediente',k.cuenta_expediente);cqSet('ct-lugar',k.lugar_firma);cqSet('ct-femision',k.fecha_emision);cqSet('ct-testigo',k.testigo_nombre);cqSet('ct-testigo-correo',k.testigo_correo);
   [0,1,2].forEach(function(i){var a=(k.autorizados||[])[i]||{};cqSet('ct-aut-'+(i+1)+'-n',a.nombre_completo);cqSet('ct-aut-'+(i+1)+'-p',a.parentesco);});
@@ -4050,6 +4084,60 @@ function ctAplicar(r){
   ciRenderLista(k);
   ctMsg('Guardado '+new Date().toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'}));
 }
+// El RFC del contratante es el de su cliente en Alegra (único). Si ya existe, se llenan los datos de facturación con los de
+// Alegra; si luego se cambian, se avisa qué cambia (no bloquea: al facturar se actualiza el cliente en Alegra).
+var CT_FIS=[['nombre','Razón social','ct-fis-razon'],['regimen_fiscal','Régimen','ct-fis-regimen'],['cp_fiscal','C.P.','ct-fis-cp'],
+  ['uso_cfdi','Uso del CFDI','ct-fis-uso'],['correo','Correo','ct-fis-correo']];
+function alegraNorm(k,v){v=(v==null?'':String(v)).trim();return k==='correo'?v.toLowerCase():k==='telefono'?v.replace(/\D/g,'').slice(-10):v.toUpperCase();}
+function ctRfcAlegra(alCargar){
+  clearTimeout(CT.rfcTimer);var rfc=gv('ct-cli-rfc').replace(/\s/g,'').toUpperCase();
+  if(!alCargar&&rfc===CT.alegraRfc)return;
+  CT.alegraRef=null;CT.alegraRfc=null;CT.alegraPf=null;CT.alegraGen=ctGenerico();ctFisAviso();
+  var ext=document.getElementById('ct-cli-ext').checked;
+  if(CT.alegraGen||(ext?(rfc.length<3||extIdError(rfc)):(rfc.length<12||rfcError(rfc))))return;
+  CT.rfcTimer=setTimeout(function(){ctRfcBuscar(rfc,!alCargar);},alCargar?0:300);
+}
+async function ctRfcBuscar(rfc,llenar){
+  var b=document.getElementById('ct-fis-alegra');if(!b)return;
+  b.style.display='';b.className='aviso-regla ok';b.textContent='🔎 Buscando '+(CT_EXT()?'el ID fiscal ':'el RFC ')+rfc+' en Alegra…';
+  var ext=CT_EXT();
+  try{var r=LAMBDA_URL?await execLambda('alegra_contacto',null,{rfc:rfc,extranjero:ext}):await execSP('rpc_pagador_rfc',{rfc:rfc,extranjero:ext});}
+  catch(e){if(gv('ct-cli-rfc').replace(/\s/g,'').toUpperCase()!==rfc)return;
+    b.className='aviso-regla media';b.textContent='No se pudo buscar el RFC en Alegra ('+e.message+'). Puedes seguir: se revisa al facturar.';return;}
+  if(gv('ct-cli-rfc').replace(/\s/g,'').toUpperCase()!==rfc)return; // ya escribieron otro
+  CT.alegraRfc=rfc;CT.alegraRef=r.alegra||null;CT.alegraPf=r.perfilador||null;
+  var f=r.alegra||r.perfilador,lleno=[];
+  if(f&&llenar)CT_FIS.forEach(function(c){var v=f[c[0]],e=document.getElementById(c[2]);
+    if(v!=null&&v!==''&&e&&alegraNorm(c[0],e.value)!==alegraNorm(c[0],v)){e.value=v;lleno.push(c[1]);}});
+  if(lleno.length){CT.sucio=true;if(CT.id)ctMsg('Datos de facturación traídos de Alegra: guarda para conservarlos');}
+  CT.alegraLleno=lleno;ctFisAviso();
+}
+function ctFisAviso(){
+  var b=document.getElementById('ct-fis-alegra');if(!b)return;
+  if(CT.alegraGen){b.style.display='';b.className='aviso-regla media';
+    var rfcG=gv('ct-cli-rfc').replace(/\s/g,'').toUpperCase(),ext=CT.alegraGen==='EXTRANJERO',pais=gv('ct-cli-pais');
+    var porque=document.getElementById('ct-cli-sinfac').checked?'El cliente no desea factura':!rfcG&&gv('ct-cli-curp')?'Con CURP y sin RFC (no quiere factura)':'Con el RFC genérico';
+    b.textContent=porque+': la factura sale en Alegra a '+(ext?'«Público en General extranjero» (XEXX010101000'+(pais?', '+paisNombre(pais):'')+')':'«Público en General» (XAXX010101000)')+
+      ', con régimen 616 y uso S01. La razón social, el régimen y el uso del CFDI de aquí no se usan.'+(ext&&!pais?' Falta elegir el país del cliente.':'');return;}
+  if(document.getElementById('ct-cli-ext').checked&&!CT.alegraRfc){var pe=gv('ct-cli-pais');
+    if(gv('ct-cli-rfc')){b.style.display='';b.className='aviso-regla '+(pe?'ok':'media');
+      b.textContent='Cliente extranjero: en Alegra la factura sale a su nombre con el RFC genérico XEXX010101000, su ID fiscal y su país'+(pe?' ('+paisNombre(pe)+')':' (falta elegirlo)')+'; régimen 616 y uso S01.';return;}}
+  if(!CT.alegraRfc){b.style.display='none';return;}
+  b.style.display='';var a=CT.alegraRef;
+  if(!a){b.className='aviso-regla ok';b.textContent=CT.alegraPf?(CT_EXT()?'Este ID fiscal':'Este RFC')+' ya es pagador en el contrato '+(CT.alegraPf.contrato_folio||'')+' pero no está en Alegra: el cliente se crea al facturar.'
+    :(CT_EXT()?'Este cliente extranjero no está en Alegra: se crea al facturar con su ID fiscal y su país.':'Este RFC no está en Alegra: el cliente se crea al facturar con estos datos.');return;}
+  // Vacíos, la razón social y el correo son los del contratante (así nace el pagador al firmarse): también se comparan.
+  var ef=function(c){var v=gv(c[2]);if(v)return v;
+    if(c[0]==='nombre')return['ct-cli-nombres','ct-cli-nombre2','ct-cli-ap','ct-cli-am'].map(gv).filter(Boolean).join(' ');
+    if(c[0]==='correo')return gv('ct-cli-correo');return'';};
+  var dif=CT_FIS.filter(function(c){var v=ef(c);return v!==''&&alegraNorm(c[0],a[c[0]])!==alegraNorm(c[0],v);})
+    .map(function(c){return cqEsc(c[1])+': «'+cqEsc(a[c[0]]||'vacío')+'» → «'+cqEsc(ef(c))+'»'+(gv(c[2])?'':' (vacío: se usa el del contratante)');});
+  b.className=dif.length?'aviso-regla media':'aviso-regla ok';
+  b.innerHTML=dif.length?'⚠️ '+(CT_EXT()?'Este extranjero':'Este RFC')+' ya es cliente en Alegra ('+cqEsc(a.nombre||'')+' '+alegraLiga('cliente',a.alegra_contacto_id)+') y estos datos son distintos a los de allá: '+dif.join(' · ')+'. Al facturar se cambian también en Alegra.'
+    :'✓ '+(CT_EXT()?'Este extranjero':'Este RFC')+' ya es cliente en Alegra: <strong>'+cqEsc(a.nombre||'')+'</strong> '+alegraLiga('cliente',a.alegra_contacto_id)+
+      ((CT.alegraLleno||[]).length?' Se llenaron con sus datos: '+cqEsc(CT.alegraLleno.join(', '))+'.':' Los datos de facturación coinciden con los de Alegra.');
+}
+document.addEventListener('input',function(e){if(e.target&&/^ct-cli-(nombres|nombre2|ap|am|correo)$/.test(e.target.id)&&CT.alegraRef)ctFisAviso();});
 function ctNumONull(id){var n=cqNum(gv(id));return n==null?null:n;}
 function ctPayload(){
   var t=ctNumONull('ct-total'),dec=gv('ct-pac-decide');
@@ -4063,7 +4151,8 @@ function ctPayload(){
       srv_estado:gv('ct-srv-edo'),srv_cp:gv('ct-srv-cp'),srv_referencias:gv('ct-srv-ref'),otros_conceptos:gv('ct-otros'),complemento_texto:gv('ct-complemento'),
       cobro_inicio:gv('ct-cobro-ini'),cobro_periodicidad:gv('ct-cobro-per'),
       precio_acordado:ctNumONull('ct-precio'),total:t,subtotal:t==null?null:cqR2(t/1.16),iva:t==null?null:cqR2(t-cqR2(t/1.16)),testigo_nombre:gv('ct-testigo'),testigo_correo:gv('ct-testigo-correo')},
-    cliente:{nombres:gv('ct-cli-nombres'),segundo_nombre:gv('ct-cli-nombre2'),apellido_paterno:gv('ct-cli-ap'),apellido_materno:gv('ct-cli-am'),rfc:gv('ct-cli-rfc'),curp:gv('ct-cli-curp'),
+    cliente:{nombres:gv('ct-cli-nombres'),segundo_nombre:gv('ct-cli-nombre2'),apellido_paterno:gv('ct-cli-ap'),apellido_materno:gv('ct-cli-am'),rfc:gv('ct-cli-rfc'),curp:gv('ct-cli-curp'),extranjero:document.getElementById('ct-cli-ext').checked,sin_factura:document.getElementById('ct-cli-sinfac').checked,
+      pais:document.getElementById('ct-cli-ext').checked?gv('ct-cli-pais'):'',
       telefono:gv('ct-cli-tel'),correo:gv('ct-cli-correo'),calidad:gv('ct-cli-calidad'),parentesco:gv('ct-cli-calidad')==='paciente'?'':gv('ct-cli-parentesco'),
       dom_igual_servicio:document.getElementById('ct-cli-igual').checked,dom_calle:gv('ct-cli-calle'),dom_numero:gv('ct-cli-numero'),dom_colonia:gv('ct-cli-colonia'),
       dom_alcaldia_municipio:gv('ct-cli-alcaldia'),dom_estado:gv('ct-cli-edo'),dom_cp:gv('ct-cli-cp'),
@@ -4316,8 +4405,8 @@ var SAT_USO=[['D01','Honorarios médicos, dentales y gastos hospitalarios'],['D0
 var SAT_FORMA=[['03','Transferencia'],['01','Efectivo'],['02','Cheque'],['04','Tarjeta de crédito'],['28','Tarjeta de débito']];
 var SV_PERIODICIDAD=[['unico','Pago único'],['semanal','Semanal'],['quincenal','Quincenal'],['mensual','Mensual']];
 var SV_FACTURA={por_enviar:'Por enviar a Alegra',cotizacion:'Cotización en Alegra',por_facturar:'Factura en proceso',borrador:'Factura borrador',
-  por_timbrar:'Timbrando',timbrada:'Timbrada',por_eliminar:'Borrando en Alegra',eliminada:'Eliminado',no_aplica:'Corte Médica Sur',error:'Error en Alegra'};
-var SV_ESTADO={pendiente:'Pendiente',pagado:'Pagado',cancelado:'Eliminado'};
+  por_timbrar:'Timbrando',timbrada:'Timbrada',anulada:'Anulada en Alegra',por_eliminar:'Borrando en Alegra',eliminada:'Eliminado',no_aplica:'Corte Médica Sur',error:'Error en Alegra'};
+var SV_ESTADO={pendiente:'Pendiente',pagado:'Cobrado',cancelado:'Eliminado'};  // el valor interno sigue siendo «pagado»
 var SV_COBRO={por_revisar:'Por revisar',validado:'Validado',rechazado:'Rechazado'};
 var SV_DIAS=[['lun','L'],['mar','M'],['mie','Mi'],['jue','J'],['vie','V'],['sab','S'],['dom','D']];
 var SV={contrato:null,servicio:null,abriendo:false,pagEdit:null,timer:null};
@@ -4329,7 +4418,85 @@ function svF(iso){return iso?fechaCorta(String(iso).slice(0,10)):'—';}
 function svFH(ts){return ts?new Date(ts).toLocaleString('es-MX',{dateStyle:'short',timeStyle:'short'}):'';}
 function svHoy(){var d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10);}
 function svPeriodo(s){return svF(s.periodo_inicio)+(s.periodo_fin&&s.periodo_fin!==s.periodo_inicio?' → '+svF(s.periodo_fin):'');}
-function svFacturaChip(s){return svChip(s.factura_estado,SV_FACTURA[s.factura_estado]||s.factura_estado);}
+function svFacturaChip(s){return svChip(s.factura_estado,SV_FACTURA[s.factura_estado]||s.factura_estado)+
+  (s.alegra_diferencia?' <span class="sv-chip" style="background:#fdecc8;color:#8a5300" title="Se cambió en Alegra: revisa y decide">⚠️ '+(s.alegra_diferencia.anulada?'Anulada':s.alegra_diferencia.borrado?'Borrado':'Cambiado')+' en Alegra</span>':'');}
+// Cambios hechos en Alegra a la cotización o la factura borrador (V0026): qué cambió, qué no se identificó y la decisión.
+var SV_TIPO_LINEA={servicio:'Jornadas',festivo:'Festivos',complemento:'Complemento',no_identificada:'No identificada'};
+function svAlegraDifHtml(s){
+  var d=s.alegra_diferencia,b=s.alegra_baja||{},previas=s.facturas_anuladas||[];
+  // Facturas anteriores que se anularon en Alegra y ya se volvieron a crear (V0027)
+  var hist=previas.length?'<div class="cq-msg" style="margin-top:6px">Facturas anuladas antes: '+previas.map(function(x){
+    return cqEsc(x.folio||x.factura_id||'')+' ('+(x.tipo==='borrada'?'borrada':'anulada')+(x.refacturada_por?'; se volvió a crear: '+cqEsc(x.refacturada_por)+(x.refacturada_en?' · '+svFH(x.refacturada_en):''):'')+')';}).join(' · ')+'</div>':'';
+  // Factura timbrada anulada (o borrada) en Alegra: el servicio queda «anulada» y no se vuelve a facturar solo
+  if(s.factura_estado==='anulada')return'<div class="aviso-regla media" style="margin-top:8px"><strong>🚫 La factura timbrada'+(b.folio?' '+cqEsc(b.folio):'')+' se '+(b.tipo==='borrada'?'borró':'anuló')+' en Alegra.</strong> '+
+    'El Perfilador no la vuelve a crear sola. Si el servicio sí se cobra, Contabilidad la vuelve a crear: sale una factura borrador nueva en Alegra, que se revisa y se timbra como cualquier otra. '+
+    'Antes se puede corregir el servicio o el pagador.'+
+    (s.estado!=='cancelado'?'<div style="margin-top:6px"><button class="btn btn-primary btn-sm solo-conta" onclick="svRefacturar(\''+s.id+'\')">🧾 Volver a crear la factura ('+svM(s.total)+')</button></div>':'')+
+    '<div class="cq-msg" style="margin-top:4px">Detectado '+svFH(b.detectado_en)+(b.detectado_por?' · '+cqEsc(b.detectado_por):'')+'</div>'+hist+'</div>';
+  if(!d)return hist?'<div style="margin-top:4px">'+hist+'</div>':'';var esp=d.esperado||{},vistos={};
+  var timbrada=d.doc==='factura'&&['por_timbrar','timbrada'].indexOf(s.factura_estado)>=0;
+  var doc=(d.doc==='factura'?(timbrada?'La factura timbrada':'La factura borrador'):'La cotización')+(d.numero?' '+d.numero:'');
+  // Mientras se timbra (por_timbrar) no se vuelve a crear ni a mandar nada: solo se informa
+  if(timbrada&&(d.borrado||d.anulada))return'<div class="aviso-regla media" style="margin-top:8px"><strong>⚠️ '+cqEsc(doc)+' se '+(d.anulada?'anuló':'borró')+' en Alegra.</strong> '+
+    'Como ya se mandó timbrar, el Perfilador no la vuelve a crear ni la modifica.'+
+    '<div class="cq-msg" style="margin-top:4px">Revisado '+svFH(d.revisado_en)+'</div></div>';
+  var filas=(d.lineas||[]).map(function(l){var ni=l.tipo==='no_identificada',pr=!ni&&!vistos[l.tipo];vistos[l.tipo]=1;
+    return'<tr'+(ni?' style="background:#fff4e5"':'')+'><td>'+(ni?'⚠️ ':'')+cqEsc(SV_TIPO_LINEA[l.tipo]||l.tipo)+'</td><td>'+cqEsc(l.nombre||'')+(l.descripcion?'<div class="cq-msg">'+cqEsc(l.descripcion)+'</div>':'')+'</td><td>'+l.cantidad+'</td><td>'+svM(l.importe)+'</td><td>'+(ni?'—':pr?svM(esp[l.tipo]||0):'')+'</td></tr>';}).join('');
+  var faltan=Object.keys(esp).filter(function(k){return k!=='no_identificada'&&!vistos[k]&&Number(esp[k]);}).map(function(k){
+    return'<tr><td>'+cqEsc(SV_TIPO_LINEA[k]||k)+'</td><td class="cq-msg">Ya no está en Alegra</td><td></td><td>'+svM(0)+'</td><td>'+svM(esp[k])+'</td></tr>';}).join('');
+  var abierta=['por_timbrar','timbrada'].indexOf(s.factura_estado)<0;
+  if(d.borrado)return'<div class="aviso-regla media" style="margin-top:8px"><strong>⚠️ '+cqEsc(doc)+' se borró en Alegra.</strong> No se vuelve a crear hasta que se decida.'+
+    (abierta?'<div style="margin-top:6px"><button class="btn btn-ghost btn-sm solo-edita" onclick="svAlegraDecidir(\''+s.id+'\',\'perfilador\')">Volver a crearla con lo del Perfilador ('+svM(d.perfilador_total)+')</button></div>':'')+
+    '<div class="cq-msg" style="margin-top:4px">Revisado '+svFH(d.revisado_en)+'. Si el servicio ya no va, elimínalo.</div></div>';
+  return'<div class="aviso-regla media" style="margin-top:8px"><strong>⚠️ '+cqEsc(doc)+' se cambió en Alegra:</strong> allá '+svM(d.alegra_total)+', aquí '+svM(d.perfilador_total)+'. '+
+    (abierta?'No se vuelve a mandar a Alegra hasta que se decida.':'La factura ya está timbrada: el Perfilador no la vuelve a modificar; solo puede quedarse con lo de Alegra.')+
+    (Number(d.no_identificado)?'<div style="margin-top:4px"><strong>'+svM(d.no_identificado)+' no se logró identificar de qué es</strong>: son líneas con artículos que el Perfilador no manda.</div>':'')+
+    '<table class="cq-lista" style="margin-top:6px"><thead><tr><th>Qué es</th><th>Línea en Alegra</th><th>Cant.</th><th>En Alegra</th><th>Lo que mandó el Perfilador</th></tr></thead><tbody>'+filas+faltan+'</tbody></table>'+
+    '<div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm solo-edita" onclick="svAlegraDecidir(\''+s.id+'\',\'alegra\')">Usar el de Alegra ('+svM(d.alegra_total)+')</button>'+
+    (abierta?'<button class="btn btn-ghost btn-sm solo-edita" onclick="svAlegraDecidir(\''+s.id+'\',\'perfilador\')">Volver a mandar el del Perfilador ('+svM(d.perfilador_total)+')</button>':'')+
+    '</div><div class="cq-msg" style="margin-top:4px">Revisado '+svFH(d.revisado_en)+' · «Usar el de Alegra» deja el servicio (y Cobranza) en el total de Alegra'+(abierta?'; «Volver a mandar» pisa el cambio de Alegra.':'.')+'</div></div>';
+}
+async function svAlegraDecidir(id,dec){
+  var s=SV.servicio&&SV.servicio.id===id?SV.servicio:((SV.contrato&&SV.contrato.servicios)||[]).filter(function(x){return x.id===id;})[0],d=(s&&s.alegra_diferencia)||{};
+  var msg=dec==='alegra'?'El servicio pasa a '+svM(d.alegra_total)+' (ahora '+svM(d.perfilador_total)+'), también en Cobranza. En Alegra se queda como está. ¿Continuar?'
+    :'Se vuelve a mandar a Alegra lo del Perfilador ('+svM(d.perfilador_total)+') y se pierde el cambio hecho allá ('+svM(d.alegra_total)+'). ¿Continuar?';
+  if(!confirm(msg))return;
+  try{var r=await execSP('rpc_servicio_alegra_decidir',{id:id,decision:dec});await svRecargarContrato(r);
+    showToast(dec==='alegra'?'✓ El servicio quedó con el total de Alegra':'↻ Se vuelve a mandar a Alegra lo del Perfilador');if(dec==='perfilador')alegraBarrer(svRefrescar);}
+  catch(e){alert('⚠️ '+e.message);}
+}
+// Factura timbrada anulada en Alegra (V0027): Contabilidad decide volver a crearla; no se hace sola.
+async function svRefacturar(id){
+  var s=SV.servicio&&SV.servicio.id===id?SV.servicio:((SV.contrato&&SV.contrato.servicios)||[]).filter(function(x){return x.id===id;})[0];
+  if(!confirm('Se crea en Alegra una factura borrador NUEVA por '+svM(s&&s.total)+' con lo que hoy tiene el servicio (y su pagador). La anulada no se toca. Después se revisa y se timbra como cualquier otra. ¿Continuar?'))return;
+  try{var r=await execSP('rpc_servicio_refacturar',{id:id});showToast('🧾 Se crea la factura nueva en Alegra');
+    await svRecargarContrato(r);  // también la manda ya a Alegra (por_facturar → borrador)
+    if(document.getElementById('cb-borradores'))cbBorradores();}
+  catch(e){alert('⚠️ '+e.message);}
+}
+// Al abrir el contrato: ¿cambiaron en Alegra la cotización o la factura borrador de sus servicios? (en segundo plano)
+async function svRevisarAlegra(id){
+  if(!LAMBDA_URL||!SV.contrato||!(SV.contrato.servicios||[]).some(function(s){return s.alegra_cotizacion_id||s.alegra_factura_id;}))return;
+  var antes=(SV.contrato.servicios||[]).filter(function(s){return s.alegra_diferencia;}).length;
+  try{var a=await execLambda('alegra_revisar',null,{contrato_id:id});
+    if((a.cambiados||antes)&&SV.contrato&&SV.contrato.contrato.id===id){
+      svMostrarContrato(await execSP('rpc_servicio_contrato',{id:id}),SV.servicio&&SV.servicio.id);
+      if(a.cambiados)showToast('⚠️ '+a.cambiados+' servicio(s) se cambiaron en Alegra: revisa y decide');}}
+  catch(e){/* sin Alegra se sigue con lo del Perfilador */}
+}
+// Ligas a la cotización y la factura dentro de Alegra (se abren con la sesión de Alegra de quien las ve). El número es el
+// folio que muestra Alegra, no su id interno.
+const ALEGRA_APP='https://app.alegra.com';
+var ALEGRA_RUTA={factura:['invoice','Factura'],cotizacion:['estimate','Cotización'],cliente:['client','Cliente']};
+function alegraLiga(doc,id,num){
+  var r=ALEGRA_RUTA[doc];
+  return'<a class="btn btn-ghost btn-sm" style="padding:2px 8px;margin:2px 4px 0 0" href="'+ALEGRA_APP+'/'+r[0]+'/view/id/'+encodeURIComponent(id)+'" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="Abrir en Alegra">↗ '+r[1]+(num?' '+cqEsc(num):doc==='cliente'?' en Alegra':'')+'</a>';
+}
+function svAlegraLigas(s){
+  if(s.estado==='cancelado'||s.factura_estado==='por_eliminar'||s.factura_estado==='eliminada')return'';
+  return(s.alegra_factura_id?alegraLiga('factura',s.alegra_factura_id,s.factura_folio):'')+
+    (s.alegra_cotizacion_id?alegraLiga('cotizacion',s.alegra_cotizacion_id,s.alegra_cotizacion_numero):'');
+}
 function svEsConta(){var u=AUTH.usuario;return !!u&&(u.rol==='contabilidad'||u.rol==='admin');}
 function svErr(box,e){var b=typeof box==='string'?document.getElementById(box):box;if(b)b.innerHTML='<div class="cq-vacio">⚠️ '+cqEsc(e.message||e)+'</div>';}
 function svAviso(id,t,ok){var e=document.getElementById(id);if(!e)return;e.className='aviso-regla'+(ok?' ok':'');e.style.display=t?'':'none';e.textContent=t||'';}
@@ -4342,18 +4509,18 @@ document.querySelectorAll('select.sat-uso').forEach(function(e){e.innerHTML=svOp
 function svListarDiferido(){clearTimeout(SV.timer);SV.timer=setTimeout(svListar,300);}
 function svRefrescar(){if(SV.contrato&&document.getElementById('sv-vista-contrato').style.display!=='none')svAbrirContrato(SV.contrato.contrato.id,SV.servicio&&SV.servicio.id);else svListar();}
 async function svListar(){
-  var box=document.getElementById('sv-lista');if(!box)return;
+  var box=document.getElementById('sv-lista');if(!box)return;alrResumen();alegraRevisarAuto();
   document.getElementById('sv-vista-lista').style.display='';document.getElementById('sv-vista-contrato').style.display='none';
   if(!SP_URL){box.innerHTML='<div class="cq-vacio">🔌 Sin conexión a la base de datos.</div>';return;}
   try{
     var r=await execSP('rpc_servicio_listar',{q:gv('sv-buscar'),marca:'scs',estado:gv('sv-f-estado'),factura_estado:gv('sv-f-factura'),
-      vencidos:document.getElementById('sv-f-vencidos').checked,limite:500});
+      vencidos:document.getElementById('sv-f-vencidos').checked,alegra_cambiado:document.getElementById('sv-f-alegra').checked,limite:500});
     var si=document.getElementById('sv-sin-iniciar');
     si.innerHTML=r.sin_iniciar.length?'<details class="aviso-regla media"><summary style="cursor:pointer"><strong>'+r.sin_iniciar.length+' contrato(s) firmado(s) sin servicio.</strong> Se firmaron antes de este módulo: inícialos para generar su primer servicio.</summary>'+
       '<table class="cq-lista" style="margin-top:6px"><tbody>'+r.sin_iniciar.map(function(k){return'<tr><td><strong>'+cqEsc(k.folio)+'</strong></td><td>'+cqEsc(k.paciente||'—')+'</td><td>'+cqEsc(k.cliente||'—')+'</td><td>'+svM(k.total)+'</td><td class="cq-msg">Firmado '+svF(k.firmado_en)+'</td><td><button class="btn btn-sm btn-primary solo-edita" onclick="svIniciar(\''+k.id+'\')">▶ Iniciar servicio</button></td></tr>';}).join('')+'</tbody></table></details>':'';
     if(!r.servicios.length){box.innerHTML='<div class="cq-vacio">No hay servicios con ese filtro. Nacen cuando se firma un contrato de Salus.</div>';return;}
     box.innerHTML='<table class="cq-lista"><thead><tr><th>Servicio</th><th>Contrato</th><th>Paciente</th><th>Pagador</th><th>Periodo</th><th>Total</th><th>Cobrado</th><th>Saldo</th><th>Cobro</th><th>Factura</th></tr></thead><tbody>'+
-      r.servicios.map(function(s){return'<tr class="fila" onclick="svAbrirContrato(\''+s.contrato_id+'\',\''+s.id+'\')"><td><strong>'+cqEsc(s.folio)+'</strong><div class="cq-msg">#'+s.numero+' · '+cqEsc((s.marca||'').toUpperCase())+(s.origen==='manual'?' · manual':'')+'</div></td><td>'+cqEsc(s.contrato_folio)+'<div class="cq-msg">'+cqEsc(s.asesor||'')+'</div></td><td>'+cqEsc(s.paciente||'—')+'</td><td>'+cqEsc(s.pagador?s.pagador.nombre:'—')+(s.pagador&&s.pagador.faltantes.length?'<div class="sev-media" style="font-size:.66rem">Faltan datos fiscales</div>':'')+'</td><td>'+svPeriodo(s)+(s.periodo_parcial?'<div class="cq-msg">periodo parcial</div>':'')+'</td><td>'+svM(s.total)+'</td><td>'+svM(s.cobrado)+(Number(s.por_revisar)?'<div class="sev-media" style="font-size:.66rem">'+svM(s.por_revisar)+' por revisar</div>':'')+'</td><td>'+(s.estado==='cancelado'?'—':svM(s.saldo))+'</td><td>'+svChip(s.vencido?'cancelado':s.estado,s.vencido?'Vencido':SV_ESTADO[s.estado])+'</td><td>'+svFacturaChip(s)+'</td></tr>';}).join('')+'</tbody></table>';
+      r.servicios.map(function(s){return'<tr class="fila" onclick="svAbrirContrato(\''+s.contrato_id+'\',\''+s.id+'\')"><td><strong>'+cqEsc(s.folio)+'</strong><div class="cq-msg">#'+s.numero+' · '+cqEsc((s.marca||'').toUpperCase())+(s.origen==='manual'?' · manual':'')+'</div></td><td>'+cqEsc(s.contrato_folio)+'<div class="cq-msg">'+cqEsc(s.asesor||'')+'</div></td><td>'+cqEsc(s.paciente||'—')+'</td><td>'+cqEsc(s.pagador?svPagNom(s.pagador):'—')+(s.pagador&&s.pagador.faltantes.length?'<div class="sev-media" style="font-size:.66rem">Faltan datos fiscales</div>':'')+'</td><td>'+svPeriodo(s)+(s.periodo_parcial?'<div class="cq-msg">periodo parcial</div>':'')+'</td><td>'+svM(s.total)+'</td><td>'+svM(s.cobrado)+(Number(s.por_revisar)?'<div class="sev-media" style="font-size:.66rem">'+svM(s.por_revisar)+' por revisar</div>':'')+'</td><td>'+(s.estado==='cancelado'?'—':svM(s.saldo))+'</td><td>'+svChip(s.vencido?'cancelado':s.estado,s.vencido?'Vencido':SV_ESTADO[s.estado])+'</td><td>'+svFacturaChip(s)+'<div>'+svAlegraLigas(s)+'</div></td></tr>';}).join('')+'</tbody></table>';
   }catch(e){svErr(box,e);}
 }
 async function svIniciar(id){
@@ -4369,7 +4536,18 @@ async function svAbrirContrato(id,servicioId){
   SV.abriendo=true;setMode('s');SV.abriendo=false;
   document.getElementById('sv-vista-lista').style.display='none';var v=document.getElementById('sv-vista-contrato');v.style.display='';
   if(!SV.contrato||SV.contrato.contrato.id!==id)v.innerHTML='<div class="cq-vacio">Cargando…</div>';
-  try{var r=await execSP('rpc_servicio_contrato',{id:id});svMostrarContrato(r,servicioId);}catch(e){svErr(v,e);}
+  try{var r=await execSP('rpc_servicio_contrato',{id:id});svMostrarContrato(r,servicioId);}catch(e){svErr(v,e);return;}
+  svPagadoresDesdeAlegra(id).then(function(){return svRevisarAlegra(id);});
+}
+// Si en Alegra cambiaron los datos del cliente de algún pagador, el pagador los toma (los siguientes servicios ya salen así)
+// y queda en el historial. En segundo plano: no detiene la pantalla.
+async function svPagadoresDesdeAlegra(id){
+  if(!LAMBDA_URL||!SV.contrato||!(SV.contrato.pagadores||[]).some(function(p){return p.alegra_contacto_id;}))return;
+  try{var a=await execLambda('alegra_pagadores',null,{contrato_id:id});
+    if(a.actualizados&&SV.contrato&&SV.contrato.contrato.id===id){
+      svMostrarContrato(await execSP('rpc_servicio_contrato',{id:id}),SV.servicio&&SV.servicio.id);
+      showToast('↻ Se actualizaron '+a.actualizados+' pagador(es) con los datos que cambiaron en Alegra (ver historial)');}}
+  catch(e){/* sin Alegra se sigue con los datos del Perfilador */}
 }
 function svVolver(){SV.contrato=null;SV.servicio=null;svListar();}
 function svDiasTexto(l){return l&&l.length?SV_DIAS.filter(function(d){return l.indexOf(d[0])>=0;}).map(function(d){return d[1];}).join(' '):'Todos los días';}
@@ -4389,10 +4567,10 @@ function svMostrarContrato(r,servicioId){
     '<div id="sv-cfg">'+svCfgLectura(r)+'</div>';
   h+='<div class="sec-lbl">Pagadores · a quién se factura (puede no ser quien firmó)</div>'+
     '<table class="cq-lista"><thead><tr><th>Nombre o razón social</th><th>RFC</th><th>Régimen</th><th>C.P.</th><th>Uso CFDI</th><th>Correo</th><th>Origen</th><th></th></tr></thead><tbody>'+
-    r.pagadores.map(function(p){return'<tr><td><strong>'+cqEsc(p.nombre)+'</strong>'+(p.faltantes.length?'<div class="sev-media" style="font-size:.66rem">Falta: '+cqEsc(p.faltantes.join(', '))+'</div>':'')+(p.alegra_error?'<div class="sev-alta" style="font-size:.66rem">'+cqEsc(p.alegra_error)+'</div>':'')+(p.alegra_contacto_id?'<div class="cq-msg">Alegra #'+cqEsc(p.alegra_contacto_id)+'</div>':'')+(p.id===g.pagador_id?' <span class="sv-chip">por omisión</span>':'')+'</td><td>'+cqEsc(p.rfc)+'</td><td>'+cqEsc(p.regimen_fiscal||'—')+'</td><td>'+cqEsc(p.cp_fiscal||'—')+'</td><td>'+cqEsc(p.uso_cfdi||'—')+'</td><td>'+cqEsc(p.correo||'—')+'</td><td class="cq-msg">'+(p.origen==='contrato'?'Contratante':'Agregado por '+cqEsc(p.creado_por||'—'))+'</td><td><button class="btn btn-ghost btn-sm solo-edita" onclick="svPagadorForm(\''+p.id+'\')">✏️ Modificar</button></td></tr>';}).join('')+
-    '</tbody></table><div style="margin-top:8px"><button class="btn btn-ghost btn-sm solo-edita" onclick="svPagadorForm(null)">➕ Nuevo pagador</button></div><div id="sv-pag-form"></div>';
+    r.pagadores.map(function(p){return'<tr><td><strong>'+cqEsc(svPagNom(p))+'</strong>'+(svPagGenerico(p)?'<div class="cq-msg">'+cqEsc(svPagGenerico(p))+'</div>':'')+(p.faltantes.length?'<div class="sev-media" style="font-size:.66rem">Falta: '+cqEsc(p.faltantes.join(', '))+'</div>':'')+(SAT_SIN_ALEGRA.indexOf(p.regimen_fiscal)>=0?'<div class="sev-media" style="font-size:.66rem">Alegra no maneja el régimen '+cqEsc(p.regimen_fiscal)+': el cliente queda sin régimen y la factura no se podrá timbrar</div>':'')+(p.alegra_error?'<div class="sev-alta" style="font-size:.66rem">'+cqEsc(p.alegra_error)+'</div>':'')+(p.alegra_contacto_id?'<div>'+alegraLiga('cliente',p.alegra_contacto_id)+'</div>':'')+(p.id===g.pagador_id?' <span class="sv-chip">por omisión</span>':'')+'</td><td>'+cqEsc(p.rfc)+'</td><td>'+cqEsc(p.regimen_fiscal||'—')+'</td><td>'+cqEsc(p.cp_fiscal||'—')+'</td><td>'+cqEsc(p.uso_cfdi||'—')+'</td><td>'+cqEsc(p.correo||'—')+'</td><td class="cq-msg">'+(p.origen==='contrato'?'Contratante':'Agregado por '+cqEsc(p.creado_por||'—'))+'</td><td><button class="btn btn-ghost btn-sm solo-edita" onclick="svPagadorForm(\''+p.id+'\')">✏️ Modificar</button></td></tr>';}).join('')+
+    '</tbody></table><div style="margin-top:8px;display:flex;gap:8px"><button class="btn btn-ghost btn-sm solo-edita" onclick="svPagadorForm(null)">➕ Nuevo pagador</button><button class="btn btn-ghost btn-sm" onclick="svPagadorHistorial()">🕘 Historial de pagadores</button></div><div id="sv-pag-form"></div><div id="sv-pag-hist"></div>';
   h+='<div class="sec-lbl">Servicios del contrato</div>'+(r.servicios.length?'<table class="cq-lista"><thead><tr><th>Servicio</th><th>Periodo</th><th>Concepto</th><th>Jornadas</th><th>Total</th><th>Cobrado</th><th>Saldo</th><th>Cobro</th><th>Factura</th><th></th></tr></thead><tbody>'+
-    r.servicios.map(function(s){return'<tr class="fila" id="sv-fila-'+s.id+'" onclick="svVerServicio(\''+s.id+'\')"><td><strong>'+cqEsc(s.folio)+'</strong><div class="cq-msg">#'+s.numero+(s.origen==='manual'?' · manual':'')+'</div></td><td>'+svPeriodo(s)+(s.periodo_parcial?'<div class="cq-msg">periodo parcial</div>':'')+'</td><td style="max-width:280px">'+cqEsc(s.concepto)+'<div class="cq-msg">'+cqEsc(s.pagador?s.pagador.nombre:'')+'</div></td><td>'+Number(s.cantidad)+(s.festivos?'<div class="cq-msg">'+s.festivos+' festivo(s)</div>':'')+'</td><td>'+svM(s.total)+'</td><td>'+svM(s.cobrado)+(Number(s.por_revisar)?'<div class="sev-media" style="font-size:.66rem">'+svM(s.por_revisar)+' por revisar</div>':'')+'</td><td>'+(s.estado==='cancelado'?'—':svM(s.saldo))+'</td><td>'+svChip(s.vencido?'cancelado':s.estado,s.vencido?'Vencido':SV_ESTADO[s.estado])+'</td><td>'+svFacturaChip(s)+'</td>'+
+    r.servicios.map(function(s){return'<tr class="fila" id="sv-fila-'+s.id+'" onclick="svVerServicio(\''+s.id+'\')"><td><strong>'+cqEsc(s.folio)+'</strong><div class="cq-msg">#'+s.numero+(s.origen==='manual'?' · manual':'')+'</div></td><td>'+svPeriodo(s)+(s.periodo_parcial?'<div class="cq-msg">periodo parcial</div>':'')+'</td><td style="max-width:280px">'+cqEsc(s.concepto)+'<div class="cq-msg">'+cqEsc(s.pagador?svPagNom(s.pagador):'')+'</div></td><td>'+Number(s.cantidad)+(s.festivos?'<div class="cq-msg">'+s.festivos+' festivo(s)</div>':'')+'</td><td>'+svM(s.total)+'</td><td>'+svM(s.cobrado)+(Number(s.por_revisar)?'<div class="sev-media" style="font-size:.66rem">'+svM(s.por_revisar)+' por revisar</div>':'')+'</td><td>'+(s.estado==='cancelado'?'—':svM(s.saldo))+'</td><td>'+svChip(s.vencido?'cancelado':s.estado,s.vencido?'Vencido':SV_ESTADO[s.estado])+'</td><td>'+svFacturaChip(s)+'<div>'+svAlegraLigas(s)+'</div></td>'+
       '<td style="white-space:nowrap" onclick="event.stopPropagation()"><button class="btn btn-ghost btn-sm" onclick="svVerServicio(\''+s.id+'\')">👁 Ver</button>'+
       (svEditable(s)?' <button class="btn btn-ghost btn-sm solo-edita" onclick="svEditarServicio(\''+s.id+'\')">✏️ Modificar</button> <button class="btn btn-ghost btn-sm solo-edita" onclick="svEliminarServicio(\''+s.id+'\')">🗑 Eliminar</button>':'')+'</td></tr>';}).join('')+'</tbody></table>':'<div class="cq-vacio">Sin servicios todavía.</div>')+
     '<div id="sv-detalle"></div></div>';
@@ -4402,46 +4580,139 @@ function svMostrarContrato(r,servicioId){
 }
 function svCfgLectura(r){
   var g=r.configuracion,k=r.contrato,pag=r.pagadores.filter(function(p){return p.id===g.pagador_id;})[0];
+  if(g.perfiles&&g.perfiles.length)return svCfgLecturaPerfiles(r,pag);
   return svFicha([['Concepto',g.concepto],['Perfil',svNombre(SV_PERFIL,g.perfil)+(k.texto_perfil?' · en el contrato: '+k.texto_perfil:'')],
       ['Jornada',g.turno_horas?g.turno_horas+' horas':'—'],['Días',svDiasTexto(g.dias_semana_lista)],
       ['Cálculo',g.calculo==='fijo'?svM(g.monto_periodo)+' por periodo':svM(g.precio_jornada)+' por jornada (× los días del periodo)'],
       ['Festivos',Number(g.recargo_festivo)?'+'+svM(g.recargo_festivo)+' por festivo, en línea aparte':'Sin recargo'],
+      ['Complemento',Number(g.complemento_jornada)?svM(g.complemento_jornada)+' por jornada, dentro del total y en línea aparte'+(g.complemento_texto?' · «'+cqEsc(g.complemento_texto)+'»':''):'Sin complemento',true],
+      ['Descuento',Number(g.descuento_pct)?Number(g.descuento_pct)+' % · el precio ya lo trae; en Alegra la línea sale con el precio de lista y este descuento':'Sin descuento'],
       ['Periodicidad',svNombre(SV_PERIODICIDAD,g.periodicidad)],['Siguiente servicio',g.proximo_inicio?svF(g.proximo_inicio):'Ya no quedan periodos por generar'],
-      ['Generar hasta',g.hasta?svF(g.hasta):'Sin fecha de fin (hasta detenerlo)'],['Pagador por omisión',pag?pag.nombre+' · '+pag.rfc:'—']])+
+      ['Generar hasta',g.hasta?svF(g.hasta):'Sin fecha de fin (hasta detenerlo)'],['Pagador por omisión',pag?svPagNom(pag)+' · '+pag.rfc:'—']])+
     '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">'+
     '<button class="btn btn-ghost btn-sm solo-edita" onclick="svCfgEditar()">✏️ Modificar configuración</button>'+
     (g.activa?'<button class="btn btn-ghost btn-sm solo-edita" onclick="svRecurrencia(false)">⏸ Detener servicios y facturas</button>':'<button class="btn btn-cyan btn-sm solo-edita" onclick="svRecurrencia(true)">▶ Reanudar</button>')+
     '<button class="btn btn-ghost btn-sm solo-edita" onclick="svGenerar()">➕ Generar el siguiente servicio ya</button></div>'+
     '<div class="cq-msg" style="margin-top:4px">Última modificación: '+cqEsc(g.actualizado_por||'—')+' · '+svFH(g.actualizado_en)+'</div><div class="aviso-regla" id="sv-g-msg" style="display:none"></div>';
 }
+// ── Varios perfiles (V0032): cada perfil con su configuración; se modifica o se pausa sin tocar los demás. En cada servicio
+// va una partida por perfil activo y en Alegra cada una con sus propias líneas y su artículo.
+function svPerfilTitulo(f,extra){return'<div class="sec-lbl px-titulo"><span class="px-num">Perfil '+f.orden+'</span><span class="px-que">'+cqEsc(svNombre(SV_PERFIL,f.perfil)+(f.turno_horas?' · '+f.turno_horas+' h':''))+'</span>'+(extra||'')+'</div>';}
+function svPerfilFicha(f,unico){
+  return svFicha([['Concepto',f.concepto],['Días',svDiasTexto(f.dias_semana_lista)],
+    ['Cálculo',f.calculo==='fijo'?svM(f.monto_periodo)+(unico?' (pago único)':' por periodo'):svM(f.precio_jornada)+' por jornada (× sus días del periodo)'],
+    f.jornadas?['Jornadas',Number(f.jornadas)+(unico?' (las del pago único)':'')]:null,
+    ['Festivos',Number(f.recargo_festivo)?'+'+svM(f.recargo_festivo)+' por festivo, en línea aparte':'Sin recargo'],
+    ['Complemento',Number(f.complemento_jornada)?svM(f.complemento_jornada)+' por jornada, dentro del total y en línea aparte'+(f.complemento_texto?' · «'+cqEsc(f.complemento_texto)+'»':''):'Sin complemento',true],
+    ['Descuento',Number(f.descuento_pct)?Number(f.descuento_pct)+' % · el precio ya lo trae; en Alegra su línea sale con el precio de lista y este descuento':'Sin descuento'],
+    ['Desde',f.desde?svF(f.desde):'Desde el inicio del contrato'],['Hasta',f.hasta?svF(f.hasta):'Mientras se generen servicios del contrato']]);
+}
+function svPerfilBloque(f,g){
+  return svPerfilTitulo(f,'<span class="px-cap">'+(f.activa?'Activo':'⏸ En pausa')+'</span>')+
+    (f.activa?'':'<div class="aviso-regla">⏸ En pausa desde '+svFH(f.pausada_en)+' ('+cqEsc(f.pausada_por||'—')+'): «'+cqEsc(f.motivo_pausa||'')+'». No entra en los servicios que se generen; los demás perfiles siguen.</div>')+
+    svPerfilFicha(f,g.periodicidad==='unico')+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn btn-ghost btn-sm solo-edita" onclick="svPerfilEditar('+f.orden+')">✏️ Modificar perfil '+f.orden+'</button>'+
+    (f.activa?'<button class="btn btn-ghost btn-sm solo-edita" onclick="svPerfilPausa('+f.orden+',false)">⏸ Pausar perfil '+f.orden+'</button>'
+             :'<button class="btn btn-cyan btn-sm solo-edita" onclick="svPerfilPausa('+f.orden+',true)">▶ Reanudar perfil '+f.orden+'</button>')+'</div>'+
+    '<div class="cq-msg" style="margin-top:4px">Última modificación: '+cqEsc(f.actualizado_por||'—')+' · '+svFH(f.actualizado_en)+'</div><div class="aviso-regla" id="sv-pf-msg-'+f.orden+'" style="display:none"></div>';
+}
+function svCfgLecturaPerfiles(r,pag){
+  var g=r.configuracion,activos=g.perfiles.filter(function(f){return f.activa;}).length;
+  return svFicha([['Perfiles',g.perfiles.length+' · cada uno con su configuración (abajo). Cada servicio lleva una partida por perfil activo y en Alegra cada una va en sus propias líneas'],
+      ['Periodicidad',svNombre(SV_PERIODICIDAD,g.periodicidad)],['Siguiente servicio',g.proximo_inicio?svF(g.proximo_inicio):'Ya no quedan periodos por generar'],
+      ['Generar hasta',g.hasta?svF(g.hasta):'Sin fecha de fin (hasta detenerlo)'],['Pagador por omisión',pag?svPagNom(pag)+' · '+pag.rfc:'—']])+
+    (activos?'':'<div class="aviso-regla">⏸ Todos los perfiles están en pausa: no se generan servicios hasta reanudar alguno.</div>')+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">'+
+    '<button class="btn btn-ghost btn-sm solo-edita" onclick="svCfgEditar()">✏️ Modificar periodicidad, fechas o pagador</button>'+
+    (g.activa?'<button class="btn btn-ghost btn-sm solo-edita" onclick="svRecurrencia(false)">⏸ Detener todo (servicios y facturas)</button>':'<button class="btn btn-cyan btn-sm solo-edita" onclick="svRecurrencia(true)">▶ Reanudar</button>')+
+    '<button class="btn btn-ghost btn-sm solo-edita" onclick="svGenerar()">➕ Generar el siguiente servicio ya</button></div>'+
+    '<div class="cq-msg" style="margin-top:4px">Última modificación: '+cqEsc(g.actualizado_por||'—')+' · '+svFH(g.actualizado_en)+'</div><div class="aviso-regla" id="sv-g-msg" style="display:none"></div>'+
+    g.perfiles.map(function(f){return'<div id="sv-pf-'+f.orden+'">'+svPerfilBloque(f,g)+'</div>';}).join('');
+}
+function svPerfilEditar(orden){
+  var g=SV.contrato.configuracion,f=g.perfiles.filter(function(x){return x.orden===orden;})[0];
+  g.perfiles.forEach(function(x){if(x.orden!==orden){var b=document.getElementById('sv-pf-'+x.orden);if(b&&b.querySelector('#sv-p-calc'))b.innerHTML=svPerfilBloque(x,g);}});
+  document.getElementById('sv-pf-'+orden).innerHTML=svPerfilTitulo(f,'<span class="px-cap">Modificando</span>')+
+    '<div class="cq-card" style="margin-top:0;background:#fff"><div class="cq-sub">Solo cambia este perfil; los demás siguen igual. Aplica a los servicios que se generen después y a los pendientes que aún no empiezan (sin cobros ni factura): en ellos se recalcula solo la partida de este perfil y lo editado a mano en los demás se queda.</div>'+
+    '<div class="fl"><label>Concepto de este perfil (su línea en la cotización y la factura)</label><textarea id="sv-p-concepto" rows="2">'+cqEsc(f.concepto)+'</textarea><div class="cq-hint">Si cambias el perfil, las horas o los días, ajústalo también.</div></div>'+
+    '<div class="g4"><div class="fl"><label>Perfil</label><select id="sv-p-perfil">'+svOpts(SV_PERFIL,f.perfil,'—')+'</select></div>'+
+    '<div class="fl"><label>Horas por jornada</label><input type="number" id="sv-p-turno" min="1" max="24" value="'+cqEsc(f.turno_horas)+'"></div>'+
+    '<div class="fl"><label>Días de la semana</label><div class="sv-dias">'+SV_DIAS.map(function(d){return'<label><input type="checkbox" class="sv-p-dia" value="'+d[0]+'"'+((f.dias_semana_lista||[]).indexOf(d[0])>=0?' checked':'')+'>'+d[1]+'</label>';}).join('')+'</div><div class="cq-hint">Sin marcar: todos los días</div></div>'+
+    '<div class="fl"><label>Cálculo</label><select id="sv-p-calc" onchange="svCalcVis(\'sv-p\')"><option value="fijo"'+(f.calculo==='fijo'?' selected':'')+'>Monto fijo por periodo</option><option value="por_jornada"'+(f.calculo==='por_jornada'?' selected':'')+'>Por jornada (precio × sus días del periodo)</option></select></div></div>'+
+    '<div class="g4"><div class="fl" id="sv-p-monto-w"><label>Monto por periodo (IVA incluido)</label><input type="number" step="0.01" id="sv-p-monto" value="'+cqEsc(f.monto_periodo)+'"></div>'+
+    '<div class="fl" id="sv-p-pj-w"><label>Precio por jornada (IVA incluido)</label><input type="number" step="0.01" id="sv-p-pj" value="'+cqEsc(f.precio_jornada)+'"></div>'+
+    '<div class="fl"><label>Recargo por festivo (IVA incluido)</label><input type="number" step="0.01" min="0" id="sv-p-rec" value="'+cqEsc(f.recargo_festivo)+'"></div>'+
+    (g.periodicidad==='unico'?'<div class="fl"><label>Jornadas (pago único)</label><input type="number" step="0.5" min="0" id="sv-p-jor" value="'+cqEsc(f.jornadas)+'"><div class="cq-hint">Vacío: los días del periodo en sus días de la semana</div></div>':'')+'</div>'+
+    '<div class="g4"><div class="fl"><label>Desde</label><input type="date" id="sv-p-desde" value="'+cqEsc(f.desde||'')+'"><div class="cq-hint">No se cobra antes. Vacío: desde el inicio</div></div>'+
+    '<div class="fl"><label>Hasta</label><input type="date" id="sv-p-hasta" value="'+cqEsc(f.hasta||'')+'"><div class="cq-hint">No se cobra después. Vacío: mientras siga el contrato</div></div>'+
+    svDescCampo('sv-p',f)+'</div>'+svCompCampos('sv-p',f)+
+    '<div style="display:flex;gap:8px"><button class="btn btn-primary btn-sm" onclick="svPerfilGuardar('+orden+')">💾 Guardar perfil '+orden+'</button><button class="btn btn-ghost btn-sm" onclick="svMostrarContrato(SV.contrato)">Cancelar</button></div>'+
+    '<div class="aviso-regla" id="sv-p-msg" style="display:none"></div></div>';
+  svCalcVis('sv-p');
+}
+async function svPerfilGuardar(orden){
+  var c={concepto:gv('sv-p-concepto'),perfil:gv('sv-p-perfil')||null,turno_horas:cqNum(gv('sv-p-turno')),
+    dias_semana_lista:Array.from(document.querySelectorAll('.sv-p-dia:checked')).map(function(e){return e.value;}),
+    calculo:gv('sv-p-calc'),monto_periodo:cqNum(gv('sv-p-monto')),precio_jornada:cqNum(gv('sv-p-pj')),recargo_festivo:cqNum(gv('sv-p-rec')),
+    complemento_jornada:cqNum(gv('sv-p-comp'))||0,complemento_texto:gv('sv-p-comp-texto'),descuento_pct:cqNum(gv('sv-p-desc'))||0,
+    desde:gv('sv-p-desde'),hasta:gv('sv-p-hasta')};
+  if(document.getElementById('sv-p-jor'))c.jornadas=cqNum(gv('sv-p-jor'));
+  if(!c.dias_semana_lista.length)c.dias_semana_lista=null;
+  try{var r=await execSP('rpc_servicio_perfil_guardar',{id:SV.contrato.contrato.id,orden:orden,perfil:c});svMostrarContrato(r);
+    svAviso('sv-pf-msg-'+orden,'✓ Perfil '+orden+' guardado'+(r.servicios_actualizados?' · se recalcularon '+r.servicios_actualizados+' servicio(s) pendiente(s)':'')+'. Los demás perfiles no cambiaron.',true);
+    if(r.servicios_actualizados)alegraBarrer(svRefrescar);}
+  catch(e){svAviso('sv-p-msg','⚠️ '+e.message);}
+}
+async function svPerfilPausa(orden,activa){
+  var motivo=null;
+  if(!activa){motivo=prompt('¿Por qué se pausa el perfil '+orden+'? Los demás perfiles siguen; a los servicios pendientes que aún no empiezan se les quita su partida y las demás quedan como están.');if(motivo==null)return;if(!motivo.trim()){alert('Escribe el motivo');return;}}
+  try{var r=await execSP('rpc_servicio_perfil_pausa',{id:SV.contrato.contrato.id,orden:orden,activa:activa,motivo:motivo});svMostrarContrato(r);
+    svAviso('sv-pf-msg-'+orden,(activa?'▶ Perfil '+orden+' reanudado':'⏸ Perfil '+orden+' en pausa')+(r.servicios_actualizados?' · se recalcularon '+r.servicios_actualizados+' servicio(s) pendiente(s)':''),true);
+    if(r.servicios_actualizados)alegraBarrer(svRefrescar);}
+  catch(e){alert('⚠️ '+e.message);}
+}
 function svCfgEditar(){
   var r=SV.contrato,g=r.configuracion,k=r.contrato;
+  if(g.perfiles&&g.perfiles.length){  // varios perfiles: aquí solo lo que es de todos
+    document.getElementById('sv-cfg').innerHTML='<div class="cq-card" style="margin-top:0;background:#fff"><div class="cq-title" style="font-size:.9rem">✏️ Periodicidad, fechas y pagador</div>'+
+      '<div class="cq-sub">Es de todos los perfiles. Lo de cada perfil (precio, días, complemento…) se modifica en su bloque.</div>'+
+      '<div class="g4"><div class="fl"><label>Periodicidad</label><select id="sv-g-per">'+svOpts(SV_PERIODICIDAD,g.periodicidad)+'</select><div class="cq-hint">Si cambia, revisa el monto de cada perfil</div></div>'+
+      '<div class="fl"><label>Inicio del siguiente servicio</label><input type="date" id="sv-g-prox" value="'+cqEsc(g.proximo_inicio||'')+'"></div>'+
+      '<div class="fl"><label>Generar hasta</label><input type="date" id="sv-g-hasta" value="'+cqEsc(g.hasta||'')+'"><div class="cq-hint">Vacío: sin fecha de fin</div></div>'+
+      '<div class="fl"><label>Pagador por omisión</label><select id="sv-g-pagador">'+r.pagadores.map(function(p){return'<option value="'+p.id+'"'+(p.id===g.pagador_id?' selected':'')+'>'+cqEsc(svPagNom(p))+' · '+cqEsc(p.rfc)+'</option>';}).join('')+'</select></div></div>'+
+      '<div style="display:flex;gap:8px"><button class="btn btn-primary btn-sm" onclick="svGuardarConfig()">💾 Guardar</button><button class="btn btn-ghost btn-sm" onclick="svMostrarContrato(SV.contrato)">Cancelar</button></div>'+
+      '<div class="aviso-regla" id="sv-g-msg" style="display:none"></div></div>';
+    return;
+  }
   document.getElementById('sv-cfg').innerHTML='<div class="cq-card" style="margin-top:0;background:#fff"><div class="cq-title" style="font-size:.9rem">✏️ Modificar configuración</div>'+
     '<div class="cq-sub">Aplica a los servicios que se generen después y a los pendientes que aún no empiezan (sin cobros ni factura): se recalculan.</div>'+
     '<div class="fl"><label>Concepto (cotización y factura en Alegra)</label><textarea id="sv-g-concepto" rows="2">'+cqEsc(g.concepto)+'</textarea><div class="sv-orig">En el contrato: '+cqEsc(k.servicio_solicitado||'—')+'</div></div>'+
     '<div class="g4"><div class="fl"><label>Perfil</label><select id="sv-g-perfil">'+svOpts(SV_PERFIL,g.perfil,'—')+'</select><div class="sv-orig">En el contrato: '+cqEsc(k.texto_perfil||k.perfil||'—')+'</div></div>'+
     '<div class="fl"><label>Horas por jornada</label><input type="number" id="sv-g-turno" min="1" max="24" value="'+cqEsc(g.turno_horas)+'"></div>'+
     '<div class="fl"><label>Días de la semana</label><div class="sv-dias">'+SV_DIAS.map(function(d){return'<label><input type="checkbox" class="sv-g-dia" value="'+d[0]+'"'+((g.dias_semana_lista||[]).indexOf(d[0])>=0?' checked':'')+'>'+d[1]+'</label>';}).join('')+'</div><div class="cq-hint">Sin marcar: todos los días</div></div>'+
-    '<div class="fl"><label>Pagador por omisión</label><select id="sv-g-pagador">'+r.pagadores.map(function(p){return'<option value="'+p.id+'"'+(p.id===g.pagador_id?' selected':'')+'>'+cqEsc(p.nombre)+' · '+cqEsc(p.rfc)+'</option>';}).join('')+'</select><div class="cq-hint">Cambia solo con el último que pagó</div></div></div>'+
+    '<div class="fl"><label>Pagador por omisión</label><select id="sv-g-pagador">'+r.pagadores.map(function(p){return'<option value="'+p.id+'"'+(p.id===g.pagador_id?' selected':'')+'>'+cqEsc(svPagNom(p))+' · '+cqEsc(p.rfc)+'</option>';}).join('')+'</select><div class="cq-hint">Cambia solo con el último que pagó</div></div></div>'+
     '<div class="g4"><div class="fl"><label>Periodicidad</label><select id="sv-g-per">'+svOpts(SV_PERIODICIDAD,g.periodicidad)+'</select></div>'+
     '<div class="fl"><label>Cálculo</label><select id="sv-g-calc" onchange="svCalcVis(\'sv-g\')"><option value="fijo"'+(g.calculo==='fijo'?' selected':'')+'>Monto fijo por periodo</option><option value="por_jornada"'+(g.calculo==='por_jornada'?' selected':'')+'>Por jornada (precio × días del periodo)</option></select></div>'+
     '<div class="fl" id="sv-g-monto-w"><label>Monto por periodo (IVA incluido)</label><input type="number" step="0.01" id="sv-g-monto" value="'+cqEsc(g.monto_periodo)+'"></div>'+
     '<div class="fl" id="sv-g-pj-w"><label>Precio por jornada (IVA incluido)</label><input type="number" step="0.01" id="sv-g-pj" value="'+cqEsc(g.precio_jornada)+'"></div></div>'+
     '<div class="g4"><div class="fl"><label>Recargo por festivo (IVA incluido)</label><input type="number" step="0.01" min="0" id="sv-g-rec" value="'+cqEsc(g.recargo_festivo)+'"><div class="cq-hint">Los festivos van en línea aparte (artículo -FES)</div></div>'+
     '<div class="fl"><label>Inicio del siguiente servicio</label><input type="date" id="sv-g-prox" value="'+cqEsc(g.proximo_inicio||'')+'"></div>'+
-    '<div class="fl"><label>Generar hasta</label><input type="date" id="sv-g-hasta" value="'+cqEsc(g.hasta||'')+'"><div class="cq-hint">Vacío: sin fecha de fin</div></div></div>'+
+    '<div class="fl"><label>Generar hasta</label><input type="date" id="sv-g-hasta" value="'+cqEsc(g.hasta||'')+'"><div class="cq-hint">Vacío: sin fecha de fin</div></div>'+
+    svDescCampo('sv-g',g,'En la cotización: '+(Number(k.descuento_pct)?Number(k.descuento_pct)+' %':'sin descuento'))+'</div>'+
+    svCompCampos('sv-g',g)+
     '<div style="display:flex;gap:8px"><button class="btn btn-primary btn-sm" onclick="svGuardarConfig()">💾 Guardar configuración</button><button class="btn btn-ghost btn-sm" onclick="document.getElementById(\'sv-cfg\').innerHTML=svCfgLectura(SV.contrato)">Cancelar</button></div>'+
     '<div class="aviso-regla" id="sv-g-msg" style="display:none"></div></div>';
   svCalcVis('sv-g');
 }
 function svCalcVis(pre){pre=pre||'sv-g';var c=gv(pre+'-calc');var a=document.getElementById(pre+'-monto-w'),b=document.getElementById(pre+'-pj-w');if(a)a.style.display=c==='fijo'?'':'none';if(b)b.style.display=c==='por_jornada'?'':'none';}
 async function svGuardarConfig(){
-  var k=SV.contrato.contrato;
-  var c={concepto:gv('sv-g-concepto'),perfil:gv('sv-g-perfil'),turno_horas:cqNum(gv('sv-g-turno')),
+  var k=SV.contrato.contrato,multi=!!(SV.contrato.configuracion.perfiles||[]).length;
+  var c=multi?{periodicidad:gv('sv-g-per'),proximo_inicio:gv('sv-g-prox'),hasta:gv('sv-g-hasta'),pagador_id:gv('sv-g-pagador')}:{concepto:gv('sv-g-concepto'),perfil:gv('sv-g-perfil'),turno_horas:cqNum(gv('sv-g-turno')),
     dias_semana_lista:Array.from(document.querySelectorAll('.sv-g-dia:checked')).map(function(e){return e.value;}),
     calculo:gv('sv-g-calc'),monto_periodo:cqNum(gv('sv-g-monto')),precio_jornada:cqNum(gv('sv-g-pj')),recargo_festivo:cqNum(gv('sv-g-rec')),
+    complemento_jornada:cqNum(gv('sv-g-comp'))||0,complemento_texto:gv('sv-g-comp-texto'),descuento_pct:cqNum(gv('sv-g-desc'))||0,
     periodicidad:gv('sv-g-per'),proximo_inicio:gv('sv-g-prox'),hasta:gv('sv-g-hasta'),pagador_id:gv('sv-g-pagador')};
-  if(!c.dias_semana_lista.length)c.dias_semana_lista=null;
+  if(c.dias_semana_lista&&!c.dias_semana_lista.length)c.dias_semana_lista=null;
   try{var r=await execSP('rpc_servicio_configuracion_guardar',{id:k.id,configuracion:c});svMostrarContrato(r);
     svAviso('sv-g-msg','✓ Configuración guardada'+(r.servicios_actualizados?' · se recalcularon '+r.servicios_actualizados+' servicio(s) pendiente(s)':'')+': aplica a los siguientes servicios',true);
     if(r.servicios_actualizados)alegraBarrer(svRefrescar);}
@@ -4455,7 +4726,9 @@ async function svRecurrencia(activa){
 async function svGenerar(){
   var g=SV.contrato.configuracion,p={id:SV.contrato.contrato.id};
   var sinPeriodo=!g.proximo_inicio||(g.hasta&&g.proximo_inicio>g.hasta);
-  if(sinPeriodo){var f=prompt('Ya no quedan periodos con la configuración actual. Fecha de inicio del nuevo servicio (AAAA-MM-DD):',svHoy());if(!f)return;p.inicio=f.trim();}
+  if(sinPeriodo){var f=prompt('Ya no quedan periodos con la configuración actual. Fecha de inicio del nuevo servicio (AAAA-MM-DD):',svHoy());if(!f)return;p.inicio=f.trim();
+    // Pago único: el extra se cobra por jornada con el precio del contrato (no se vuelve a cobrar el total)
+    if(g.periodicidad==='unico'){var f2=prompt('Último día del nuevo servicio (AAAA-MM-DD). Se cobra por jornada con el precio por jornada del contrato, con sus festivos y su complemento; después lo puedes modificar:',p.inicio);if(!f2)return;p.fin=f2.trim();}}
   else if(!confirm('Se genera ya el servicio que empieza el '+svF(g.proximo_inicio)+' con la configuración vigente. ¿Continuar?'))return;
   try{var r=await execSP('rpc_servicio_generar',p);svMostrarContrato(r,r.servicio_id);alegraBarrer(svRefrescar);}catch(e){alert('⚠️ '+e.message);}
 }
@@ -4468,21 +4741,120 @@ function svPagadorForm(id,paraServicio){
   f.innerHTML='<div class="cq-card" style="margin-top:10px"><div class="cq-title" style="font-size:.9rem">'+(id?'✏️ Modificar pagador':'➕ Nuevo pagador')+(paraServicio?' · para el servicio '+cqEsc(SV.servicio&&SV.servicio.folio||''):'')+'</div>'+
     '<div class="cq-sub">Con los datos de su constancia de situación fiscal: así se crea el cliente en Alegra.</div>'+
     '<div class="g3"><div class="fl"><label>Nombre o razón social *</label><input id="sv-p-nombre" value="'+cqEsc(p.nombre||'')+'" oninput="this.value=this.value.toUpperCase()"><div class="cq-hint">Sin el régimen societario (CFDI 4.0): «EMPRESA», no «EMPRESA SA DE CV»</div></div>'+
-    '<div class="fl"><label>RFC *</label><input id="sv-p-rfc" maxlength="13" value="'+cqEsc(p.rfc||'')+'" oninput="this.value=this.value.toUpperCase()"><div class="cq-hint">Público en general (también un cliente extranjero): XAXX010101000</div></div>'+
-    '<div class="fl"><label>Régimen fiscal *</label><select id="sv-p-regimen">'+svOpts(SAT_REGIMEN,p.regimen_fiscal,'—')+'</select></div></div>'+
-    '<div class="g4"><div class="fl"><label>C.P. fiscal *</label><input id="sv-p-cp" maxlength="5" value="'+cqEsc(p.cp_fiscal||'')+'"></div>'+
+    '<div class="fl"><label id="sv-p-rfc-lbl">RFC *</label><input id="sv-p-rfc" maxlength="13" value="'+cqEsc(p.rfc||'')+'" oninput="this.value=this.value.toUpperCase();svPagadorRfcCambio()">'+
+    '<label class="cq-check" style="margin:5px 0 0"><input type="checkbox" id="sv-p-ext"'+(p.extranjero||p.rfc===RFC_EXTRANJERO?' checked':'')+' onchange="svPagadorExt()"> Extranjero</label>'+
+    '<label class="cq-check" style="margin:2px 0 0"><input type="checkbox" id="sv-p-sinfac"'+(svRfcGenerico(p.rfc)?' checked':'')+' onchange="svPagadorExt()"> No desea factura</label>'+
+    '<div class="cq-hint" id="sv-p-rfc-hint"></div></div>'+
+    '<div class="fl"><label>Régimen fiscal *</label><select id="sv-p-regimen" onchange="var h=document.getElementById(\'sv-p-reg-aviso\');h.style.display=SAT_SIN_ALEGRA.indexOf(this.value)>=0?\'\':\'none\'">'+svOpts(SAT_REGIMEN,p.regimen_fiscal,'—')+'</select>'+
+    '<div class="cq-hint sev-media" id="sv-p-reg-aviso" style="display:'+(SAT_SIN_ALEGRA.indexOf(p.regimen_fiscal)>=0?'':'none')+'">Alegra no maneja este régimen: la factura no se podrá timbrar con él</div></div></div>'+
+    '<div class="g4"><div class="fl" id="sv-p-cp-caja"><label>C.P. fiscal *</label><input id="sv-p-cp" maxlength="5" value="'+cqEsc(p.cp_fiscal||'')+'"></div>'+
+    '<div class="fl" id="sv-p-pais-caja" style="display:none"><label>País *</label><select id="sv-p-pais">'+svOpts(PAISES,p.pais||'','—')+'</select></div>'+
     '<div class="fl"><label>Uso del CFDI *</label><select id="sv-p-uso">'+svOpts(SAT_USO,p.uso_cfdi,'—')+'</select></div>'+
     '<div class="fl"><label>Correo para la factura</label><input type="email" id="sv-p-correo" value="'+cqEsc(p.correo||'')+'"></div>'+
     '<div class="fl"><label>Teléfono</label><input id="sv-p-tel" value="'+cqEsc(p.telefono||'')+'"></div></div>'+
+    '<div class="aviso-regla ok" id="sv-p-alegra" style="display:none"></div>'+
     '<div style="display:flex;gap:8px;margin-top:6px"><button class="btn btn-primary btn-sm" onclick="svPagadorGuardar()">💾 Guardar pagador</button><button class="btn btn-ghost btn-sm" onclick="document.getElementById(\'sv-pag-form\').innerHTML=\'\'">Cancelar</button></div>'+
     '<div class="aviso-regla" id="sv-p-msg" style="display:none"></div></div>';
   f.scrollIntoView({behavior:'smooth',block:'center'});
+  SV.pagRfc=id?(p.rfc||''):'';SV.pagRef=null;svPagadorExt(true);
+  if(id&&p.rfc)svPagadorBuscarRfc(p.rfc,false); // el cliente de Alegra tal como está hoy: contra eso se compara al guardar
+}
+// El RFC es único en Alegra: al escribir uno válido se busca; si ya es cliente, se llenan sus datos. Al guardar, si se
+// cambió algo de un cliente que ya existía, se pide confirmar (se cambia también en Alegra) y queda en el historial.
+// RFC genérico (SAT): la factura sale al cliente compartido de Alegra «Público en General» (o extranjero), con régimen 616
+// y uso S01; el nombre del pagador (el contratante) no aparece en Alegra. Se muestra así para que no confunda.
+function svRfcGenerico(rfc){rfc=(rfc||'').toUpperCase();return rfc==='XAXX010101000'?'PÚBLICO EN GENERAL':rfc==='XEXX010101000'?'PÚBLICO EN GENERAL EXTRANJERO':'';}
+function svPagNom(p){var g=svRfcGenerico(p&&p.rfc);return g?g+(p.nombre?' ('+p.nombre+')':''):((p&&p.nombre)||'')+(p&&p.extranjero?' · extranjero':'');}
+function svPagGenerico(p){var g=svRfcGenerico(p&&p.rfc);
+  if(g)return'En Alegra la factura sale a «'+(g==='PÚBLICO EN GENERAL'?'Público en General':'Público en General extranjero'+(p.pais?' de '+paisNombre(p.pais):''))+'», régimen 616, uso S01. Para facturar a su nombre, modifica el pagador con su RFC'+(g==='PÚBLICO EN GENERAL'?'':' o su ID fiscal')+'.';
+  return p&&p.extranjero?'Extranjero: en Alegra va con el RFC genérico XEXX010101000, su ID fiscal '+p.rfc+' y su país'+(p.pais?' ('+paisNombre(p.pais)+')':'')+'; régimen 616, uso S01.':'';}
+// Extranjero / no desea factura en el pagador (V0028): sin factura, el RFC es el de público en general, también para un
+// extranjero (regla del 25-nov-2026); extranjero con factura, su ID fiscal y su país (sin C.P.); en los dos, 616 y S01.
+function svPagadorExt(inicial){
+  var ext=document.getElementById('sv-p-ext').checked,sin=document.getElementById('sv-p-sinfac').checked,r=document.getElementById('sv-p-rfc');
+  if(sin){r.value=RFC_PUBLICO;r.readOnly=true;}
+  else{if(!inicial&&svRfcGenerico(r.value))r.value='';r.readOnly=false;}
+  r.maxLength=ext?40:13;
+  document.getElementById('sv-p-rfc-lbl').textContent=ext&&!sin?'ID fiscal extranjero *':'RFC *';
+  document.getElementById('sv-p-rfc-hint').textContent=sin?'La factura sale a Público en General (XAXX010101000)':
+    ext?'El de su país (p. ej. el SSN o el Tax ID); en Alegra va con el RFC XEXX010101000. Sin ID fiscal, marca «No desea factura»: sale a Público en General':'';
+  document.getElementById('sv-p-pais-caja').style.display=ext?'':'none';
+  document.getElementById('sv-p-cp-caja').style.display=ext?'none':'';
+  ['sv-p-regimen','sv-p-uso'].forEach(function(i){document.getElementById(i).disabled=ext||sin;});
+  if(ext||sin){cqSet('sv-p-regimen','616');cqSet('sv-p-uso','S01');}
+  if(!inicial){SV.pagRfc=null;svPagadorRfcCambio();}
+}
+var SAT_SIN_ALEGRA=['607','608','610','614','615']; // regímenes del SAT que la API de Alegra México no tiene (_regimen_alegra)
+var SV_PAG_CAMPOS=[['nombre','Nombre o razón social','sv-p-nombre'],['regimen_fiscal','Régimen fiscal','sv-p-regimen'],['cp_fiscal','C.P. fiscal','sv-p-cp'],
+  ['uso_cfdi','Uso del CFDI','sv-p-uso'],['correo','Correo','sv-p-correo'],['telefono','Teléfono','sv-p-tel']];
+function svPagadorRfcCambio(){
+  clearTimeout(SV.pagRfcTimer);var rfc=gv('sv-p-rfc').replace(/\s/g,'');
+  if(rfc===SV.pagRfc)return;
+  var b=document.getElementById('sv-p-alegra');SV.pagRef=null;if(b)b.style.display='none';
+  if(svRfcGenerico(rfc)){svPagadorBuscarRfc(rfc,false);return;}
+  var ext=document.getElementById('sv-p-ext')&&document.getElementById('sv-p-ext').checked;
+  if(ext?(rfc.length<3||extIdError(rfc)):(rfc.length<12||rfcError(rfc)))return;
+  SV.pagRfcTimer=setTimeout(function(){svPagadorBuscarRfc(rfc,true);},300);
+}
+async function svPagadorBuscarRfc(rfc,llenar){
+  var b=document.getElementById('sv-p-alegra');if(!b)return;
+  if(svRfcGenerico(rfc)){b.style.display='';b.className='aviso-regla media';b.textContent=svPagGenerico({rfc:rfc,pais:gv('sv-p-pais')}).replace(/\. Para facturar a su nombre.*$/,'')+
+    ': en Alegra no se le cambian datos y el nombre de aquí no aparece en la factura.';return;}
+  b.style.display='';b.className='aviso-regla ok';b.textContent='🔎 Buscando '+(document.getElementById('sv-p-ext').checked?'el ID fiscal ':'el RFC ')+rfc+' en Alegra…';
+  try{
+    var ext=document.getElementById('sv-p-ext')&&document.getElementById('sv-p-ext').checked;
+    var r=LAMBDA_URL?await execLambda('alegra_contacto',null,{contrato_id:SV.contrato.contrato.id,rfc:rfc,extranjero:ext}):await execSP('rpc_pagador_rfc',{contrato_id:SV.contrato.contrato.id,rfc:rfc,extranjero:ext});
+    if(gv('sv-p-rfc').replace(/\s/g,'')!==rfc)return; // ya escribieron otro
+    SV.pagRfc=rfc;var a=r.alegra,pf=r.perfilador,fuente=a||pf;
+    SV.pagRef=a?Object.assign({},a):null;
+    if(fuente&&llenar)SV_PAG_CAMPOS.forEach(function(c){var v=fuente[c[0]];if(v!=null&&v!==''){var e=document.getElementById(c[2]);if(e)e.value=v;}});
+    if(a)b.innerHTML='✓ '+(document.getElementById('sv-p-ext').checked?'Este extranjero':'Este RFC')+' ya es cliente en Alegra: <strong>'+cqEsc(a.nombre||'')+'</strong> ('+alegraLiga('cliente',a.alegra_contacto_id)+')'+(llenar?'. Se llenaron sus datos.':'.')+' Si cambias algo, también se cambia en Alegra.';
+    else if(pf)b.innerHTML=(document.getElementById('sv-p-ext').checked?'Este ID fiscal':'Este RFC')+' ya es pagador en el contrato '+cqEsc(pf.contrato_folio||'')+': se llenaron sus datos.'+(r.aviso?' ('+cqEsc(r.aviso)+')':' No está en Alegra: se crea al guardar.');
+    else b.textContent=r.aviso?'No se pudo buscar en Alegra ('+r.aviso+').':(document.getElementById('sv-p-ext').checked?'Este extranjero no está en Alegra: se crea con su ID fiscal y su país al guardar.':'Este RFC no está en Alegra: se crea el cliente al guardar.');
+  }catch(e){b.className='aviso-regla';b.textContent='⚠️ No se pudo buscar en Alegra: '+e.message;}
 }
 async function svPagadorGuardar(){
-  var p={contrato_id:SV.contrato.contrato.id,id:SV.pagEdit&&SV.pagEdit.id,para_servicio:SV.pagEdit&&SV.pagEdit.para,nombre:gv('sv-p-nombre'),rfc:gv('sv-p-rfc'),
+  var p={contrato_id:SV.contrato.contrato.id,id:SV.pagEdit&&SV.pagEdit.id,para_servicio:SV.pagEdit&&SV.pagEdit.para,nombre:gv('sv-p-nombre'),rfc:gv('sv-p-rfc').replace(/\s/g,''),
     regimen_fiscal:gv('sv-p-regimen'),cp_fiscal:gv('sv-p-cp'),uso_cfdi:gv('sv-p-uso'),correo:gv('sv-p-correo'),telefono:gv('sv-p-tel')};
-  var e=rfcError(p.rfc.replace(/\s/g,''));if(e){svAviso('sv-p-msg','⚠️ '+e);return;}
-  try{var r=await execSP('rpc_pagador_guardar',p);svMostrarContrato(r,p.para_servicio||(SV.servicio&&SV.servicio.id));}catch(x){svAviso('sv-p-msg','⚠️ '+x.message);}
+  p.extranjero=document.getElementById('sv-p-ext').checked||p.rfc===RFC_EXTRANJERO;p.pais=p.extranjero?gv('sv-p-pais'):'';
+  if(p.extranjero)p.cp_fiscal='';
+  var e=p.extranjero?(p.rfc===RFC_EXTRANJERO?'':(p.rfc?extIdError(p.rfc):'Falta el ID fiscal extranjero')):rfcError(p.rfc);if(e){svAviso('sv-p-msg','⚠️ '+e);return;}
+  if(p.extranjero&&!p.pais){svAviso('sv-p-msg','⚠️ Elige el país del extranjero');return;}
+  var ref=SV.pagRef&&SV.pagRef.rfc===p.rfc?SV.pagRef:null;
+  if(ref){
+    p.alegra_contacto_id=ref.alegra_contacto_id;
+    var norm=function(k,v){v=(v==null?'':String(v)).trim();return k==='correo'?v.toLowerCase():k==='telefono'?v.replace(/\D/g,'').slice(-10):v.toUpperCase();};
+    var dif=SV_PAG_CAMPOS.filter(function(c){return norm(c[0],ref[c[0]])!==norm(c[0],p[c[0]])&&!(c[0]==='telefono'&&!p.telefono);})
+      .map(function(c){return'• '+c[1]+': «'+(ref[c[0]]||'vacío')+'» → «'+(p[c[0]]||'vacío')+'»';});
+    if(dif.length&&!confirm('Vas a modificar en Alegra los datos de un cliente que ya existe:\n'+ref.nombre+' · '+p.rfc+'\n\n'+dif.join('\n')+
+      '\n\nEl cambio aplica a todas sus facturas nuevas en Alegra y queda en el historial. ¿Continuar?'))return;
+  }
+  try{var r=await execSP('rpc_pagador_guardar',p);svMostrarContrato(r,p.para_servicio||(SV.servicio&&SV.servicio.id));}
+  catch(x){svAviso('sv-p-msg','⚠️ '+x.message);return;}
+  if(!LAMBDA_URL||!r.pagador_id)return;
+  try{var a=await execLambda('alegra_pagador',null,{pagador_id:r.pagador_id});
+    showToast(a.existia?'✓ Pagador guardado y actualizado en Alegra':'✓ Pagador guardado y dado de alta en Alegra');}
+  catch(x){showToast('⚠️ Pagador guardado, pero Alegra respondió: '+x.message,'err');}
+  try{svMostrarContrato(await execSP('rpc_servicio_contrato',{id:SV.contrato.contrato.id}),p.para_servicio||(SV.servicio&&SV.servicio.id));}catch(x){}
+  // Cambió el RFC: sus cotizaciones y facturas borrador se vuelven a mandar a Alegra a nombre del cliente nuevo
+  if(r.servicios_reenviados){showToast('↻ Se actualizan en Alegra '+r.servicios_reenviados+' servicio(s) de este pagador con su RFC nuevo');alegraBarrer(svRefrescar);}
+}
+var SV_PAG_ACCION={'pagador:crear':'Alta en el Perfilador','pagador:editar':'Cambio en el Perfilador','pagador:alegra':'Guardado en Alegra','pagador:alegra:error':'Error en Alegra',
+  'pagador:desde_alegra':'Cambió en Alegra (traído al Perfilador)'};
+var SV_PAG_NOMBRE={nombre:'Nombre',rfc:'RFC',extranjero:'Extranjero',pais:'País',regimen_fiscal:'Régimen',cp_fiscal:'C.P.',uso_cfdi:'Uso CFDI',correo:'Correo',telefono:'Teléfono'};
+async function svPagadorHistorial(){
+  var d=document.getElementById('sv-pag-hist');if(d.innerHTML){d.innerHTML='';return;}
+  d.innerHTML='<div class="cq-vacio">Cargando…</div>';
+  try{var r=await execSP('rpc_pagador_historial',{contrato_id:SV.contrato.contrato.id});}catch(e){svErr(d,e);return;}
+  d.innerHTML='<div class="cq-card" style="margin-top:10px"><div class="cq-title" style="font-size:.9rem">🕘 Historial de pagadores</div>'+
+    (r.eventos.length?'<table class="cq-lista"><thead><tr><th>Fecha</th><th>Quién</th><th>Qué</th><th>Pagador</th><th>Cambios</th></tr></thead><tbody>'+
+      r.eventos.map(function(e){var x=e.datos||{},c=x.cambios||{},ks=Object.keys(c);
+        var cambios=e.accion==='pagador:alegra:error'?'<span class="sev-alta">'+cqEsc(x.error||'')+'</span>':
+          ks.length?ks.map(function(k){return'<div>'+cqEsc(SV_PAG_NOMBRE[k]||k)+': '+(e.accion==='pagador:crear'?'':'<span class="cq-msg">'+cqEsc(c[k][0]==null?'vacío':c[k][0])+'</span> → ')+cqEsc(c[k][1]==null?'vacío':c[k][1])+'</div>';}).join(''):
+          e.accion==='pagador:alegra'?(x.existia?'<span class="cq-msg">Sin cambios en Alegra</span>':'<span class="cq-msg">Cliente nuevo</span>'):'<span class="cq-msg">Sin cambios</span>';
+        return'<tr><td style="white-space:nowrap">'+svFH(e.ocurrido_en)+'</td><td>'+cqEsc(e.actor||'—')+'</td><td>'+cqEsc(SV_PAG_ACCION[e.accion]||e.accion)+
+          (/^pagador:(alegra|desde_alegra)$/.test(e.accion)&&x.alegra_contacto_id?'<div>'+alegraLiga('cliente',x.alegra_contacto_id)+'</div>':'')+'</td><td>'+cqEsc(e.pagador||((x.nombre||'')+' · '+(x.rfc||'')))+'</td><td>'+cambios+'</td></tr>';}).join('')+'</tbody></table>'
+     :'<div class="cq-msg">Sin movimientos todavía.</div>')+'</div>';
 }
 
 // ── Un servicio: Ver (solo lectura), Modificar (recalcula) y Eliminar ──
@@ -4493,10 +4865,31 @@ async function svCargarServicio(id,sinScroll){
   if(!sinScroll)setTimeout(function(){d.scrollIntoView({behavior:'smooth',block:'start'});},50);
   return r;
 }
-function svPartidasTexto(s){
-  var n=Number(s.cantidad),f=Number(s.festivos||0);
-  return (n-f>0?(n-f)+' jornada(s) × '+svM(s.precio_unitario):'')+
-    (f?(n-f>0?'<br>':'')+f+' festivo(s) × '+svM(s.precio_festivo)+' <span class="cq-msg">('+cqEsc((s.festivos_detalle||[]).map(function(x){return svF(x.fecha)+' '+(x.nombre||'');}).join(', '))+')</span>':'');
+function svPartidasTexto(s,texto){
+  var n=Number(s.cantidad),f=Number(s.festivos||0),c=Number(s.complemento||0);
+  return (n-f>0&&Number(s.precio_unitario)>0?(n-f)+' jornada(s) × '+svM(s.precio_unitario):'')+
+    (f?(n-f>0?'<br>':'')+f+' festivo(s) × '+svM(s.precio_festivo)+' <span class="cq-msg">('+cqEsc((s.festivos_detalle||[]).map(function(x){return svF(x.fecha)+' '+(x.nombre||'');}).join(', '))+')</span>':'')+
+    (c>0?'<br>Complemento: '+n+' × '+svM(c/n)+' = '+svM(c)+(texto?' <span class="cq-msg">(«'+cqEsc(texto)+'»)</span>':''):'');
+}
+// Descuento (V0029): el % que ya trae el precio. En Alegra, la línea de jornadas y la de festivos van con el precio de
+// lista y este %; el total no cambia. El complemento no lleva descuento.
+function svDescCampo(pre,g,orig){
+  return'<div class="fl"><label>Descuento (%)</label><input type="number" step="0.01" min="0" max="99.99" id="'+pre+'-desc" value="'+cqEsc(Number(g.descuento_pct)?Number(g.descuento_pct):'')+'"><div class="cq-hint">El precio ya lo trae; en Alegra se ve en la columna Descuento. Vacío: sin descuento'+(orig?'<br>'+cqEsc(orig):'')+'</div></div>';
+}
+// Complemento (V0025): monto por jornada y texto. Va dentro del total; en Alegra sale en su propia línea.
+function svCompCampos(pre,g){
+  return'<div class="g4"><div class="fl"><label>Complemento por jornada (IVA incluido)</label><input type="number" step="0.01" min="0" id="'+pre+'-comp" value="'+cqEsc(Number(g.complemento_jornada)?g.complemento_jornada:'')+'"><div class="cq-hint">Ya va dentro del total; en Alegra sale en línea aparte. Vacío: sin complemento</div></div>'+
+    '<div class="fl" style="grid-column:span 3"><label>Texto del complemento (descripción de su línea en Alegra)</label><input type="text" maxlength="400" id="'+pre+'-comp-texto" value="'+cqEsc(g.complemento_texto||'')+'" placeholder="Complemento"></div></div>';
+}
+// Partidas de un servicio: con varios perfiles (V0032), las de cada uno con su total.
+function svPartidasServicio(s){
+  var g=s.configuracion||{};
+  if(!s.partidas)return svPartidasTexto(s,g.complemento_texto)+(Number(g.descuento_pct)?'<div class="cq-msg">Precios con '+Number(g.descuento_pct)+' % de descuento: en Alegra van con el precio de lista y el descuento en su columna (sin el complemento)</div>':'');
+  return s.partidas.map(function(p){return'<div style="margin-bottom:6px"><strong>Perfil '+p.orden+'</strong> · '+cqEsc(p.concepto)+
+      (p.periodo_inicio!==s.periodo_inicio||p.periodo_fin!==s.periodo_fin?' <span class="cq-msg">('+svF(p.periodo_inicio)+' → '+svF(p.periodo_fin)+')</span>':'')+
+      '<br>'+svPartidasTexto(p,p.complemento_texto)+' · <strong>'+svM(p.total)+'</strong>'+(Number(p.descuento_pct)?' <span class="cq-msg">(con '+Number(p.descuento_pct)+' % de descuento)</span>':'')+'</div>';}).join('')+
+    ((g.perfiles_quitados||[]).length?'<div class="cq-msg">Sin '+(g.perfiles_quitados.length>1?'los perfiles ':'el perfil ')+g.perfiles_quitados.join(' y ')+': se quitó a mano de este servicio (al modificar, pausar o reanudar el perfil no vuelve aquí; se agrega desde ✏️ Modificar).</div>':'')+
+    '<div class="cq-msg">En Alegra cada perfil va con sus propias líneas (jornadas, festivos y complemento) y su artículo.</div>';
 }
 async function svVerServicio(id,sinScroll){
   var d=document.getElementById('sv-detalle');
@@ -4506,10 +4899,11 @@ async function svVerServicio(id,sinScroll){
     '<div class="cq-folio">'+svChip(s.estado,SV_ESTADO[s.estado])+' '+svFacturaChip(s)+'</div></div>'+
     (s.estado==='cancelado'?'<div class="aviso-regla">Eliminado: «'+cqEsc(s.motivo_cancelacion||'')+'»</div>':'')+
     (s.periodo_parcial?'<div class="aviso-regla media">Periodo parcial (termina antes del corte): el monto se prorrateó por días.</div>':'')+
-    svFicha([['Periodo',svPeriodo(s),true],['Concepto',s.concepto],['Pagador',s.pagador?s.pagador.nombre+' · '+s.pagador.rfc:'—'],
-      ['Partidas',svPartidasTexto(s),true],['Total',svM(s.total)+' <span class="cq-msg">(subtotal '+svM(s.subtotal)+' · IVA '+svM(s.iva)+')</span>',true],
-      ['Factura',svFacturaChip(s)+' <span class="cq-msg">'+svFacturaTexto(s)+'</span>'+(s.factura_url?' <a href="'+cqEsc(s.factura_url)+'" target="_blank" rel="noopener">📄 Ver factura</a>':''),true]])+
+    svFicha([['Periodo',svPeriodo(s),true],['Concepto',s.concepto],['Pagador',s.pagador?svPagNom(s.pagador)+' · '+s.pagador.rfc:'—'],
+      ['Partidas',svPartidasServicio(s),true],['Total',svM(s.total)+' <span class="cq-msg">(subtotal '+svM(s.subtotal)+' · IVA '+svM(s.iva)+')</span>',true],
+      ['Factura',svFacturaChip(s)+' <span class="cq-msg">'+svFacturaTexto(s)+'</span>'+(svAlegraLigas(s)?'<div>'+svAlegraLigas(s)+'</div>':''),true]])+
     (s.factura_error?'<div class="aviso-regla">'+cqEsc(s.factura_error)+' <button class="btn btn-ghost btn-sm solo-edita" onclick="svReintentarAlegra(\''+s.id+'\')">↻ Reintentar en Alegra</button></div>':'')+
+    svAlegraDifHtml(s)+
     '<div class="sec-lbl">Cobros · cobrado '+svM(s.cobrado)+(Number(s.por_revisar)?' · por revisar '+svM(s.por_revisar):'')+' · saldo '+svM(s.saldo)+'</div>'+
     (s.cobros.length?'<table class="cq-lista"><thead><tr><th>Cobro</th><th>Fecha de pago</th><th>Forma</th><th>Monto</th><th>Pagó</th><th>Referencia · comprobante</th><th>Etapa</th><th>Registró · revisó</th></tr></thead><tbody>'+
       s.cobros.map(function(c){return svFilaCobro(c,s.id,false,true);}).join('')+'</tbody></table>':'<div class="cq-msg">Sin cobros registrados.</div>')+
@@ -4520,8 +4914,9 @@ async function svVerServicio(id,sinScroll){
 async function svEditarServicio(id){
   var d=document.getElementById('sv-detalle');
   try{var r=await svCargarServicio(id);}catch(e){svErr(d,e);return;}
+  if(r.servicio.partidas){svEditarServicioPerfiles(r);return;}
   var s=r.servicio,g=s.configuracion||{},calc=g.calculo||'fijo';
-  var pags=r.pagadores.map(function(p){return'<option value="'+p.id+'"'+(s.pagador&&p.id===s.pagador.id?' selected':'')+'>'+cqEsc(p.nombre)+' · '+cqEsc(p.rfc)+(p.faltantes.length?' (faltan datos)':'')+'</option>';}).join('');
+  var pags=r.pagadores.map(function(p){return'<option value="'+p.id+'"'+(s.pagador&&p.id===s.pagador.id?' selected':'')+'>'+cqEsc(svPagNom(p))+' · '+cqEsc(p.rfc)+(p.faltantes.length?' (faltan datos)':'')+'</option>';}).join('');
   d.innerHTML='<div class="cq-card" style="background:#fff"><div class="cq-head"><div><div class="cq-title">✏️ Modificar '+cqEsc(s.folio)+'</div><div class="cq-sub">Al cambiar fechas, perfil, horas, días o precio se recalculan las jornadas, los festivos, el total y el artículo. Si ya estaba en Alegra, se actualiza allá.</div></div>'+
     '<div class="cq-folio">'+svChip(s.estado,SV_ESTADO[s.estado])+' '+svFacturaChip(s)+'</div></div>'+
     '<div class="g4"><div class="fl"><label>Inicio del periodo</label><input type="date" id="sv-e-ini" value="'+cqEsc(s.periodo_inicio)+'"></div>'+
@@ -4533,7 +4928,9 @@ async function svEditarServicio(id){
     '<div class="fl" id="sv-e-monto-w"><label>Monto del servicio (IVA incluido)</label><input type="number" step="0.01" id="sv-e-monto" value="'+(calc==='fijo'?Number(s.total):cqEsc(g.monto_periodo))+'"></div>'+
     '<div class="fl" id="sv-e-pj-w"><label>Precio por jornada (IVA incluido)</label><input type="number" step="0.01" id="sv-e-pj" value="'+cqEsc(g.precio_jornada||(calc==='por_jornada'?s.precio_unitario:''))+'"></div></div>'+
     '<div class="g4"><div class="fl"><label>Recargo por festivo (IVA incluido)</label><input type="number" step="0.01" min="0" id="sv-e-rec" value="'+cqEsc(g.recargo_festivo)+'"></div>'+
-    '<div class="fl" style="grid-column:span 2"><label>Pagador (cliente en Alegra)</label><select id="sv-e-pag">'+pags+'</select><div class="cq-hint"><a href="#" class="solo-edita" onclick="svPagadorForm(null,\''+s.id+'\');return false">➕ Otro pagador para este servicio</a></div></div></div>'+
+    '<div class="fl" style="grid-column:span 2"><label>Pagador (cliente en Alegra)</label><select id="sv-e-pag">'+pags+'</select><div class="cq-hint"><a href="#" class="solo-edita" onclick="svPagadorForm(null,\''+s.id+'\');return false">➕ Otro pagador para este servicio</a></div></div>'+
+    svDescCampo('sv-e',g)+'</div>'+
+    svCompCampos('sv-e',g)+
     '<div class="fl"><label>Concepto</label><textarea id="sv-e-concepto" rows="2" data-original="'+cqEsc(s.concepto)+'">'+cqEsc(s.concepto)+'</textarea><div class="cq-hint">Si no lo cambias, se actualiza solo con los datos nuevos.</div></div>'+
     '<div class="aviso-regla ok" id="sv-e-prev" style="display:none"></div>'+
     '<div style="display:flex;gap:8px;margin-top:6px"><button class="btn btn-primary btn-sm" onclick="svEditarGuardar()">💾 Guardar cambios</button><button class="btn btn-ghost btn-sm" onclick="svVerServicio(\''+s.id+'\',true)">Cancelar</button></div>'+
@@ -4541,18 +4938,61 @@ async function svEditarServicio(id){
   svCalcVis('sv-e');
   d.querySelectorAll('input,select').forEach(function(e){e.addEventListener('input',svEditarPreviaDiferida);e.addEventListener('change',function(){svCalcVis('sv-e');svEditarPreviaDiferida();});});
 }
+function svEditarServicioPerfiles(r){
+  var s=r.servicio,d=document.getElementById('sv-detalle');
+  var pags=r.pagadores.map(function(p){return'<option value="'+p.id+'"'+(s.pagador&&p.id===s.pagador.id?' selected':'')+'>'+cqEsc(svPagNom(p))+' · '+cqEsc(p.rfc)+(p.faltantes.length?' (faltan datos)':'')+'</option>';}).join('');
+  d.innerHTML='<div class="cq-card" style="background:#fff"><div class="cq-head"><div><div class="cq-title">✏️ Modificar '+cqEsc(s.folio)+'</div><div class="cq-sub">Cada perfil se modifica por separado; se recalculan sus jornadas, festivos, total y artículo. Si ya estaba en Alegra, se actualiza allá. Solo cambia este servicio (para los siguientes, modifica el perfil en la configuración). Si después se modifica o se pausa un perfil, aquí solo cambia la partida de ese perfil; un perfil quitado de este servicio no vuelve a él.</div></div>'+
+    '<div class="cq-folio">'+svChip(s.estado,SV_ESTADO[s.estado])+' '+svFacturaChip(s)+'</div></div>'+
+    '<div class="g4"><div class="fl"><label>Inicio del periodo</label><input type="date" id="sv-e-ini" value="'+cqEsc(s.periodo_inicio)+'"></div>'+
+    '<div class="fl"><label>Fin del periodo</label><input type="date" id="sv-e-fin" value="'+cqEsc(s.periodo_fin)+'"></div>'+
+    '<div class="fl" style="grid-column:span 2"><label>Pagador (cliente en Alegra)</label><select id="sv-e-pag">'+pags+'</select><div class="cq-hint"><a href="#" class="solo-edita" onclick="svPagadorForm(null,\''+s.id+'\');return false">➕ Otro pagador para este servicio</a></div></div></div>'+
+    s.partidas.map(function(p){var o='sv-e'+p.orden,calc=p.calculo||'fijo';
+      return svPerfilTitulo(p,'<label class="px-cap" style="text-transform:none;letter-spacing:0;cursor:pointer"><input type="checkbox" id="'+o+'-quitar"> Quitar de este servicio</label>')+
+      '<div class="g4"><div class="fl"><label>Perfil</label><select id="'+o+'-perfil">'+svOpts(SV_PERFIL,p.perfil,'—')+'</select></div>'+
+      '<div class="fl"><label>Horas por jornada</label><input type="number" min="1" max="24" id="'+o+'-turno" value="'+cqEsc(p.turno_horas)+'"></div>'+
+      '<div class="fl"><label>Días de la semana</label><div class="sv-dias">'+SV_DIAS.map(function(x){return'<label><input type="checkbox" class="'+o+'-dia" value="'+x[0]+'"'+((p.dias_semana_lista||[]).indexOf(x[0])>=0?' checked':'')+'>'+x[1]+'</label>';}).join('')+'</div><div class="cq-hint">Sin marcar: todos los días</div></div>'+
+      '<div class="fl"><label>Cálculo</label><select id="'+o+'-calc"><option value="fijo"'+(calc==='fijo'?' selected':'')+'>Monto fijo</option><option value="por_jornada"'+(calc==='por_jornada'?' selected':'')+'>Por jornada</option></select></div></div>'+
+      '<div class="g4"><div class="fl" id="'+o+'-monto-w"><label>Monto de este perfil (IVA incluido)</label><input type="number" step="0.01" id="'+o+'-monto" value="'+(calc==='fijo'?Number(p.total):cqEsc(p.monto_periodo))+'"></div>'+
+      '<div class="fl" id="'+o+'-pj-w"><label>Precio por jornada (IVA incluido)</label><input type="number" step="0.01" id="'+o+'-pj" value="'+cqEsc(p.precio_jornada||(calc==='por_jornada'?p.precio_unitario:''))+'"></div>'+
+      '<div class="fl"><label>Recargo por festivo (IVA incluido)</label><input type="number" step="0.01" min="0" id="'+o+'-rec" value="'+cqEsc(p.recargo_festivo)+'"></div>'+
+      svDescCampo(o,p)+'</div>'+svCompCampos(o,p)+
+      '<div class="fl"><label>Concepto de este perfil (su línea en Alegra)</label><input type="text" maxlength="400" id="'+o+'-concepto" data-original="'+cqEsc(p.concepto)+'" value="'+cqEsc(p.concepto)+'"></div>';}).join('')+
+    svFaltan(s).map(function(f){var q=((s.configuracion||{}).perfiles_quitados||[]).indexOf(f.orden)>=0;
+      return'<div class="fl"><label style="cursor:pointer;text-transform:none"><input type="checkbox" id="sv-e'+f.orden+'-agregar"> Cobrar en este servicio el perfil '+f.orden+' · '+cqEsc(f.concepto)+'</label><div class="cq-hint">'+(q?'Se quitó a mano de este servicio. ':(f.activa?'':'Está en pausa. '))+'Se agrega con su configuración para este periodo; después puedes ajustarlo aquí.</div></div>';}).join('')+
+    '<div class="fl"><label>Concepto del servicio</label><textarea id="sv-e-concepto" rows="2" data-original="'+cqEsc(s.concepto)+'">'+cqEsc(s.concepto)+'</textarea><div class="cq-hint">Si no lo cambias, se arma solo con el de cada perfil.</div></div>'+
+    '<div class="aviso-regla ok" id="sv-e-prev" style="display:none"></div>'+
+    '<div style="display:flex;gap:8px;margin-top:6px"><button class="btn btn-primary btn-sm" onclick="svEditarGuardar()">💾 Guardar cambios</button><button class="btn btn-ghost btn-sm" onclick="svVerServicio(\''+s.id+'\',true)">Cancelar</button></div>'+
+    '<div class="aviso-regla" id="sv-s-msg" style="display:none"></div></div>';
+  var vis=function(){s.partidas.forEach(function(p){svCalcVis('sv-e'+p.orden);});};vis();
+  d.querySelectorAll('input,select').forEach(function(e){e.addEventListener('input',svEditarPreviaDiferida);e.addEventListener('change',function(){vis();svEditarPreviaDiferida();});});
+}
+// Perfiles del contrato que no están en el servicio (quitados a mano, en pausa o fuera de sus fechas): se pueden agregar.
+function svFaltan(s){
+  var c=SV.contrato,g=(c&&c.contrato&&c.contrato.id===s.contrato_id&&c.configuracion)||{},ya=(s.partidas||[]).map(function(p){return p.orden;});
+  return(g.perfiles||[]).filter(function(f){return ya.indexOf(f.orden)<0;});
+}
 function svEditarDatos(){
   var s=SV.servicio;
+  if(s.partidas)return{id:s.id,periodo_inicio:gv('sv-e-ini'),periodo_fin:gv('sv-e-fin'),partidas:svFaltan(s).filter(function(f){var a=document.getElementById('sv-e'+f.orden+'-agregar');return a&&a.checked;})
+    .map(function(f){return{orden:f.orden,agregar:true};}).concat(s.partidas.map(function(p){
+    var o='sv-e'+p.orden,c=document.getElementById(o+'-concepto'),q=document.getElementById(o+'-quitar');
+    return{orden:p.orden,quitar:!!(q&&q.checked),perfil:gv(o+'-perfil')||null,turno_horas:cqNum(gv(o+'-turno')),
+      dias_semana_lista:Array.from(document.querySelectorAll('.'+o+'-dia:checked')).map(function(e){return e.value;}),calculo:gv(o+'-calc'),
+      monto:cqNum(gv(o+'-monto')),precio_jornada:cqNum(gv(o+'-pj')),recargo_festivo:cqNum(gv(o+'-rec')),
+      complemento_jornada:cqNum(gv(o+'-comp'))||0,complemento_texto:gv(o+'-comp-texto'),descuento_pct:cqNum(gv(o+'-desc'))||0,
+      concepto:c&&c.value.trim()!==(c.dataset.original||'').trim()?c.value.trim():null};}))};
   return{id:s.id,periodo_inicio:gv('sv-e-ini'),periodo_fin:gv('sv-e-fin'),perfil:gv('sv-e-perfil')||null,turno_horas:cqNum(gv('sv-e-turno')),
     dias_semana_lista:Array.from(document.querySelectorAll('.sv-e-dia:checked')).map(function(e){return e.value;}),calculo:gv('sv-e-calc'),
-    monto:cqNum(gv('sv-e-monto')),precio_jornada:cqNum(gv('sv-e-pj')),recargo_festivo:cqNum(gv('sv-e-rec'))};
+    monto:cqNum(gv('sv-e-monto')),precio_jornada:cqNum(gv('sv-e-pj')),recargo_festivo:cqNum(gv('sv-e-rec')),
+    complemento_jornada:cqNum(gv('sv-e-comp'))||0,complemento_texto:gv('sv-e-comp-texto'),descuento_pct:cqNum(gv('sv-e-desc'))||0};
 }
 function svEditarPreviaDiferida(){clearTimeout(SV.prevTimer);SV.prevTimer=setTimeout(svEditarPrevia,350);}
 async function svEditarPrevia(){
   var b=document.getElementById('sv-e-prev');if(!b)return;
   try{var r=await execSP('rpc_servicio_calcular',svEditarDatos()),c=r.calculo;
     b.style.display='';b.className='aviso-regla ok';
-    b.innerHTML='Quedaría: '+svPartidasTexto(c)+' · <strong>total '+svM(c.total)+'</strong> (antes '+svM(SV.servicio.total)+')';}
+    b.innerHTML='Quedaría: '+(r.partidas?'<br>'+r.partidas.map(function(p){return'<strong>Perfil '+p.orden+'</strong>: '+svPartidasTexto(p,p.complemento_texto)+' = '+svM(p.total);}).join('<br>')+'<br>':svPartidasTexto(c,gv('sv-e-comp-texto'))+' · ')+
+      '<strong>total '+svM(c.total)+'</strong> (antes '+svM(SV.servicio.total)+')';}
   catch(e){b.style.display='';b.className='aviso-regla';b.textContent='⚠️ '+e.message;}
 }
 async function svEditarGuardar(){
@@ -4571,11 +5011,12 @@ async function svEliminarServicio(id){
 function svFacturaTexto(s){
   switch(s.factura_estado){
     case'por_enviar':return'Se crea (o actualiza) como cotización en Alegra.';
-    case'cotizacion':return'Cotización en Alegra'+(s.alegra_cotizacion_id?' #'+cqEsc(s.alegra_cotizacion_id):'')+'. Pasa a factura borrador con el pago completo validado.';
+    case'cotizacion':return'Cotización'+(s.alegra_cotizacion_numero?' '+cqEsc(s.alegra_cotizacion_numero):'')+' en Alegra. Pasa a factura borrador con el pago completo validado.';
     case'por_facturar':return(s.factura_motivo==='sin_cobro'?'Contabilidad pidió la factura sin cobro':'Pago completo validado')+': se convierte en factura borrador en Alegra.';
     case'borrador':return'Factura borrador'+(s.factura_folio?' '+cqEsc(s.factura_folio):'')+'. Contabilidad la revisa en Alegra (puede ajustarla) y la timbra.';
     case'por_timbrar':return'Contabilidad la mandó timbrar ('+cqEsc(s.timbrada_por||'')+').';
     case'timbrada':return'Timbrada'+(s.factura_folio?' · '+cqEsc(s.factura_folio):'')+(s.timbrada_en?' · '+svFH(s.timbrada_en):'')+'.';
+    case'anulada':return'La factura timbrada'+(s.alegra_baja&&s.alegra_baja.folio?' '+cqEsc(s.alegra_baja.folio):'')+' se '+(s.alegra_baja&&s.alegra_baja.tipo==='borrada'?'borró':'anuló')+' en Alegra. Contabilidad decide si la vuelve a crear.';
     case'por_eliminar':return'Se está borrando su cotización en Alegra.';
     case'eliminada':return'Eliminado; ya no está en Alegra.';
     case'no_aplica':return'Médica Sur: se factura en su corte semanal.';
@@ -4610,6 +5051,70 @@ function alegraBarrer(repintar){
   AL.corriendo=alegraSync({}).then(function(a){AL.corriendo=null;if(a&&a.procesados&&repintar)repintar();return a;});
   return AL.corriendo;
 }
+// Revisión con Alegra (23-nov-2026): compara con Alegra las cotizaciones, facturas borrador y timbradas recientes
+// (cambios, anuladas, borradas). Como la consulta a Cincel de Cotizaciones y Contratos, pero cada hora: corre cuando
+// alguien usa la app con la pestaña a la vista y ya pasó una hora desde la última (la BD también lo respeta, sin importar
+// cuántas personas tengan la app abierta). Si nadie entra, nada se revisa ni se despierta la base. «Actualizar» en
+// Servicios o Cobranza la corre al momento. Debajo del botón: «Actualizado <hora del navegador>» y los servicios con
+// cambios en Alegra por decidir. Lo da la BD (rpc_alegra_revision_ultima), así todos ven lo mismo.
+var ALR={ultima:null,con_cambios:0,en_curso:false,local:false,error:null,leida:0},ALR_CADA=60*60000,ALR_KEY='perf_alegra_consulta';
+function alrPintar(){
+  var u=ALR.ultima,curso=ALR.en_curso||ALR.local,n=ALR.con_cambios||0;
+  document.querySelectorAll('[data-alegra-sync]').forEach(function(e){
+    e.className='firma-sync'+(curso?' en-curso':ALR.error?' error':'');
+    e.innerHTML=curso?'<span class="sync-ico">↻</span> Actualizando estatus…':
+      (ALR.error?'⚠️ No se pudo revisar con Alegra<br>':'')+
+      (u&&u.en?'Actualizado '+firmaHora(u.en):'Aún sin actualizar')+
+      (n?'<br><a href="#" class="firma-sync-link" onclick="alrVerCambiados();return false" title="Ver los servicios cambiados en Alegra">'+n+' servicio'+(n===1?'':'s')+' con cambios en Alegra</a>':'');
+  });
+  document.querySelectorAll('[data-alegra-btn]').forEach(function(b){b.disabled=curso;b.classList.toggle('girando',curso);});
+}
+function alrVerCambiados(){
+  // el filtro va antes de cambiar de pestaña: al abrir Servicios se lista una sola vez, ya filtrado
+  var f=document.getElementById('sv-f-alegra');if(f)f.checked=true;
+  if(document.getElementById('mode-s').style.display!=='block')setMode('s');else svListar();
+}
+function alrAplicar(r){if(r&&'ultima' in r)ALR.ultima=r.ultima;if(r&&'con_cambios' in r)ALR.con_cambios=r.con_cambios;}
+// Al abrir Servicios o Cobranza se lee de la BD máximo una vez por minuto.
+function alrResumen(forzar){
+  if(!SP_URL||!AUTH.token||(!forzar&&Date.now()-ALR.leida<60000)){alrPintar();return;}
+  ALR.leida=Date.now();
+  execSP('rpc_alegra_revision_ultima',{}).then(function(r){alrAplicar(r);ALR.en_curso=!!r.en_curso;alrPintar();}).catch(function(){});
+}
+function alrRepintarVista(){
+  if(document.getElementById('mode-s').style.display==='block')svRefrescar();
+  if(document.getElementById('mode-b').style.display==='block')cbCargar();
+}
+async function alrCorrer(forzar){
+  ALR.local=true;ALR.error=null;try{localStorage.setItem(ALR_KEY,String(Date.now()));}catch(e){}alrPintar();
+  var r=null;
+  try{r=await execLambda('alegra_revisar_todo',null,{forzar:!!forzar});alrAplicar(r);}catch(e){ALR.error=e.message;}
+  ALR.local=false;ALR.en_curso=false;ALR.leida=Date.now();alrPintar();
+  return r;
+}
+// Automática: con uso de la app (actividadRegistrar) y al abrir Servicios o Cobranza, si ya pasó una hora.
+function alegraRevisarAuto(){
+  if(ALR.local||!LAMBDA_URL||!AUTH.token||document.visibilityState!=='visible')return;
+  var otra=0;try{otra=+localStorage.getItem(ALR_KEY)||0;}catch(e){}  // otra pestaña de la app ya la pidió
+  var ult=ALR.ultima&&ALR.ultima.en?new Date(ALR.ultima.en).getTime():0;
+  if(Date.now()-Math.max(otra,ult)<ALR_CADA)return;
+  alrCorrer(false).then(function(r){
+    var n=r&&r.revision&&r.revision.cambiados?r.revision.cambiados.length:0;
+    if(n){showToast('⚠️ '+n+' servicio(s) con cambios en Alegra: revisa y decide');alrRepintarVista();}
+  });
+}
+// «Actualizar»: manda a Alegra lo pendiente del Perfilador, revisa con Alegra al momento y recarga la vista.
+async function alegraActualizar(){
+  if(ALR.local)return;
+  if(LAMBDA_URL&&AUTH.token){
+    ALR.local=true;alrPintar();await alegraBarrer();ALR.local=false;
+    var r=await alrCorrer(true);
+    var n=r&&r.revision&&r.revision.cambiados?r.revision.cambiados.length:0;
+    if(n)showToast('⚠️ '+n+' servicio(s) con cambios en Alegra: revisa y decide');
+    else if(r&&r.en_curso)showToast('↻ Ya se está revisando con Alegra; en un momento se actualiza');
+  }
+  alrRepintarVista();
+}
 async function svReintentarAlegra(id){
   var r=await alegraSync({servicio_id:id,forzar:true});
   if(r&&r.ok===false)alert('⚠️ '+r.error);
@@ -4626,14 +5131,23 @@ async function svCobroRevisar(id,decision){
   catch(e){alert('⚠️ '+e.message);}
 }
 async function svTimbrar(id){
-  if(!confirm('¿Ya revisaste la factura borrador en Alegra? Se manda timbrar y ya no se puede modificar.'))return;
+  // Antes de timbrar se revisa si la factura borrador se cambió en Alegra (no se detiene: se timbra lo de Alegra)
+  var s=null;
+  try{s=(await execSP('rpc_servicio_obtener',{id:id})).servicio;
+    if(LAMBDA_URL){await execLambda('alegra_revisar',null,{contrato_id:s.contrato_id});s=(await execSP('rpc_servicio_obtener',{id:id})).servicio;}}catch(e){}
+  var d=s&&s.alegra_diferencia;
+  if(d&&d.borrado){alert('La factura borrador se borró en Alegra: no se puede timbrar. Vuelve a crearla desde el servicio.');return;}
+  var msg=d?'⚠️ La factura borrador'+(d.numero?' '+d.numero:'')+' se cambió en Alegra: allá '+svM(d.alegra_total)+', en el Perfilador '+svM(d.perfilador_total)+
+    (Number(d.no_identificado)?' ('+svM(d.no_identificado)+' no se identificó de qué es)':'')+'.\n\nSe timbra lo que está en Alegra. Después, en el servicio, decide si se usa el total de Alegra (también en Cobranza).\n\n¿Timbrar de todos modos?'
+    :'¿Ya revisaste la factura borrador en Alegra? Se manda timbrar y ya no se puede modificar.';
+  if(!confirm(msg))return;
   try{await execSP('rpc_servicio_timbrar',{id:id});await alegraSync({servicio_id:id});cbCargar();}catch(e){alert('⚠️ '+e.message);}
 }
 
 // ── Cobranza: por cobrar (registrar cobro, facturar sin cobro), bandeja de Contabilidad, borradores y Médica Sur ──
 var CB={timer:null};
 async function cbCargar(){
-  var m=document.getElementById('cb-mes');if(!m.value)m.value=svHoy().slice(0,7);
+  var m=document.getElementById('cb-mes');if(!m.value)m.value=svHoy().slice(0,7);alrResumen();alegraRevisarAuto();
   var k=document.getElementById('cb-kpis');
   if(!SP_URL){k.innerHTML='<div class="cq-vacio">🔌 Sin conexión a la base de datos.</div>';return;}
   try{
@@ -4658,7 +5172,7 @@ async function cbPorCobrar(){
     var r=await execSP('rpc_servicio_listar',{estado:'pendiente',q:gv('cb-pc-buscar'),limite:300});
     b.innerHTML=r.servicios.length?'<table class="cq-lista"><thead><tr><th>Servicio</th><th>Paciente</th><th>Pagador</th><th>Periodo</th><th>Total</th><th>Cobrado</th><th>Saldo</th><th>Factura</th><th></th></tr></thead><tbody>'+
       r.servicios.map(function(s){var disp=Number(s.total)-Number(s.cobrado)-Number(s.por_revisar);
-        return'<tr id="cb-fila-'+s.id+'"><td><a href="#" onclick="svAbrirContrato(\''+s.contrato_id+'\',\''+s.id+'\');return false"><strong>'+cqEsc(s.folio)+'</strong></a><div class="cq-msg">'+cqEsc(s.contrato_folio)+(s.vencido?' · <span class="sev-alta">vencido</span>':'')+'</div></td><td>'+cqEsc(s.paciente||'—')+'</td><td>'+cqEsc(s.pagador?s.pagador.nombre:'—')+'</td><td>'+svPeriodo(s)+'</td><td>'+svM(s.total)+'</td><td>'+svM(s.cobrado)+(Number(s.por_revisar)?'<div class="sev-media" style="font-size:.66rem">'+svM(s.por_revisar)+' por revisar</div>':'')+'</td><td>'+svM(s.saldo)+'</td><td>'+svFacturaChip(s)+'</td>'+
+        return'<tr id="cb-fila-'+s.id+'"><td><a href="#" onclick="svAbrirContrato(\''+s.contrato_id+'\',\''+s.id+'\');return false"><strong>'+cqEsc(s.folio)+'</strong></a><div class="cq-msg">'+cqEsc(s.contrato_folio)+(s.vencido?' · <span class="sev-alta">vencido</span>':'')+'</div></td><td>'+cqEsc(s.paciente||'—')+'</td><td>'+cqEsc(s.pagador?svPagNom(s.pagador):'—')+'</td><td>'+svPeriodo(s)+'</td><td>'+svM(s.total)+'</td><td>'+svM(s.cobrado)+(Number(s.por_revisar)?'<div class="sev-media" style="font-size:.66rem">'+svM(s.por_revisar)+' por revisar</div>':'')+'</td><td>'+svM(s.saldo)+'</td><td>'+svFacturaChip(s)+'<div>'+svAlegraLigas(s)+'</div></td>'+
           '<td style="white-space:nowrap">'+(disp>0?'<button class="btn btn-primary btn-sm solo-edita" onclick="cbRegistrarForm(\''+s.id+'\')">➕ Registrar cobro</button> ':'')+
           (['por_enviar','cotizacion','error'].indexOf(s.factura_estado)>=0?'<button class="btn btn-ghost btn-sm solo-conta" onclick="cbFacturar(\''+s.id+'\')">🧾 Facturar sin cobro</button>':'')+'</td></tr>';}).join('')+'</tbody></table>':'<div class="cq-vacio">No hay servicios con saldo pendiente.</div>';
   }catch(e){svErr(b,e);}
@@ -4669,7 +5183,7 @@ async function cbRegistrarForm(id){
   try{
     var r=await execSP('rpc_servicio_obtener',{id:id}),s=r.servicio;
     var disp=Math.max(0,Number(s.total)-Number(s.cobrado)-Number(s.por_revisar));
-    var pags=r.pagadores.map(function(p){return'<option value="'+p.id+'"'+(s.pagador&&p.id===s.pagador.id?' selected':'')+'>'+cqEsc(p.nombre)+' · '+cqEsc(p.rfc)+'</option>';}).join('');
+    var pags=r.pagadores.map(function(p){return'<option value="'+p.id+'"'+(s.pagador&&p.id===s.pagador.id?' selected':'')+'>'+cqEsc(svPagNom(p))+' · '+cqEsc(p.rfc)+'</option>';}).join('');
     c.innerHTML='<div class="cq-card" style="background:#fff"><div class="cq-title" style="font-size:.9rem">➕ Registrar cobro · '+cqEsc(s.folio)+'</div>'+
       '<div class="cq-sub">'+cqEsc(s.paciente||'')+' · '+svPeriodo(s)+' · total '+svM(s.total)+' · cobrado '+svM(s.cobrado)+(Number(s.por_revisar)?' · por revisar '+svM(s.por_revisar):'')+'. Queda «por revisar» hasta que Contabilidad lo valide; solo entonces baja el saldo.</div>'+
       '<div class="g4"><div class="fl"><label>Monto *</label><input type="number" step="0.01" id="cb-c-monto" value="'+cqR2(disp)+'"><div class="cq-hint">Disponible: '+svM(disp)+'</div></div>'+
@@ -4692,7 +5206,7 @@ async function cbCobroRegistrar(id){
   catch(e){svAviso('cb-c-msg','⚠️ '+e.message);}
 }
 async function cbFacturar(id){
-  if(!confirm('El servicio no está pagado. ¿Generar la factura en borrador en Alegra de todos modos?'))return;
+  if(!confirm('El servicio no está cobrado. ¿Generar la factura en borrador en Alegra de todos modos?'))return;
   try{await execSP('rpc_servicio_facturar',{id:id});await alegraSync({servicio_id:id});cbCargar();}catch(e){alert('⚠️ '+e.message);}
 }
 async function cbBandeja(){
@@ -4707,8 +5221,11 @@ async function cbBorradores(){
   var b=document.getElementById('cb-borradores');
   try{
     var r=await execSP('rpc_servicio_listar',{factura_estado:'borrador',limite:200});
+    // primero las timbradas que se anularon en Alegra (V0027): esperan a que Contabilidad decida volver a crearlas
+    var an=await execSP('rpc_servicio_listar',{factura_estado:'anulada',limite:200});r.servicios=an.servicios.concat(r.servicios);
     b.innerHTML=r.servicios.length?'<table class="cq-lista"><thead><tr><th>Servicio</th><th>Paciente</th><th>Pagador</th><th>Periodo</th><th>Total</th><th>Cobro</th><th></th></tr></thead><tbody>'+
-      r.servicios.map(function(s){return'<tr><td><a href="#" onclick="svAbrirContrato(\''+s.contrato_id+'\',\''+s.id+'\');return false"><strong>'+cqEsc(s.folio)+'</strong></a><div class="cq-msg">'+cqEsc(s.factura_folio||'')+'</div></td><td>'+cqEsc(s.paciente||'—')+'</td><td>'+cqEsc(s.pagador?s.pagador.nombre+' · '+s.pagador.rfc:'—')+'</td><td>'+svPeriodo(s)+'</td><td>'+svM(s.total)+'</td><td>'+svChip(s.estado,SV_ESTADO[s.estado])+(s.factura_motivo==='sin_cobro'?'<div class="cq-msg">sin cobro</div>':'')+'</td><td>'+(s.factura_error?'<div class="sev-alta" style="font-size:.66rem;max-width:220px">'+cqEsc(s.factura_error)+'</div>':'')+'<button class="btn btn-primary btn-sm solo-conta" onclick="svTimbrar(\''+s.id+'\')">✅ Timbrar</button></td></tr>';}).join('')+'</tbody></table>':'<div class="cq-vacio">No hay facturas en borrador.</div>';
+      r.servicios.map(function(s){return'<tr><td><a href="#" onclick="svAbrirContrato(\''+s.contrato_id+'\',\''+s.id+'\');return false"><strong>'+cqEsc(s.folio)+'</strong></a><div class="cq-msg">'+cqEsc(s.factura_folio||'')+'</div>'+(s.alegra_diferencia?'<div><span class="sv-chip" style="background:#fdecc8;color:#8a5300">⚠️ '+(s.alegra_diferencia.borrado?'Borrada':'Cambiada')+' en Alegra</span></div>':'')+'</td><td>'+cqEsc(s.paciente||'—')+'</td><td>'+cqEsc(s.pagador?svPagNom(s.pagador)+' · '+s.pagador.rfc:'—')+'</td><td>'+svPeriodo(s)+'</td><td>'+svM(s.total)+'</td><td>'+svChip(s.estado,SV_ESTADO[s.estado])+(s.factura_motivo==='sin_cobro'?'<div class="cq-msg">sin cobro</div>':'')+'</td><td>'+(s.factura_error?'<div class="sev-alta" style="font-size:.66rem;max-width:220px">'+cqEsc(s.factura_error)+'</div>':'')+(s.factura_estado==='anulada'?svChip('anulada',SV_FACTURA.anulada)+' <button class="btn btn-ghost btn-sm solo-conta" onclick="svRefacturar(\''+s.id+'\')">🧾 Volver a crear</button>'
+        :'<button class="btn btn-primary btn-sm solo-conta" onclick="svTimbrar(\''+s.id+'\')">✅ Timbrar</button>')+'</td></tr>';}).join('')+'</tbody></table>':'<div class="cq-vacio">No hay facturas en borrador.</div>';
   }catch(e){svErr(b,e);}
 }
 // ── Médica Sur: corte semanal (una factura a Médica Sur; sus contratos no siguen el flujo de servicios y cobros) ──
@@ -4727,7 +5244,7 @@ async function cbCortesMs(){
         (c.factura_estado==='borrador'?'<button class="btn btn-primary btn-sm solo-conta" onclick="cbCorteTimbrar(\''+c.id+'\')">✅ Timbrar</button> ':'')+
         (['por_timbrar','timbrada'].indexOf(c.factura_estado)<0?'<button class="btn btn-ghost btn-sm solo-conta" title="Recalcular con los contratos de hoy" onclick="cbCorteRecalcular(\''+c.id+'\')">↻ Recalcular</button>':'')+
         (c.factura_error&&['por_timbrar','timbrada'].indexOf(c.factura_estado)<0?'<button class="btn btn-ghost btn-sm solo-conta" onclick="cbCorteReintentar(\''+c.id+'\')">↻ Alegra</button>':'')+
-        (c.factura_url?'<a class="btn btn-ghost btn-sm" href="'+cqEsc(c.factura_url)+'" target="_blank" rel="noopener">📄</a>':'')+'</td></tr>';}).join('')+'</tbody></table>':'<div class="cq-vacio">Aún no se cierra ningún corte.</div>';
+        (c.alegra_factura_id?alegraLiga('factura',c.alegra_factura_id,c.factura_folio):'')+'</td></tr>';}).join('')+'</tbody></table>':'<div class="cq-vacio">Aún no se cierra ningún corte.</div>';
     b.innerHTML=h+'<div id="cb-ms-detalle"></div><div id="cb-ms-fiscal"></div>';cbMsFiscal();
   }catch(e){svErr(b,e);}
 }
