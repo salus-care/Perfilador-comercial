@@ -2223,7 +2223,9 @@ function cqTextosAuto(c,mod,precio,tipo,jornadas,dto){
   var servicio={mensualidad:(c.producto==='premium'?'Membresía mensual':'Mensualidad')+' · '+dsem,por_jornada:'Por jornada · '+dsem,
     paquete_jornadas:porJ?(jornadas||'—')+' días de servicio':'Paquete de '+(jornadas||'—')+' jornadas',pago_unico_match:'Salus Match · pago único',select_membresia:prodLabel()}[mod]||'';
   var suf={mensualidad:' mensuales',por_jornada:' por jornada',paquete_jornadas:porJ?' por las '+(jornadas||'—')+' jornadas':' por el paquete',pago_unico_match:' pago único',select_membresia:' total'}[mod]||'';
-  var t={'cq-tx-perfil':PM[c.perfil].name,'cq-tx-jornada':jornada,'cq-tx-servicio':servicio,'cq-tx-precio':precio!=null?'$'+cqMoneda(precio)+' MXN'+suf+' (IVA incluido)':''};
+  // PERFIL de la tabla: la enfermera va como «Enfermería», sin «Titulada» (14-dic-2026; el PDF también lo corrige en lo
+  // guardado antes, pdf_cotizacion.perfil_documento). El nombre del catálogo (PM) no cambia.
+  var t={'cq-tx-perfil':c.perfil==='e'?'Enfermería':PM[c.perfil].name,'cq-tx-jornada':jornada,'cq-tx-servicio':servicio,'cq-tx-precio':precio!=null?'$'+cqMoneda(precio)+' MXN'+suf+' (IVA incluido)':''};
   // Médica Sur, como envía sus cotizaciones: SERVICIO = días de servicio y PRECIO = total del periodo (precio por día × días),
   // con "Con descuento" si lo hay. La nota de festivos va en la línea bajo la tabla.
   // Por jornadas en Médica Sur: PRECIO = total de las jornadas (con el recargo de festivos, si hay).
