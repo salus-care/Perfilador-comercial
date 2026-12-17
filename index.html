@@ -759,6 +759,8 @@ body:not(.es-conta) .solo-conta{display:none!important}
 <div class="cq-sub">Datos que pide la plantilla <strong id="cq-plantilla">—</strong>. Lo marcado con * se necesita para generar el documento; puedes guardar aunque falte algo.</div></div>
 <div class="cq-folio"><span id="cq-folio">Nueva · sin guardar</span><span class="cq-estado" id="cq-estado" style="display:none"></span></div>
 </div>
+<!-- Bebé de Salus: perfil más bajo que el recomendado (el cliente firma el Anexo 5 del contrato) -->
+<div class="aviso-regla" id="cq-aviso-perfil" style="display:none;font-size:.86rem;padding:12px 14px"></div>
 <div class="opc-tabs" id="opc-tabs"></div>
 <div class="sec-lbl">Destinatario (familiar o quien solicita)</div>
 <div class="g4">
@@ -780,6 +782,7 @@ body:not(.es-conta) .solo-conta{display:none!important}
 <div class="sec-lbl" id="cq-svc-lbl">Servicio y precio</div>
 <div class="g4">
 <div class="fl"><label>Turno del servicio</label><select id="cq-turno-tipo" onchange="cqRecalcular()"><option value="">— Sin especificar —</option><option value="diurno">Diurno</option><option value="nocturno">Nocturno</option><option value="mixto">Mixto</option></select><div class="cq-hint">Horario en que se atiende al paciente</div></div>
+<div class="fl" id="cq-multiple-wrap" style="display:none"><label>Embarazo múltiple</label><label class="cq-check" style="margin-top:6px"><input type="checkbox" id="cq-multiple" onchange="cqRecalcular(true)"> Sí: tarifa × 1.5</label><div class="cq-hint">Gemelos o más: × 1.5 en las jornadas, los festivos y la membresía (no en el complemento)</div></div>
 </div>
 <div class="g4">
 <div class="fl"><label>Modalidad de cobro *</label><select id="cq-modalidad" onchange="cqModalidadCambio()"></select></div>
@@ -1217,6 +1220,40 @@ body:not(.es-conta) .solo-conta{display:none!important}
 <div class="fl"><label>C.P.</label><input type="text" id="ct-srv-cp" maxlength="5"></div>
 <div class="fl"><label>Referencias</label><input type="text" id="ct-srv-ref"></div>
 </div>
+<!-- Contrato de Cuidado Neonatal (ctr_scs_neo, V0034): datos que pide su carátula y sus anexos 2 y 5. Ninguno es
+     obligatorio, salvo los del Anexo 5 cuando el perfil es más bajo que el recomendado. -->
+<div id="ct-neo" style="display:none">
+<div class="sec-lbl">Contrato neonatal</div>
+<div class="g4">
+<div class="fl"><label>Fecha probable de parto</label><input type="date" id="ct-neo-fpp"></div>
+<div class="fl"><label>Pediatra</label><input type="text" id="ct-neo-ped"></div>
+<div class="fl"><label>Teléfono del pediatra</label><input type="tel" id="ct-neo-pedtel"></div>
+<div class="fl"><label>Embarazo múltiple</label><input type="text" id="ct-neo-multiple" readonly tabindex="-1" class="ct-calculado"><div class="cq-hint">Viene de la cotización (tarifa × 1.5)</div></div>
+</div>
+<div class="sec-lbl">Anexo 2 · Contactos para emergencias (opcionales)</div>
+<div class="cq-hint" style="margin:-4px 0 6px">El familiar responsable es el contratante. Los demás se imprimen con «Sí» solo si se capturan.</div>
+<div class="g4">
+<div class="fl"><label>Contacto de emergencia (nombre y parentesco)</label><input type="text" id="ct-neo-em-n"></div>
+<div class="fl"><label>Teléfono</label><input type="tel" id="ct-neo-em-t"></div>
+<div class="fl"><label>Hospital: área o médico tratante</label><input type="text" id="ct-neo-ho-n"></div>
+<div class="fl"><label>Teléfono</label><input type="tel" id="ct-neo-ho-t"></div>
+</div>
+<div class="g4">
+<div class="fl"><label>Aseguradora</label><input type="text" id="ct-neo-as-n"></div>
+<div class="fl"><label>Teléfono</label><input type="tel" id="ct-neo-as-t"></div>
+</div>
+<div class="fl"><label>Instrucción específica del responsable del servicio</label><textarea id="ct-neo-instr" rows="2"></textarea></div>
+<div id="ct-neo-a5" style="display:none">
+<div class="aviso-regla" id="ct-neo-a5-aviso" style="font-size:.86rem;padding:12px 14px"></div>
+<div class="sec-lbl">Anexo 5 · Carta de rechazo del perfil recomendado</div>
+<div class="g3">
+<div class="fl"><label>Fecha de la valoración clínica *</label><input type="date" id="ct-neo-a5-fecha"></div>
+<div class="fl"><label>Identificación oficial del representante (tipo y número) *</label><input type="text" id="ct-neo-a5-id" placeholder="Ej. INE 1234567890123"></div>
+</div>
+<div class="fl"><label>Razones clínicas del perfil recomendado *</label><textarea id="ct-neo-a5-raz" rows="2"></textarea><div class="cq-hint">Va en un solo renglón del PDF: corto. <a href="#" onclick="ctNeoRazones(true);return false">Llenar con las necesidades de la cotización</a></div></div>
+<div class="fl"><label>Riesgos específicos de este caso</label><textarea id="ct-neo-a5-rie" rows="2"></textarea></div>
+</div>
+</div>
 <div>
 <div class="fl"><label>10. Otros conceptos y/o consideraciones</label><textarea id="ct-otros" rows="2"></textarea></div>
 <div class="fl" id="ct-complemento-wrap"><label>Complemento</label><textarea id="ct-complemento" rows="3" placeholder="Aplica complemento de …"></textarea></div>
@@ -1252,11 +1289,12 @@ body:not(.es-conta) .solo-conta{display:none!important}
 <div class="fl"><label>Expediente (ID de cuenta) *</label><input type="text" id="ct-expediente" placeholder="ID de Acumatica"></div>
 <div class="fl ct-solo-salus"><label>Lugar de firma *</label><input type="text" id="ct-lugar"></div>
 <div class="fl"><label>Fecha del contrato *</label><input type="date" id="ct-femision"></div>
-<div class="fl"><label>Testigo (asesor) *</label><input type="text" id="ct-testigo"></div>
+<div class="fl ct-no-neo"><label>Testigo (asesor) *</label><input type="text" id="ct-testigo"></div>
 </div>
-<div class="g4">
+<div class="g4 ct-no-neo">
 <div class="fl"><label>Correo del testigo (firma en Cincel) *</label><input type="email" id="ct-testigo-correo"></div>
 </div>
+<div class="cq-hint ct-solo-neo" style="display:none;margin-bottom:8px">Contrato neonatal: solo firma el cliente (no lleva testigo ni firma de Salus).</div>
 <div class="fl"><label>Personas autorizadas a la información * (al menos 1, hasta 3)</label>
 <div class="g2"><input type="text" id="ct-aut-1-n" placeholder="Nombre completo"><input type="text" id="ct-aut-1-p" placeholder="Parentesco"></div>
 <div class="g2" style="margin-top:6px"><input type="text" id="ct-aut-2-n" placeholder="Nombre completo"><input type="text" id="ct-aut-2-p" placeholder="Parentesco"></div>
@@ -1605,17 +1643,37 @@ function tog(el,id,lv,label){el.classList.toggle('on');if(el.classList.contains(
 // Perfil recomendado por las necesidades; el que se cotiza puede ser el mismo o uno más alto (perfilElegido, 17-nov-2026):
 // si recomendó auxiliar se puede cotizar enfermera, nunca cuidadora. Enfermera es el más alto: solo cambian turno,
 // contratación y días.
+// Bebé de Salus (17-dic-2026, contrato neonatal): también se puede cotizar un perfil MÁS BAJO que el recomendado si el cliente así
+// lo decide. El asesor lo confirma, ve una alerta grande y en el contrato el cliente firma el Anexo 5 (carta de rechazo del
+// perfil recomendado). Los demás servicios siguen sin poder bajar: su contrato todavía no tiene esa carta.
 var perfilElegido=null;
+function perfilBajable(){return tipoSvc==='bebe'&&marca==='scs';}  // solo el contrato neonatal de Salus tiene el Anexo 5
 function perfilBase(){const lvs=Object.values(sel).map(v=>v.lv);let max=-1;for(const l of lvs){const i=HIERARCHY.indexOf(l);if(i>max)max=i;}return max>=0?HIERARCHY[max]:null;}
-function getProfile(){if(PX_FORZADO)return PX_FORZADO;var b=perfilBase();if(b&&perfilElegido&&HIERARCHY.indexOf(perfilElegido)>HIERARCHY.indexOf(b))return perfilElegido;return b;}
+function getProfile(){if(PX_FORZADO)return PX_FORZADO;var b=perfilBase();if(b&&perfilElegido&&(HIERARCHY.indexOf(perfilElegido)>HIERARCHY.indexOf(b)||perfilBajable()))return perfilElegido;return b;}
+// El perfil cotizado es más bajo que el recomendado (solo puede pasar en bebé)
+function perfilMenor(){var b=perfilBase(),a=getProfile();return !!(b&&a&&HIERARCHY.indexOf(a)<HIERARCHY.indexOf(b));}
+// Perfiles de la cotización más bajos que el recomendado: el 1 y, en bebé de Salus, también los que se añaden (24 h = 2 × 12 h)
+function perfilesMenores(){var b=perfilBase();if(!b)return[];var ib=HIERARCHY.indexOf(b),out=[];
+  [getProfile()].concat(perfilBajable()&&typeof EXTRAS!=='undefined'?EXTRAS.map(function(x){return x.perfil;}):[]).forEach(function(k){
+    if(k&&HIERARCHY.indexOf(k)<ib&&out.indexOf(k)<0)out.push(k);});
+  return out;}
+function avisoPerfilMenorTexto(){var b=perfilBase(),m=perfilesMenores();if(!m.length)return'';
+  return'⚠️ <strong>Perfil más bajo que el recomendado.</strong> El Perfilador recomienda <strong>'+cqEsc(PM[b].name)+
+    '</strong> y se cotiza <strong>'+cqEsc(pxLista(m.map(function(k){return PM[k].name;})))+'</strong> porque el cliente así lo decidió. En el contrato el cliente tendrá que firmar el <strong>Anexo 5</strong> '+
+    '(carta de consentimiento informado y rechazo del perfil recomendado).';}
+function avisoPerfilMenor(){var t=avisoPerfilMenorTexto();return t?'<div class="aviso-regla" style="font-size:.86rem;padding:12px 14px">'+t+'</div>':'';}
 function pintarPerfilCotizar(){var w=document.getElementById('perfil-cotizar');if(!w)return;var b=perfilBase();if(!b){w.innerHTML='';return;}
-  var act=getProfile(),ib=HIERARCHY.indexOf(b);
-  w.innerHTML='<span class="cq-hint">Perfil a cotizar:</span>'+HIERARCHY.map(function(k,i){var baja=i<ib;
-    return'<span class="pc'+(k===act?' on':'')+(baja?' off':'')+'"'+(baja?' title="No se cotiza un perfil más bajo que el recomendado"':' onclick="elegirPerfil(\''+k+'\')"')+'>'+PM[k].icon+' '+PM[k].name+(k===b?' · recomendado':'')+'</span>';}).join('')+
-    (ib===HIERARCHY.length-1?'<span class="cq-hint">Es el perfil más alto: en otra opción solo cambian el turno, la contratación y los días.</span>':'');}
-function elegirPerfil(k){var b=perfilBase();if(!b||HIERARCHY.indexOf(k)<HIERARCHY.indexOf(b))return;perfilElegido=k===b?null:k;
+  var act=getProfile(),ib=HIERARCHY.indexOf(b),bajable=perfilBajable();
+  w.innerHTML='<span class="cq-hint">Perfil a cotizar:</span>'+HIERARCHY.map(function(k,i){var baja=i<ib&&!bajable,menor=i<ib&&bajable;
+    return'<span class="pc'+(k===act?' on':'')+(baja?' off':'')+'"'+(baja?' title="No se cotiza un perfil más bajo que el recomendado"':
+      ' onclick="elegirPerfil(\''+k+'\')"'+(menor?' title="Más bajo que el recomendado: solo si el cliente lo decide (firma el Anexo 5)"':''))+'>'+PM[k].icon+' '+PM[k].name+(k===b?' · recomendado':'')+'</span>';}).join('')+
+    (ib===HIERARCHY.length-1&&!bajable?'<span class="cq-hint">Es el perfil más alto: en otra opción solo cambian el turno, la contratación y los días.</span>':'')+avisoPerfilMenor();}
+function elegirPerfil(k){var b=perfilBase();if(!b||(HIERARCHY.indexOf(k)<HIERARCHY.indexOf(b)&&!perfilBajable()))return;
+  if(HIERARCHY.indexOf(k)<HIERARCHY.indexOf(b)&&k!==getProfile()&&!confirm('⚠️ El Perfilador recomienda '+PM[b].name+' y vas a cotizar '+PM[k].name+', un perfil más bajo.\n\n'+
+    'Hazlo solo si el cliente así lo decidió: en el contrato tendrá que firmar el Anexo 5 (carta de consentimiento informado y rechazo del perfil recomendado).\n\n¿Cotizar '+PM[k].name+'?'))return;
+  perfilElegido=k===b?null:k;
   if(!CQ.cargando)CQ.protosManual=false;pintarPerfilCotizar();prepTurnoStep();pxPintarTurno();updateBtns();}
-function renderPerfil(){const profile=getProfile();const nc=Object.keys(sel).length;const nb=document.getElementById('nbar');if(!nc){nb.style.display='none';}else{nb.style.display='flex';const cnt={};Object.values(sel).forEach(v=>cnt[v.lv]=(cnt[v.lv]||0)+1);const cm={c:'np-c',a:'np-a',e:'np-e'};nb.innerHTML=HIERARCHY.filter(l=>cnt[l]).map(l=>'<span class="npill '+cm[l]+'">'+PM[l].name+': '+cnt[l]+'</span>').join('')+'<span class="ntotal">'+nc+' necesidades</span>';}const pc=document.getElementById('pcard');const pcc=document.getElementById('pcard-content');pc.className='pcard'+(profile?' '+PM[profile].acls:'');if(!profile){pcc.innerHTML='<div class="nosel">Selecciona las necesidades del paciente.</div>';return;}const m=PM[profile];const reasons=Object.values(sel).filter(v=>HIERARCHY.indexOf(v.lv)>=HIERARCHY.indexOf(profile)).map(v=>'<span class="rtag">✓ '+v.label+'</span>').join('');const pills=HIERARCHY.map(l=>'<span class="lp '+PM[l].pcls+' '+(l===profile?'on':'')+'">'+PM[l].name+'</span>').join('');pcc.innerHTML='<div class="ptop"><div class="picon '+m.cls+'">'+m.icon+'</div><div class="pname">'+m.name+'<small>'+m.sub+'</small></div></div><div class="ppills">'+pills+'</div><div class="preasons"><h4>Necesidades que justifican este perfil</h4>'+(reasons||'—')+'</div>';}
+function renderPerfil(){/* la tarjeta muestra el recomendado aunque en bebé se cotice uno más bajo */const profile=perfilMenor()?perfilBase():getProfile();const nc=Object.keys(sel).length;const nb=document.getElementById('nbar');if(!nc){nb.style.display='none';}else{nb.style.display='flex';const cnt={};Object.values(sel).forEach(v=>cnt[v.lv]=(cnt[v.lv]||0)+1);const cm={c:'np-c',a:'np-a',e:'np-e'};nb.innerHTML=HIERARCHY.filter(l=>cnt[l]).map(l=>'<span class="npill '+cm[l]+'">'+PM[l].name+': '+cnt[l]+'</span>').join('')+'<span class="ntotal">'+nc+' necesidades</span>';}const pc=document.getElementById('pcard');const pcc=document.getElementById('pcard-content');pc.className='pcard'+(profile?' '+PM[profile].acls:'');if(!profile){pcc.innerHTML='<div class="nosel">Selecciona las necesidades del paciente.</div>';return;}const m=PM[profile];const reasons=Object.values(sel).filter(v=>HIERARCHY.indexOf(v.lv)>=HIERARCHY.indexOf(profile)).map(v=>'<span class="rtag">✓ '+v.label+'</span>').join('');const pills=HIERARCHY.map(l=>'<span class="lp '+PM[l].pcls+' '+(l===profile?'on':'')+'">'+PM[l].name+'</span>').join('');pcc.innerHTML='<div class="ptop"><div class="picon '+m.cls+'">'+m.icon+'</div><div class="pname">'+m.name+'<small>'+m.sub+'</small></div></div><div class="ppills">'+pills+'</div><div class="preasons"><h4>Necesidades que justifican este perfil</h4>'+(reasons||'—')+'</div>';}
 function setMarca(m){marca=m;['scs','ms','polar'].forEach(x=>{document.getElementById('mc-'+x).classList.toggle('on',x===m);document.getElementById('mr-'+x).classList.toggle('on',x===m);});if(m!=='scs'){producto=null;variante=null;memb=null;}updateBtns();}
 // Salus Match y Salus Select todavía no operan (4-nov-2026): solo se vende Salus Premium. Una cotización vieja con
 // Match o Select se sigue abriendo (cqCargar pasa forzar).
@@ -1735,7 +1793,7 @@ if(DESCUENTO_MAX[marca]){var mf=DESCUENTO_MAX[marca].membresia[turno],mx=mf?mf[d
 html+='<div class="pb-row"><span class="pb-l">Mensual sin dto.</span><span class="pb-v">$'+fmt(pSD)+'</span></div>';if(td)html+='<div class="pb-row"><span class="pb-l">Dto. frecuencia</span><span class="pb-v" style="color:var(--teal)">−'+dp+'% (−$'+fmt(pSD-pCD)+')</span></div><div class="pb-row"><span class="pb-l"><strong>Mensual con dto.</strong></span><span class="pb-v hi">$'+fmt(pCD)+' MXN</span></div>';else html+='<div class="pb-row"><span class="pb-l"><strong>Precio mensual</strong></span><span class="pb-v hi">$'+fmt(pSD)+' MXN</span></div>';html+='</div>';return html;}
 function prodLabel(){if(producto==='match')return'Salus Match';if(producto==='select')return'Salus Select '+(variante==='basico'?'Básico':'Plus')+(memb?' · '+membLabel():'');if(producto==='premium')return'Salus Premium';return'—';}
 function membLabel(){return{trim:'Trimestral',sem:'Semestral',anual:'Anual'}[memb]||'—';}
-function resetAll(){perfilElegido=null;EXTRAS=[];FEST_PX={};PX_FIRMA_CQ=null;var pxt=document.getElementById('px-turno');if(pxt)pxt.innerHTML='';document.querySelectorAll('.ci.on').forEach(el=>el.classList.remove('on'));for(const k in sel)delete sel[k];marca=null;producto=null;variante=null;memb=null;turno=null;dias=null;tipoSvc=null;contrato=null;jornadas=null;diasSel=[];var jn=document.getElementById('jorn-num');if(jn)jn.value='';['dsem-wrap','jorn-wrap','canal-wrap','nec-canal'].forEach(function(id){var e=document.getElementById(id);if(e)e.style.display='none';});var nr=document.getElementById('nec-regular');if(nr)nr.style.display='';var tg=document.querySelector('#step4 .turno-grid');if(tg)tg.style.display='';document.querySelectorAll('.tsvc-card,.mcard,.prod-card,.var-btn,.memb-btn,.tcard').forEach(b=>b.classList.remove('on'));document.querySelectorAll('.mcard-radio,.prod-radio').forEach(b=>b.classList.remove('on'));document.getElementById('select-options').style.display='none';var ft=document.getElementById('fi-inicio-top');if(ft)ft.value='';var b0=document.getElementById('btn0');if(b0)b0.disabled=true;renderPerfil();updateBtns();step=0;goStep(0);}
+function resetAll(){perfilElegido=null;var cqm=document.getElementById('cq-multiple');if(cqm)cqm.checked=false;EXTRAS=[];FEST_PX={};PX_FIRMA_CQ=null;var pxt=document.getElementById('px-turno');if(pxt)pxt.innerHTML='';document.querySelectorAll('.ci.on').forEach(el=>el.classList.remove('on'));for(const k in sel)delete sel[k];marca=null;producto=null;variante=null;memb=null;turno=null;dias=null;tipoSvc=null;contrato=null;jornadas=null;diasSel=[];var jn=document.getElementById('jorn-num');if(jn)jn.value='';['dsem-wrap','jorn-wrap','canal-wrap','nec-canal'].forEach(function(id){var e=document.getElementById(id);if(e)e.style.display='none';});var nr=document.getElementById('nec-regular');if(nr)nr.style.display='';var tg=document.querySelector('#step4 .turno-grid');if(tg)tg.style.display='';document.querySelectorAll('.tsvc-card,.mcard,.prod-card,.var-btn,.memb-btn,.tcard').forEach(b=>b.classList.remove('on'));document.querySelectorAll('.mcard-radio,.prod-radio').forEach(b=>b.classList.remove('on'));document.getElementById('select-options').style.display='none';var ft=document.getElementById('fi-inicio-top');if(ft)ft.value='';var b0=document.getElementById('btn0');if(b0)b0.disabled=true;renderPerfil();updateBtns();step=0;goStep(0);}
 function setMode(m){document.getElementById('mode-p').style.display=m==='p'?'block':'none';document.getElementById('mode-c').style.display=m==='c'?'block':'none';document.getElementById('mode-h').style.display=m==='h'?'block':'none';document.getElementById('mt-p').classList.toggle('active',m==='p');document.getElementById('mt-c').classList.toggle('active',m==='c');document.getElementById('mt-h').classList.toggle('active',m==='h');if(m==='c')clUpdAll();if(m==='h')renderHistorial();}
 var CL={},clM=null,clObj=null,clPS=[];
 var clSvcN=Math.floor(Math.random()*90000)+10000;
@@ -2139,6 +2197,9 @@ function cqLlenarCatalogos(){
 }
 
 // ── Cálculo con las tablas del código (misma lógica que renderCotiz / precioBlock) ──
+// Embarazo múltiple (contrato neonatal de Salus, V0034): solo en bebé de Salus
+var FACTOR_MULTIPLE=1.5;
+function cqMultiple(){var e=document.getElementById('cq-multiple');return tipoSvc==='bebe'&&marca==='scs'&&!!(e&&e.checked);}
 function cqCalculo(){
   var profile=getProfile();if(!profile||!marca||!turno||!turnoListo())return null;
   var pk=profile,porJ=contrato==='jornadas';
@@ -2168,6 +2229,12 @@ function cqCalculo(){
         estandar:{precio_servicio:es?es[turno]:null,recargo_festivo:re&&re[pk]?re[pk][turno]:null}};}}
   // (Lista 2026: MEMB.cd es la mensualidad con el descuento máximo, una referencia; no va por omisión.)
   if(!r.lista_2026&&r.mensual_sin_dto!=null&&r.mensual_con_dto!=null&&r.mensual_con_dto!==r.mensual_sin_dto)r.dto_frecuencia_pct=Math.round((1-r.mensual_con_dto/r.mensual_sin_dto)*100);
+  // Embarazo múltiple (bebé, V0034): la tarifa de todo lo relacionado con las jornadas × 1.5 (jornadas, festivos y
+  // membresía; no el complemento). Las listas que se guardan en «calculo» ya van × 1.5: con ellas la BD recalcula el contrato.
+  if(cqMultiple()){var x15=function(v){return v==null?v:cqR2(Number(v)*FACTOR_MULTIPLE);};
+    ['precio_servicio','mensual_sin_dto','mensual_con_dto','recargo_festivo','recargo_festivos_total'].forEach(function(k){if(k in r)r[k]=x15(r[k]);});
+    if(r.precios_jornada)['urgencia','estandar'].forEach(function(l){var o=r.precios_jornada[l];if(o){o.precio_servicio=x15(o.precio_servicio);o.recargo_festivo=x15(o.recargo_festivo);}});
+    r.embarazo_multiple=true;r.factor_multiple=FACTOR_MULTIPLE;}
   if(r.producto==='match'){r.match={reclutamiento:MATCH_PRICES[pk],valoracion_plan:CQ_PLAN_MATCH,total:MATCH_PRICES[pk]+CQ_PLAN_MATCH};}
   if(r.producto==='select'&&memb){var isB=variante==='basico';var up=isB?SELECT_BASICO:MATCH_PRICES[pk];var mMD=MEMB_MENSUAL[pk][memb];var meses=MEMB_MES[memb];
     r.select={pago_unico:up,mensual:mMD,meses:meses,total_membresia:mMD*meses,total:up+mMD*meses};}
@@ -2332,7 +2399,7 @@ function cqAvisoProtocolo(){
 // Captura de cotización y contrato: Salus Care Solutions y Médica Sur en tu casa (Polar, en otra versión: ver COD-005).
 const CQ_MARCAS_ACTIVAS=['scs','ms'];
 // Plantillas con PDF montado en la Lambda: vista previa y envío a Cincel (igual que _firma_plantillas_* de la BD).
-const PLANTILLAS_PDF=['cot_scs','cot_ms','ctr_scs','ctr_ms'];
+const PLANTILLAS_PDF=['cot_scs','cot_ms','ctr_scs','ctr_ms','ctr_scs_neo'];
 function conPdf(plantilla){return PLANTILLAS_PDF.indexOf(plantilla)>=0;}
 function cqAlRenderizar(){
   var pn=document.getElementById('cq-panel');
@@ -2363,6 +2430,8 @@ function cqAlRenderizar(){
 }
 function cqModalidadCambio(){CQ.modalidadManual=true;cqRecalcular(true);}
 function cqRecalcular(){
+  var mw=document.getElementById('cq-multiple-wrap');if(mw)mw.style.display=tipoSvc==='bebe'&&marca==='scs'?'':'none';
+  var ap=document.getElementById('cq-aviso-perfil');if(ap){var at=perfilBajable()?avisoPerfilMenorTexto():'';ap.style.display=at?'':'none';ap.innerHTML=at;}
   var c=cqCalculo();if(!c)return;
   var sm=document.getElementById('cq-modalidad');
   // La modalidad queda amarrada a la pestaña Turno: solo se pueden elegir las que corresponden (cqModalidadesPermitidas).
@@ -2550,8 +2619,10 @@ function pxSupervision(){var r=pxRango(pxRef()),s={},jor=contrato==='jornadas';
   if(pxRango(getProfile())>=r)(jor?pxFechas(gv('fi-inicio-top'),jornadas):diasSel).forEach(function(x){s[x]=1;});
   EXTRAS.forEach(function(ex){if(ex.perfil&&pxRango(ex.perfil)>=r)(jor?pxFechas(ex.fini||gv('fi-inicio-top'),ex.jornadas):ex.diasSel||[]).forEach(function(x){s[x]=1;});});
   return s;}
-// Días o fechas en que un perfil más bajo iría solo.
-function pxSolos(ex){if(!pxBajo(ex))return[];var s=pxSupervision();
+// Días o fechas en que un perfil más bajo iría solo. En bebé de Salus no hay supervisión: el cliente puede bajar cualquier perfil
+// (p. ej. 24 h con Auxiliar de día y Cuidadora de noche) y firma el Anexo 5 del contrato.
+function pxSupervisa(){return !perfilBajable();}
+function pxSolos(ex){if(!pxBajo(ex)||!pxSupervisa())return[];var s=pxSupervision();
   if(contrato==='membresia')return(ex.diasSel||[]).filter(function(d){return!s[d];});
   if(contrato==='jornadas')return pxFechas(ex.fini||gv('fi-inicio-top'),ex.jornadas).filter(function(f){return!s[f];});
   return[];}
@@ -2587,7 +2658,8 @@ function pxPintarTurno(conservarAvisos){
   var h='<div class="sec-lbl">👥 Perfiles de esta cotización <span class="px-cuenta">· '+total+' de '+PX_MAX+'</span></div>'+
     '<div class="cq-hint">Perfil 1: <strong>'+cqEsc(pxNombre(getProfile()))+'</strong>'+(turno?' · '+turno+' h':'')+' (el de arriba). '+
     (EXTRAS.length?'Todos van '+(contrato==='jornadas'?'por jornadas':contrato==='membresia'?'con membresía':'con la misma forma de contratación')+'. ':'')+
-    (b?'Un perfil más bajo que la '+cqEsc(pxNombre(b))+' solo va los días en que va ella (con supervisión); uno igual o más alto puede ir cualquier día.':'')+'</div>';
+    (b?(pxSupervisa()?'Un perfil más bajo que la '+cqEsc(pxNombre(b))+' solo va los días en que va ella (con supervisión); uno igual o más alto puede ir cualquier día.':
+      'Cualquier perfil puede ser más bajo que la '+cqEsc(pxNombre(b))+' recomendada si el cliente así lo decide: en el contrato firma el Anexo 5. 24 horas = dos perfiles de 12 horas.'):'')+'</div>';
   EXTRAS.forEach(function(ex,i){h+=pxTarjeta(ex,i,b,errs);});
   if(total<PX_MAX)h+='<button class="btn btn-ghost btn-sm solo-edita px-agregar" onclick="pxAgregar()"'+(contrato?'':' disabled title="Elige primero la forma de contratación"')+'>➕ Añadir perfil</button>';
   w.innerHTML=h;
@@ -2597,12 +2669,14 @@ function pxTarjeta(ex,i,b,errs){
   var ib=pxRango(b),e=errs.filter(function(x){return x.i===i;})[0],msg=(e&&e.msg)||ex.aviso||'';
   var s='<div class="px-card"><div class="px-card-head"><strong>Perfil '+(i+2)+'</strong>'+(ex.perfil?'<span>'+cqEsc(pxResumen(ex.perfil,ex.turno,ex.diasSel,ex.jornadas,ex.fini))+'</span>':'<span class="cq-msg">elige el perfil</span>')+
     '<button class="btn btn-ghost btn-sm solo-edita" onclick="pxQuitar('+i+')" title="Quitar este perfil">✕ Quitar</button></div>';
+  var sv=pxSupervisa();
   s+='<div class="perfil-cotizar px-perfiles">'+HIERARCHY.map(function(k,j){var bajo=j<ib;
-    return'<span class="pc'+(k===ex.perfil?' on':'')+'" onclick="pxPerfil('+i+',\''+k+'\')" title="'+(bajo?'Más bajo que el recomendado: solo va los días en que va la '+cqEsc(pxNombre(b)):'Igual o más alto que el recomendado: puede ir cualquier día')+'">'+
-      PM[k].icon+' '+PM[k].name+(bajo?' <small>· con supervisión</small>':'')+'</span>';}).join('')+'</div>';
+    return'<span class="pc'+(k===ex.perfil?' on':'')+'" onclick="pxPerfil('+i+',\''+k+'\')" title="'+(bajo?(sv?'Más bajo que el recomendado: solo va los días en que va la '+cqEsc(pxNombre(b)):
+      'Más bajo que el recomendado: solo si el cliente lo decide (firma el Anexo 5)'):'Igual o más alto que el recomendado: puede ir cualquier día')+'">'+
+      PM[k].icon+' '+PM[k].name+(bajo?' <small>· '+(sv?'con supervisión':'Anexo 5')+'</small>':'')+'</span>';}).join('')+'</div>';
   s+='<div class="turno-grid px-turnos">'+TURNOS.map(function(hh){var av=true,pr=ex.perfil&&av?pxCon(ex,function(){return precioServicio(ex.perfil,hh);}):null;
     return'<div class="tcard'+(ex.turno===hh?' on':'')+(av?'':' disabled')+'" onclick="pxTurno('+i+','+hh+')"><div class="tn">'+hh+' horas</div><div class="th">'+(pr!=null?'$'+fmt(pr)+' MXN':'—')+'</div></div>';}).join('')+'</div>';
-  if(contrato==='membresia'){var sup=pxBajo(ex)?pxSupervision():null;
+  if(contrato==='membresia'){var sup=pxBajo(ex)&&sv?pxSupervision():null;
     s+='<div class="px-dias">'+DIAS_SEMANA.map(function(d){var on=(ex.diasSel||[]).indexOf(d)>=0,no=!!sup&&!sup[d];
       return'<div class="tcard'+(on?' on':'')+(no?' px-no':'')+'" onclick="pxDia('+i+',\''+d+'\')"'+(no?' title="Ese día no va la '+cqEsc(pxNombre(b))+': la '+cqEsc(pxNombre(ex.perfil))+' iría sin supervisión"':'')+'><div class="tn">'+DIA_CORTO[d]+'</div></div>';}).join('')+'</div>';}
   else if(contrato==='jornadas'){var ini=ex.fini||gv('fi-inicio-top'),fin=ex.jornadas>=1&&ini?sumarDias(ini,Math.ceil(ex.jornadas)-1):'';
@@ -2624,17 +2698,21 @@ function pxFestivosTurno(i){var ex=EXTRAS[i],d=document.getElementById('px-fest-
   d.style.display=t?'':'none';d.innerHTML=t;}
 function pxCambio(repintar){
   if(repintar)pxPintarTurno(true);else pxAvisosTurno();
+  pintarPerfilCotizar();  // el letrero de perfil más bajo cuenta también los perfiles añadidos (bebé)
   updateBtns();if(typeof opcPintar==='function')opcPintar();cqMarcarCambio();pxCargarFestivos();}
 function pxAgregar(){
   if(!pxPuede()||1+EXTRAS.length>=PX_MAX)return;
   if(!contrato){showToast('⚠️ Elige primero la forma de contratación','err');return;}
   EXTRAS.push(pxNuevo());if(!CQ.cargando)CQ.protosManual=false;pxCambio(true);}
 function pxQuitar(i){EXTRAS.splice(i,1);if(!CQ.cargando)CQ.protosManual=false;pxCambio(true);}
-function pxPerfil(i,k){var ex=EXTRAS[i];if(!ex)return;ex.perfil=k;ex.aviso=null;ex.manual={};if(!CQ.cargando)CQ.protosManual=false;pxCambio(true);}
+function pxPerfil(i,k){var ex=EXTRAS[i];if(!ex)return;var b=pxRef();
+  if(!CQ.cargando&&!pxSupervisa()&&b&&k!==ex.perfil&&pxRango(k)<pxRango(b)&&!confirm('⚠️ El Perfilador recomienda '+pxNombre(b)+' y el perfil '+(i+2)+' sería '+pxNombre(k)+', un perfil más bajo.\n\n'+
+    'Hazlo solo si el cliente así lo decidió: en el contrato tendrá que firmar el Anexo 5 (carta de consentimiento informado y rechazo del perfil recomendado).\n\n¿Cotizar '+pxNombre(k)+'?'))return;
+  ex.perfil=k;ex.aviso=null;ex.manual={};if(!CQ.cargando)CQ.protosManual=false;pxCambio(true);}
 function pxTurno(i,h){var ex=EXTRAS[i];if(!ex)return;ex.turno=h;ex.aviso=null;pxCambio(true);}
 function pxDia(i,d){var ex=EXTRAS[i];if(!ex)return;var k=ex.diasSel.indexOf(d);ex.aviso=null;
   if(k>=0)ex.diasSel.splice(k,1);
-  else if(pxBajo(ex)&&!pxSupervision()[d]){ex.aviso=pxMsgSupervision(i,[d]);pxCambio(true);
+  else if(pxBajo(ex)&&pxSupervisa()&&!pxSupervision()[d]){ex.aviso=pxMsgSupervision(i,[d]);pxCambio(true);
     showToast('⛔ La '+pxNombre(ex.perfil)+' no puede ir sola el '+PX_DIA_LARGO[d]+': haz otra cotización para cubrir ese día','err');return;}
   else{ex.diasSel.push(d);ex.diasSel.sort(function(a,b){return DIAS_SEMANA.indexOf(a)-DIAS_SEMANA.indexOf(b);});}
   pxCambio(true);}
@@ -2796,6 +2874,7 @@ function cqPayload(){
     paciente:{nombre:gv('cq-pac-nombre'),fecha_nacimiento:gv('cq-pac-fnac'),diagnostico:gv('cq-pac-dx')},
     cliente_extra:{rfc:gv('cq-cli-rfc'),curp:gv('cq-cli-curp'),dom_cp:gv('cq-cli-cp'),dom_alcaldia_municipio:gv('cq-cli-alcaldia')},
     perfilador:{tipo_servicio:tipoSvc,fecha_inicio_probable:gv('fi-inicio-top'),marca:marca,perfil:getProfile(),producto:isSCS()?producto:null,
+      embarazo_multiple:cqMultiple(),
       select_variante:isSCS()?variante:null,membresia_plan:isSCS()?memb:null,turno_horas:turno,turno_tipo:gv('cq-turno-tipo')||null,dias_semana:contrato==='jornadas'?null:dias,
       contratacion:contrato,dias_semana_lista:contrato==='membresia'?diasSel.slice():null,
       necesidades:Object.keys(sel).map(function(k){return{codigo:k,nivel:sel[k].lv,etiqueta:sel[k].label};})},
@@ -3016,7 +3095,8 @@ function opcAbierto(){var r=null;OPC.lista.forEach(function(it){var c=it.resp&&i
 // Letra que se ve: la de la BD si ya se guardó; si no, la siguiente libre del caso.
 function opcLetras(){var usadas={},out=[];OPC.lista.forEach(function(it){if(it.letra)usadas[it.letra]=1;});var n=0;
   OPC.lista.forEach(function(it){if(it.letra){out.push(it.letra);return;}while(usadas[String.fromCharCode(65+n)])n++;var l=String.fromCharCode(65+n);usadas[l]=1;out.push(l);});return out;}
-function opcPerfilDe(t){var b=perfilBase();if(b&&t.perfilElegido&&HIERARCHY.indexOf(t.perfilElegido)>HIERARCHY.indexOf(b))return t.perfilElegido;return b;}
+// Igual que getProfile: más alto que el recomendado, o más bajo en bebé de Salus (Anexo 5)
+function opcPerfilDe(t){var b=perfilBase();if(b&&t.perfilElegido&&(HIERARCHY.indexOf(t.perfilElegido)>HIERARCHY.indexOf(b)||perfilBajable()))return t.perfilElegido;return b;}
 function opcContratoTexto(t){if(t.contrato==='jornadas')return(t.jornadas||'—')+' jornada'+(t.jornadas===1?'':'s');if(t.contrato==='membresia')return'Membresía · '+(t.diasSel&&t.diasSel.length?diasTexto(t.diasSel):'sin días');return'—';}
 // Precio de lista de una opción (sin descuento ni complemento): se calcula con sus valores y se regresan los de la activa.
 function opcPrecioLista(t){var g=opcT(),v=null;opcAsignarT(t);
@@ -3190,8 +3270,10 @@ function cqCargar(r){
   if(c.tipo_servicio)setTipoSvc(c.tipo_servicio);
   var ft=document.getElementById('fi-inicio-top');if(ft&&c.fecha_inicio_probable){ft.value=c.fecha_inicio_probable;onFechaInicioTop();}
   (c.necesidades||[]).forEach(function(n){var el=document.querySelector('.ci[onclick*="\''+n.codigo+'\'"]');if(el&&!el.classList.contains('on'))el.click();});
-  // Perfil cotizado más alto que el recomendado (otra opción del caso)
-  perfilElegido=c.perfil&&perfilBase()&&HIERARCHY.indexOf(c.perfil)>HIERARCHY.indexOf(perfilBase())?c.perfil:null;
+  // Perfil cotizado más alto que el recomendado (otra opción del caso) o, en bebé, más bajo (Anexo 5 en el contrato)
+  perfilElegido=c.perfil&&perfilBase()&&(HIERARCHY.indexOf(c.perfil)>HIERARCHY.indexOf(perfilBase())||
+    (c.tipo_servicio==='bebe'&&c.marca==='scs'&&HIERARCHY.indexOf(c.perfil)<HIERARCHY.indexOf(perfilBase())))?c.perfil:null;
+  document.getElementById('cq-multiple').checked=!!c.embarazo_multiple;
   if(c.marca)setMarca(c.marca);
   if(c.producto){setProd(c.producto,true);if(c.select_variante)setVariant(c.select_variante);if(c.membresia_plan)setMemb(c.membresia_plan);}
   if(c.turno_horas)setTurno(c.turno_horas);
@@ -3456,6 +3538,9 @@ const CT_CAMPOS={pac_nombre:['ct-pac-nombre'],pac_edad:['ct-pac-edad','ct-pac-fn
   cuenta_expediente:['ct-expediente'],testigo_nombre:['ct-testigo'],testigo_correo:['ct-testigo-correo'],cli_nombre:['ct-cli-nombres','ct-cli-ap'],cli_rfc:['ct-cli-rfc','ct-cli-curp'],cli_curp:['ct-cli-curp'],
   cli_domicilio:['ct-cli-calle'],cli_telefono:['ct-cli-tel-num'],cli_correo:['ct-cli-correo'],lugar_firma:['ct-lugar'],fecha_emision:['ct-femision'],
   cli_calidad:['ct-cli-calidad'],cli_parentesco:['ct-cli-parentesco'],decisor:['ct-dec-n','ct-dec-p'],autorizados_info:['ct-aut-1-n','ct-aut-1-p'],cotizacion_aceptada:['ct-cot'],
+  // contrato neonatal (V0034)
+  fecha_probable_parto:['ct-neo-fpp'],perfil_neo:['ct-perfil'],jornada_horas:['ct-cot'],anexo5_fecha_valoracion:['ct-neo-a5-fecha'],
+  anexo5_identificacion:['ct-neo-a5-id'],anexo5_razones:['ct-neo-a5-raz'],
   'ai.pac_nombre':['ct-pac-nombre'],'ai.cuenta_expediente':['ct-expediente'],'ai.medico_autoriza':['ct-ai-medico'],'ai.procedimientos':['ct-ai-suj','ct-ai-iv','ct-ai-cat'],
   'ai.firmante_nombre':['ct-cli-nombres','ct-dec-n'],'ai.testigo1_nombre':['ct-ai-t1'],'ai.testigo2_nombre':['ct-ai-t2'],'ai.testigo2_correo':['ct-ai-t2c'],'ai.profesional_salud_correo':['ct-ai-pc'],'ai.profesional_salud_nombre':['ct-ai-pn'],'ai.enfermeria_nombre':['ct-ai-en'],
   'nr.pac_nombre':['ct-pac-nombre'],'nr.pac_fecha_nacimiento':['ct-pac-fnac'],'nr.cuenta_expediente':['ct-expediente'],'nr.autoriza':['ct-nr-autoriza'],'nr.decisor':['ct-dec-n','ct-dec-p'],
@@ -3794,6 +3879,30 @@ async function nrConsultarFirma(){
     showToast(r.no_reanimacion.firma_estado==='firmada'?'✅ '+r.no_reanimacion.folio+' firmado':'📨 '+r.no_reanimacion.folio+': aún faltan firmas');}
   catch(e){showToast('⚠️ '+e.message,'err');}
 }
+// ── Contrato de Cuidado Neonatal (ctr_scs_neo, V0034) ──
+// La plantilla sale del tipo de servicio de la cotización (bebé). Pide fecha probable de parto, pediatra, contactos del
+// Anexo 2 y, si un perfil contratado es más bajo que el recomendado, los datos del Anexo 5 (con alerta grande). Solo firma
+// el cliente: no lleva testigo. Su consentimiento de procedimientos invasivos se firma aparte (Procedimientos invasivos).
+function ctEsNeo(){return CT.plantilla==='ctr_scs_neo';}
+function ctNeoVisibilidad(){
+  var neo=ctEsNeo(),n=CT.neo||{},a5=neo&&!!n.anexo5;
+  document.getElementById('ct-neo').style.display=neo?'':'none';
+  document.querySelectorAll('#ct-panel .ct-no-neo').forEach(function(e){e.style.display=neo?'none':'';});
+  document.querySelectorAll('#ct-panel .ct-solo-neo').forEach(function(e){e.style.display=neo?'':'none';});
+  document.getElementById('ct-ai-box').style.display=neo?'none':'';
+  document.getElementById('ct-neo-a5').style.display=a5?'':'none';
+  if(a5)document.getElementById('ct-neo-a5-aviso').innerHTML='⚠️ <strong>Perfil más bajo que el recomendado.</strong> El Perfilador recomienda <strong>'+
+    cqEsc(n.perfil_recomendado_nombre||'—')+'</strong> y se contrata un perfil menor porque el cliente así lo decidió. El cliente firma el <strong>Anexo 5</strong> '+
+    '(carta de consentimiento informado y rechazo del perfil recomendado): llena sus datos abajo.';
+  // Etiquetas del paciente: en neonatal el nombre del bebé, su nacimiento y el diagnóstico no son obligatorios
+  var et={'ct-pac-nombre':neo?'Nombre del bebé (si ya nació)':'1. Nombre completo *','ct-pac-fnac':neo?'Fecha de nacimiento':'Fecha de nacimiento *',
+    'ct-pac-dx':neo?'Diagnóstico':'3. Diagnóstico *'};
+  Object.keys(et).forEach(function(id){var l=document.getElementById(id);l=l&&l.closest('.fl')&&l.closest('.fl').querySelector('label');if(l)l.textContent=et[id];});
+}
+// Anexo 5: razones clínicas = las necesidades de la cotización que piden un perfil más alto que el contratado
+function ctNeoRazones(forzar){var e=document.getElementById('ct-neo-a5-raz'),r=(CT.neo||{}).razones_sugeridas||'';
+  if(!r){if(forzar)showToast('⚠️ La cotización no trae necesidades que pidan un perfil más alto','err');return;}
+  if(forzar||!e.value){e.value=r;CT.sucio=true;}}
 // El Coordinador Clínico solo consulta: los campos del contrato (salvo la no reanimación) y de la cotización no se editan
 function soloConsulta(panel,excepto){
   if(!authEsCoordinador())return;
@@ -3803,6 +3912,7 @@ function ctVisibilidad(){
   // Médica Sur: misma carátula que Salus; no pide «cómo se encuentra hoy» (su consentimiento lleva el nombre del paciente)
   // ni el lugar de firma («Ciudad de México» viene impreso).
   var ms=gv('ct-marca')==='ms';
+  ctNeoVisibilidad();
   document.querySelectorAll('#ct-panel .ct-solo-salus').forEach(function(e){e.style.display=ms?'none':'';});
   document.querySelectorAll('#ct-panel .ct-solo-ms').forEach(function(e){e.style.display=ms?'':'none';});
   var cal=gv('ct-cli-calidad');document.getElementById('ct-parentesco-wrap').style.visibility=cal==='paciente'?'hidden':'visible';
@@ -3814,6 +3924,7 @@ function ctVisibilidad(){
 // Regla de anexos: si la cotización trae procedimientos invasivos, la BD marca el consentimiento. Si se quita, aviso visible.
 function ctAvisoAnexos(){
   var d=document.getElementById('ct-ai-aviso');if(!d)return;
+  if(ctEsNeo()){d.style.display='none';return;}  // neonatal: el consentimiento de invasivos va aparte (advertencia INVASIVO_APARTE)
   var inv=(CT.reglas&&CT.reglas.anexo_invasivo&&CT.reglas.anexo_invasivo.necesidades)||[],on=document.getElementById('ct-ai-aplica').checked;
   var txt=cqEsc(inv.map(function(x){return x.etiqueta;}).join(', '));
   if(!inv.length){d.style.display='none';return;}
@@ -4031,10 +4142,19 @@ function ctCargar(r){
   cqSet('ct-ai-iv',ai.terapia_intravenosa);cqSet('ct-ai-cat',ai.cateter_vesical);cqSet('ct-ai-otro',ai.otro_valor);cqSet('ct-ai-otro-desc',ai.otro_descripcion);
   cqSet('ct-ai-com',ai.comentarios);cqSet('ct-ai-t1',ai.testigo1_nombre);cqSet('ct-ai-t2',ai.testigo2_nombre);cqSet('ct-ai-t2c',ai.testigo2_correo);cqSet('ct-ai-pn',ai.profesional_salud_nombre);
   cqSet('ct-ai-pc',ai.profesional_salud_correo);cqSet('ct-ai-en',ai.enfermeria_nombre);cqSet('ct-ai-ec',ai.enfermeria_correo);
+  // Contrato neonatal (V0034)
+  CT.plantilla=k.plantilla||null;CT.neo=d.neo||null;
+  cqSet('ct-neo-fpp',k.fecha_probable_parto);cqSet('ct-neo-ped',pa.medico_nombre);cqSet('ct-neo-pedtel',pa.medico_telefono);
+  cqSet('ct-neo-multiple',(d.neo||{}).embarazo_multiple?'Sí (tarifa × 1.5)':'No');
+  cqSet('ct-neo-em-n',k.emergencia_nombre);cqSet('ct-neo-em-t',k.emergencia_telefono);cqSet('ct-neo-ho-n',k.hospital_nombre);cqSet('ct-neo-ho-t',k.hospital_telefono);
+  cqSet('ct-neo-as-n',k.aseguradora_nombre);cqSet('ct-neo-as-t',k.aseguradora_telefono);cqSet('ct-neo-instr',k.emergencia_instruccion);
+  cqSet('ct-neo-a5-fecha',k.anexo5_fecha_valoracion);cqSet('ct-neo-a5-id',k.anexo5_identificacion);cqSet('ct-neo-a5-raz',k.anexo5_razones);cqSet('ct-neo-a5-rie',k.anexo5_riesgos);
   document.getElementById('ct-nr-aplica').checked=!!nr.aplica;cqSet('ct-nr-autoriza',nr.autoriza);cqSet('ct-nr-mn',nr.medico_nombre);
   cqSet('ct-nr-mc',nr.medico_correo);cqSet('ct-nr-mt',nr.medico_telefono);cqSet('ct-nr-tf',nr.testigo_nombre);cqSet('ct-nr-tm',nr.testigo_medico_nombre);
   document.getElementById('ct-ai-box').open=!!ai.aplica;document.getElementById('ct-nr-box').open=!!nr.aplica;
   ctAplicar(r);CT.cargando=false;CT.sucio=false;
+  if(ctEsNeo()&&(d.neo||{}).anexo5&&(k.estado==='borrador'||k.estado==='listo_para_firma')&&!k.anexo5_razones&&(d.neo||{}).razones_sugeridas){
+    ctNeoRazones(false);ctMsg('Razones clínicas del Anexo 5 tomadas de la cotización: guarda para conservarlas');}
   // Contratos que aún se editan: jornadas y término se recalculan con el turno de la cotización (los enviados no se tocan)
   if(k.estado==='borrador'||k.estado==='listo_para_firma'){
     var antes=gv('ct-jornadas')+'|'+gv('ct-ffin');ctAutoFechas('carga');
@@ -4152,7 +4272,14 @@ function ctPayload(){
       srv_calle:gv('ct-srv-calle'),srv_numero:gv('ct-srv-numero'),srv_colonia:gv('ct-srv-colonia'),srv_alcaldia_municipio:gv('ct-srv-alcaldia'),
       srv_estado:gv('ct-srv-edo'),srv_cp:gv('ct-srv-cp'),srv_referencias:gv('ct-srv-ref'),otros_conceptos:gv('ct-otros'),complemento_texto:gv('ct-complemento'),
       cobro_inicio:gv('ct-cobro-ini'),cobro_periodicidad:gv('ct-cobro-per'),
-      precio_acordado:ctNumONull('ct-precio'),total:t,subtotal:t==null?null:cqR2(t/1.16),iva:t==null?null:cqR2(t-cqR2(t/1.16)),testigo_nombre:gv('ct-testigo'),testigo_correo:gv('ct-testigo-correo')},
+      precio_acordado:ctNumONull('ct-precio'),total:t,subtotal:t==null?null:cqR2(t/1.16),iva:t==null?null:cqR2(t-cqR2(t/1.16)),testigo_nombre:gv('ct-testigo'),testigo_correo:gv('ct-testigo-correo'),
+      // contrato neonatal (V0034): solo cuando es su plantilla; si no, no se mandan y se conservan
+      fecha_probable_parto:ctEsNeo()?gv('ct-neo-fpp'):undefined,emergencia_nombre:ctEsNeo()?gv('ct-neo-em-n'):undefined,
+      emergencia_telefono:ctEsNeo()?gv('ct-neo-em-t'):undefined,hospital_nombre:ctEsNeo()?gv('ct-neo-ho-n'):undefined,
+      hospital_telefono:ctEsNeo()?gv('ct-neo-ho-t'):undefined,aseguradora_nombre:ctEsNeo()?gv('ct-neo-as-n'):undefined,
+      aseguradora_telefono:ctEsNeo()?gv('ct-neo-as-t'):undefined,emergencia_instruccion:ctEsNeo()?gv('ct-neo-instr'):undefined,
+      anexo5_fecha_valoracion:ctEsNeo()?gv('ct-neo-a5-fecha'):undefined,anexo5_identificacion:ctEsNeo()?gv('ct-neo-a5-id'):undefined,
+      anexo5_razones:ctEsNeo()?gv('ct-neo-a5-raz'):undefined,anexo5_riesgos:ctEsNeo()?gv('ct-neo-a5-rie'):undefined},
     cliente:{nombres:gv('ct-cli-nombres'),segundo_nombre:gv('ct-cli-nombre2'),apellido_paterno:gv('ct-cli-ap'),apellido_materno:gv('ct-cli-am'),rfc:gv('ct-cli-rfc'),curp:gv('ct-cli-curp'),extranjero:document.getElementById('ct-cli-ext').checked,sin_factura:document.getElementById('ct-cli-sinfac').checked,
       pais:document.getElementById('ct-cli-ext').checked?gv('ct-cli-pais'):'',
       telefono:gv('ct-cli-tel'),correo:gv('ct-cli-correo'),calidad:gv('ct-cli-calidad'),parentesco:gv('ct-cli-calidad')==='paciente'?'':gv('ct-cli-parentesco'),
@@ -4160,7 +4287,9 @@ function ctPayload(){
       dom_alcaldia_municipio:gv('ct-cli-alcaldia'),dom_estado:gv('ct-cli-edo'),dom_cp:gv('ct-cli-cp'),
       fiscal_razon_social:gv('ct-fis-razon'),fiscal_regimen:gv('ct-fis-regimen'),fiscal_cp:gv('ct-fis-cp'),fiscal_uso_cfdi:gv('ct-fis-uso'),fiscal_correo:gv('ct-fis-correo')},
     paciente:{nombres:null,apellidos:null,nombre_capturado:gv('ct-pac-nombre'),fecha_nacimiento:gv('ct-pac-fnac'),edad_capturada:gv('ct-pac-fnac')?null:(CT.edadCapturada==null?null:CT.edadCapturada),
-      diagnostico:gv('ct-pac-dx'),estado_clinico:gv('ct-pac-ec'),capacidad_decidir:dec===''?null:dec==='true'},
+      diagnostico:gv('ct-pac-dx'),estado_clinico:gv('ct-pac-ec'),capacidad_decidir:dec===''?null:dec==='true',
+      // neonatal: el pediatra (sus columnas en paciente); en los demás no se mandan y se conservan
+      medico_nombre:ctEsNeo()?gv('ct-neo-ped'):undefined,medico_telefono:ctEsNeo()?gv('ct-neo-pedtel'):undefined},
     horarios:Array.from(document.querySelectorAll('#ct-horarios .ct-horario')).map(function(f){return{dias:f.querySelector('.ct-h-dias').value,hora_entrada:f.querySelector('.ct-h-ent').value,hora_salida:f.querySelector('.ct-h-sal').value};}),
     autorizados:[1,2,3].map(function(i){return{nombre_completo:gv('ct-aut-'+i+'-n'),parentesco:gv('ct-aut-'+i+'-p')};}),
     decisor:{nombre_completo:gv('ct-dec-n'),parentesco:gv('ct-dec-p')},
@@ -4235,8 +4364,10 @@ async function ctEnviarFirma(){
   if(r0.faltantes.length){ctCargar(r0);showToast('⚠️ Faltan '+r0.faltantes.length+' dato(s) para enviar el contrato','err');return;}
   if(r0.aprobacion&&r0.aprobacion.bloquea){ctCargar(r0);showToast('⚠️ El precio queda abajo del permitido: se envía a firma cuando lo aprueben (apartado Aprobaciones)','err');return;}
   var k=r0.contrato,d=r0.documento,ai=k.anexo_invasivo||{},nr=k.anexo_no_reanimacion||{};
-  var lista=[' • Cliente: '+d.cli_nombre+' <'+(d.cli_correo||'—')+'>',' • Testigo: '+(k.testigo_nombre||'—')+' <'+(k.testigo_correo||'—')+'>'];
-  if(ai.aplica){lista.push(' • Atención a Clientes: '+(ai.testigo2_nombre||'—')+' <'+(ai.testigo2_correo||'—')+'>',' • Profesional de la salud: '+(ai.profesional_salud_nombre||'—')+' <'+(ai.profesional_salud_correo||'—')+'>');
+  var neo=k.plantilla==='ctr_scs_neo';  // neonatal: solo firma el cliente; sus invasivos van aparte
+  var lista=[' • Cliente: '+d.cli_nombre+' <'+(d.cli_correo||'—')+'>'].concat(neo?[]:[' • Testigo: '+(k.testigo_nombre||'—')+' <'+(k.testigo_correo||'—')+'>']);
+  if(neo&&(d.neo||{}).anexo5)lista.push('   (incluye el Anexo 5: carta de rechazo del perfil recomendado)');
+  if(ai.aplica&&!neo){lista.push(' • Atención a Clientes: '+(ai.testigo2_nombre||'—')+' <'+(ai.testigo2_correo||'—')+'>',' • Profesional de la salud: '+(ai.profesional_salud_nombre||'—')+' <'+(ai.profesional_salud_correo||'—')+'>');
     if(ai.enfermeria_correo)lista.push(' • Enfermería: '+(ai.enfermeria_nombre||'—')+' <'+ai.enfermeria_correo+'>');}
   if(nr.aplica)lista.push(' • Médico tratante: '+(nr.medico_nombre||'—')+' <'+(nr.medico_correo||'—')+'>');
   var av=(r0.advertencias||[]).filter(function(a){return a.severidad!=='baja';});
