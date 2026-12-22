@@ -4717,8 +4717,8 @@ function svCfgLectura(r){
   return svFicha([['Concepto',g.concepto],['Perfil',svNombre(SV_PERFIL,g.perfil)+(k.texto_perfil?' · en el contrato: '+k.texto_perfil:'')],
       ['Jornada',g.turno_horas?g.turno_horas+' horas':'—'],['Días',svDiasTexto(g.dias_semana_lista)],
       ['Cálculo',g.calculo==='fijo'?svM(g.monto_periodo)+' por periodo':svM(g.precio_jornada)+' por jornada (× los días del periodo)'],
-      ['Festivos',Number(g.recargo_festivo)?'+'+svM(g.recargo_festivo)+' por festivo, en línea aparte':'Sin recargo'],
-      ['Complemento',Number(g.complemento_jornada)?svM(g.complemento_jornada)+' por jornada, dentro del total y en línea aparte'+(g.complemento_texto?' · «'+cqEsc(g.complemento_texto)+'»':''):'Sin complemento',true],
+      ['Festivos',svRecargoTexto(g,g.periodicidad)+svRecargoNota(r),true],
+      ['Complemento',svCompTexto(g,svCompCot(g,1)),true],
       ['Descuento',Number(g.descuento_pct)?Number(g.descuento_pct)+' % · el precio ya lo trae; en Alegra la línea sale con el precio de lista y este descuento':'Sin descuento'],
       ['Periodicidad',svNombre(SV_PERIODICIDAD,g.periodicidad)],['Siguiente servicio',g.proximo_inicio?svF(g.proximo_inicio):'Ya no quedan periodos por generar'],
       ['Generar hasta',g.hasta?svF(g.hasta):'Sin fecha de fin (hasta detenerlo)'],['Pagador por omisión',pag?svPagNom(pag)+' · '+pag.rfc:'—']])+
@@ -4735,8 +4735,8 @@ function svPerfilFicha(f,unico){
   return svFicha([['Concepto',f.concepto],['Días',svDiasTexto(f.dias_semana_lista)],
     ['Cálculo',f.calculo==='fijo'?svM(f.monto_periodo)+(unico?' (pago único)':' por periodo'):svM(f.precio_jornada)+' por jornada (× sus días del periodo)'],
     f.jornadas?['Jornadas',Number(f.jornadas)+(unico?' (las del pago único)':'')]:null,
-    ['Festivos',Number(f.recargo_festivo)?'+'+svM(f.recargo_festivo)+' por festivo, en línea aparte':'Sin recargo'],
-    ['Complemento',Number(f.complemento_jornada)?svM(f.complemento_jornada)+' por jornada, dentro del total y en línea aparte'+(f.complemento_texto?' · «'+cqEsc(f.complemento_texto)+'»':''):'Sin complemento',true],
+    ['Festivos',svRecargoTexto(f,unico?'unico':'')],
+    ['Complemento',svCompTexto(f,svCompCot(SV.contrato&&SV.contrato.configuracion,f.orden)),true],
     ['Descuento',Number(f.descuento_pct)?Number(f.descuento_pct)+' % · el precio ya lo trae; en Alegra su línea sale con el precio de lista y este descuento':'Sin descuento'],
     ['Desde',f.desde?svF(f.desde):'Desde el inicio del contrato'],['Hasta',f.hasta?svF(f.hasta):'Mientras se generen servicios del contrato']]);
 }
@@ -4772,13 +4772,13 @@ function svPerfilEditar(orden){
     '<div class="fl"><label>Horas por jornada</label><input type="number" id="sv-p-turno" min="1" max="24" value="'+cqEsc(f.turno_horas)+'"></div>'+
     '<div class="fl"><label>Días de la semana</label><div class="sv-dias">'+SV_DIAS.map(function(d){return'<label><input type="checkbox" class="sv-p-dia" value="'+d[0]+'"'+((f.dias_semana_lista||[]).indexOf(d[0])>=0?' checked':'')+'>'+d[1]+'</label>';}).join('')+'</div><div class="cq-hint">Sin marcar: todos los días</div></div>'+
     '<div class="fl"><label>Cálculo</label><select id="sv-p-calc" onchange="svCalcVis(\'sv-p\')"><option value="fijo"'+(f.calculo==='fijo'?' selected':'')+'>Monto fijo por periodo</option><option value="por_jornada"'+(f.calculo==='por_jornada'?' selected':'')+'>Por jornada (precio × sus días del periodo)</option></select></div></div>'+
-    '<div class="g4"><div class="fl" id="sv-p-monto-w"><label>Monto por periodo (IVA incluido)</label><input type="number" step="0.01" id="sv-p-monto" value="'+cqEsc(f.monto_periodo)+'"></div>'+
+    '<div class="g4"><div class="fl" id="sv-p-monto-w"><label>Precio de este perfil por periodo (IVA incluido)</label><input type="number" step="0.01" id="sv-p-monto" value="'+cqEsc(f.monto_periodo)+'"></div>'+
     '<div class="fl" id="sv-p-pj-w"><label>Precio por jornada (IVA incluido)</label><input type="number" step="0.01" id="sv-p-pj" value="'+cqEsc(f.precio_jornada)+'"></div>'+
-    '<div class="fl"><label>Recargo por festivo (IVA incluido)</label><input type="number" step="0.01" min="0" id="sv-p-rec" value="'+cqEsc(f.recargo_festivo)+'"></div>'+
+    '<div class="fl"><label>Recargo por festivo (IVA incluido)</label><input type="number" step="0.01" min="0" id="sv-p-rec" value="'+cqEsc(f.recargo_festivo)+'">'+svRecargoAyuda(g.periodicidad)+'</div>'+
     (g.periodicidad==='unico'?'<div class="fl"><label>Jornadas (pago único)</label><input type="number" step="0.5" min="0" id="sv-p-jor" value="'+cqEsc(f.jornadas)+'"><div class="cq-hint">Vacío: los días del periodo en sus días de la semana</div></div>':'')+'</div>'+
     '<div class="g4"><div class="fl"><label>Desde</label><input type="date" id="sv-p-desde" value="'+cqEsc(f.desde||'')+'"><div class="cq-hint">No se cobra antes. Vacío: desde el inicio</div></div>'+
     '<div class="fl"><label>Hasta</label><input type="date" id="sv-p-hasta" value="'+cqEsc(f.hasta||'')+'"><div class="cq-hint">No se cobra después. Vacío: mientras siga el contrato</div></div>'+
-    svDescCampo('sv-p',f)+'</div>'+svCompCampos('sv-p',f)+
+    svDescCampo('sv-p',f)+'</div>'+svCompCampos('sv-p',f,svCompCot(g,orden))+
     '<div style="display:flex;gap:8px"><button class="btn btn-primary btn-sm" onclick="svPerfilGuardar('+orden+')">💾 Guardar perfil '+orden+'</button><button class="btn btn-ghost btn-sm" onclick="svMostrarContrato(SV.contrato)">Cancelar</button></div>'+
     '<div class="aviso-regla" id="sv-p-msg" style="display:none"></div></div>';
   svCalcVis('sv-p');
@@ -4826,13 +4826,13 @@ function svCfgEditar(){
     '<div class="fl"><label>Pagador por omisión</label><select id="sv-g-pagador">'+r.pagadores.map(function(p){return'<option value="'+p.id+'"'+(p.id===g.pagador_id?' selected':'')+'>'+cqEsc(svPagNom(p))+' · '+cqEsc(p.rfc)+'</option>';}).join('')+'</select><div class="cq-hint">Cambia solo con el último que pagó</div></div></div>'+
     '<div class="g4"><div class="fl"><label>Periodicidad</label><select id="sv-g-per">'+svOpts(SV_PERIODICIDAD,g.periodicidad)+'</select></div>'+
     '<div class="fl"><label>Cálculo</label><select id="sv-g-calc" onchange="svCalcVis(\'sv-g\')"><option value="fijo"'+(g.calculo==='fijo'?' selected':'')+'>Monto fijo por periodo</option><option value="por_jornada"'+(g.calculo==='por_jornada'?' selected':'')+'>Por jornada (precio × días del periodo)</option></select></div>'+
-    '<div class="fl" id="sv-g-monto-w"><label>Monto por periodo (IVA incluido)</label><input type="number" step="0.01" id="sv-g-monto" value="'+cqEsc(g.monto_periodo)+'"></div>'+
+    '<div class="fl" id="sv-g-monto-w"><label>Precio del servicio por periodo (IVA incluido)</label><input type="number" step="0.01" id="sv-g-monto" value="'+cqEsc(g.monto_periodo)+'"></div>'+
     '<div class="fl" id="sv-g-pj-w"><label>Precio por jornada (IVA incluido)</label><input type="number" step="0.01" id="sv-g-pj" value="'+cqEsc(g.precio_jornada)+'"></div></div>'+
-    '<div class="g4"><div class="fl"><label>Recargo por festivo (IVA incluido)</label><input type="number" step="0.01" min="0" id="sv-g-rec" value="'+cqEsc(g.recargo_festivo)+'"><div class="cq-hint">Los festivos van en línea aparte (artículo -FES)</div></div>'+
+    '<div class="g4"><div class="fl"><label>Recargo por festivo (IVA incluido)</label><input type="number" step="0.01" min="0" id="sv-g-rec" value="'+cqEsc(g.recargo_festivo)+'">'+svRecargoAyuda(g.periodicidad)+'</div>'+
     '<div class="fl"><label>Inicio del siguiente servicio</label><input type="date" id="sv-g-prox" value="'+cqEsc(g.proximo_inicio||'')+'"></div>'+
     '<div class="fl"><label>Generar hasta</label><input type="date" id="sv-g-hasta" value="'+cqEsc(g.hasta||'')+'"><div class="cq-hint">Vacío: sin fecha de fin</div></div>'+
     svDescCampo('sv-g',g,'En la cotización: '+(Number(k.descuento_pct)?Number(k.descuento_pct)+' %':'sin descuento'))+'</div>'+
-    svCompCampos('sv-g',g)+
+    svCompCampos('sv-g',g,svCompCot(g,1))+
     '<div style="display:flex;gap:8px"><button class="btn btn-primary btn-sm" onclick="svGuardarConfig()">💾 Guardar configuración</button><button class="btn btn-ghost btn-sm" onclick="document.getElementById(\'sv-cfg\').innerHTML=svCfgLectura(SV.contrato)">Cancelar</button></div>'+
     '<div class="aviso-regla" id="sv-g-msg" style="display:none"></div></div>';
   svCalcVis('sv-g');
@@ -5001,17 +5001,74 @@ async function svCargarServicio(id,sinScroll){
 function svPartidasTexto(s,texto){
   var n=Number(s.cantidad),f=Number(s.festivos||0),c=Number(s.complemento||0);
   return (n-f>0&&Number(s.precio_unitario)>0?(n-f)+' jornada(s) × '+svM(s.precio_unitario):'')+
-    (f?(n-f>0?'<br>':'')+f+' festivo(s) × '+svM(s.precio_festivo)+' <span class="cq-msg">('+cqEsc((s.festivos_detalle||[]).map(function(x){return svF(x.fecha)+' '+(x.nombre||'');}).join(', '))+')</span>':'')+
+    (f?(n-f>0?'<br>':'')+f+' festivo(s) × '+svM(s.precio_festivo)+' <span class="cq-msg">('+cqEsc(svFestDetalle(s,f))+')</span>':'')+
     (c>0?'<br>Complemento: '+n+' × '+svM(c/n)+' = '+svM(c)+(texto?' <span class="cq-msg">(«'+cqEsc(texto)+'»)</span>':''):'');
+}
+// Festivos (22-dic-2026): el recargo se suma al total por cada día festivo. Los días son los oficiales del periodo, o los
+// que se capturen en el servicio (pueden ser otros días acordados con el cliente). En el pago único, el total del contrato
+// ya trae el recargo de sus festivos.
+function svRecargoTexto(g,per){return Number(g.recargo_festivo)?'+'+svM(g.recargo_festivo)+' por festivo, '+(g.calculo==='fijo'&&per==='unico'?'ya incluido en el total':'se suma al total')+' y va en línea aparte':'Sin recargo';}
+function svRecargoAyuda(per){return'<div class="cq-hint">'+(per==='unico'?'El total del contrato ya trae el de sus festivos':'Se suma al total por cada festivo oficial del periodo')+'. ¿Otro día? Ponlo en el servicio (✏️ Modificar)</div>';}
+// Precio solo, sin complemento ni festivos (22-dic-2026): total = precio + complemento × jornadas + recargo × festivos. Lo que
+// el precio trae de complemento es el de la cotización (cot, por jornada); en los servicios ya guardados así, el que tengan.
+function svCompCot(x,orden){return Number(((x||{}).complementos_incluidos||{})[orden]||0);}
+function svPrecioSolo(s,g,cot){
+  var dentro=g.complemento_incluido!=null?Number(s.complemento||0):Math.min(Number(g.complemento_jornada||0),cot)*Number(s.cantidad);
+  return cqR2(Number(s.total)-dentro-Number(s.festivos||0)*Number(g.recargo_festivo||0));
+}
+function svJornadaSola(g,calc,unitario,cot){
+  var pj=Number(g.precio_jornada||0);if(!pj)return calc==='por_jornada'?cqEsc(unitario):'';
+  return cqR2(pj-(g.complemento_incluido!=null?Number(g.complemento_incluido):Math.min(Number(g.complemento_jornada||0),cot)));
+}
+function svCompTexto(g,cot){
+  var c=Number(g.complemento_jornada||0);if(!c)return'Sin complemento';
+  return svM(c)+' por jornada, '+(c===cot?'ya incluido en el monto (viene de la cotización)':cot?'el monto ya trae '+svM(cot)+' de la cotización y la diferencia se suma':'se suma al total')+' · en línea aparte'+(g.complemento_texto?' · «'+cqEsc(g.complemento_texto)+'»':'');
+}
+// De qué se compone el total: servicio + complemento + recargo de festivos.
+function svDesglose(l){
+  var c=0,f=0,t=0;l.forEach(function(x){t+=Number(x[0].total);c+=Number(x[0].complemento||0);f+=Number(x[0].festivos||0)*Number(x[1]||0);});
+  if(!c&&!f)return'';
+  return'Servicio '+svM(cqR2(t-c-f))+(c?' + complemento '+svM(cqR2(c)):'')+(f?' + recargo de festivos '+svM(cqR2(f)):'')+' = ';
+}
+function svFestCampo(o,g){
+  return'<div class="fl"><label>Días festivos a cobrar</label><input type="number" step="1" min="0" id="'+o+'-fest" value="'+cqEsc(g.festivos_manual==null?'':g.festivos_manual)+'" placeholder="Los oficiales"><div class="cq-hint" id="'+o+'-fest-nota">Vacío: los oficiales del periodo. Pon cuántos si son otros días</div></div>';
+}
+function svFestDetalle(s,f){
+  var d=(s.festivos_detalle||[]).map(function(x){return svF(x.fecha)+' '+(x.nombre||'');});
+  if(d.length<f)d.push(d.length?(f-d.length)+' día(s) más':'capturados en el servicio');
+  return d.join(', ');
+}
+// Al escribir un recargo en un periodo sin festivos oficiales se pone 1 día: si no, el recargo no se cobraría ni se vería
+// en la cotización o la factura. Devuelve si cambió algo (hay que volver a calcular).
+function svFestAuto(r){
+  var multi=!!SV.servicio.partidas,cambio=false;
+  (multi?SV.servicio.partidas.map(function(p){return['sv-e'+p.orden,(r.oficiales||{})[p.orden]];}):[['sv-e',r.oficiales]]).forEach(function(x){
+    var e=document.getElementById(x[0]+'-fest'),n=document.getElementById(x[0]+'-fest-nota'),of=x[1]||[];if(!e)return;
+    if((SV.festRec||[]).indexOf(x[0])>=0){
+      var rec=cqNum(gv(x[0]+'-rec'))||0;
+      if(rec>0&&!of.length&&e.value===''){e.value='1';e.dataset.auto='1';cambio=true;}
+      else if(!rec&&e.dataset.auto){e.value='';delete e.dataset.auto;cambio=true;}
+    }
+    if(n)n.textContent=(of.length?'Oficiales en el periodo: '+of.map(function(f){return svF(f.fecha)+' '+f.nombre;}).join(', ')+'. Vacío: esos':'En el periodo no cae ningún festivo oficial')+'. Pon cuántos si son otros días';
+  });
+  SV.festRec=[];return cambio;
+}
+// Recargo capturado en la configuración y servicios pendientes en los que no se cobra ningún festivo: decirlo, con la liga
+// para cobrar otro día (se queda a la vista; un aviso al guardar se borraría al refrescar).
+function svRecargoNota(r){
+  if(!(Number(r.configuracion.recargo_festivo)>0))return'';
+  var l=r.servicios.filter(function(s){return s.estado==='pendiente'&&!Number(s.festivos)&&svEditable(s);});if(!l.length)return'';
+  return'<div class="cq-msg solo-edita">Sin festivos por cobrar en: '+l.slice(0,6).map(function(s){return'<a href="#" onclick="svEditarServicio(\''+s.id+'\');return false">✏️ '+cqEsc(s.folio)+'</a>';}).join(' · ')+
+    '. En su periodo no cae ninguno oficial; si fue otro día, ponlo ahí.</div>';
 }
 // Descuento (V0029): el % que ya trae el precio. En Alegra, la línea de jornadas y la de festivos van con el precio de
 // lista y este %; el total no cambia. El complemento no lleva descuento.
 function svDescCampo(pre,g,orig){
   return'<div class="fl"><label>Descuento (%)</label><input type="number" step="0.01" min="0" max="99.99" id="'+pre+'-desc" value="'+cqEsc(Number(g.descuento_pct)?Number(g.descuento_pct):'')+'"><div class="cq-hint">El precio ya lo trae; en Alegra se ve en la columna Descuento. Vacío: sin descuento'+(orig?'<br>'+cqEsc(orig):'')+'</div></div>';
 }
-// Complemento (V0025): monto por jornada y texto. Va dentro del total; en Alegra sale en su propia línea.
-function svCompCampos(pre,g){
-  return'<div class="g4"><div class="fl"><label>Complemento por jornada (IVA incluido)</label><input type="number" step="0.01" min="0" id="'+pre+'-comp" value="'+cqEsc(Number(g.complemento_jornada)?g.complemento_jornada:'')+'"><div class="cq-hint">Ya va dentro del total; en Alegra sale en línea aparte. Vacío: sin complemento</div></div>'+
+// Complemento (V0025): monto por jornada y texto. Se suma al total (22-dic-2026); en Alegra sale en su propia línea.
+function svCompCampos(pre,g,cot){
+  return'<div class="g4"><div class="fl"><label>Complemento por jornada (IVA incluido)</label><input type="number" step="0.01" min="0" id="'+pre+'-comp" value="'+cqEsc(Number(g.complemento_jornada)?g.complemento_jornada:'')+'"><div class="cq-hint">Se suma al total por cada jornada; en Alegra sale en su línea.'+(cot>0?' El monto ya trae '+svM(cot)+' de la cotización: solo se suma la diferencia.':'')+' Vacío: sin complemento</div></div>'+
     '<div class="fl" style="grid-column:span 3"><label>Texto del complemento (descripción de su línea en Alegra)</label><input type="text" maxlength="400" id="'+pre+'-comp-texto" value="'+cqEsc(g.complemento_texto||'')+'" placeholder="Complemento"></div></div>';
 }
 // Partidas de un servicio: con varios perfiles (V0032), las de cada uno con su total.
@@ -5033,7 +5090,7 @@ async function svVerServicio(id,sinScroll){
     (s.estado==='cancelado'?'<div class="aviso-regla">Eliminado: «'+cqEsc(s.motivo_cancelacion||'')+'»</div>':'')+
     (s.periodo_parcial?'<div class="aviso-regla media">Periodo parcial (termina antes del corte): el monto se prorrateó por días.</div>':'')+
     svFicha([['Periodo',svPeriodo(s),true],['Concepto',s.concepto],['Pagador',s.pagador?svPagNom(s.pagador)+' · '+s.pagador.rfc:'—'],
-      ['Partidas',svPartidasServicio(s),true],['Total',svM(s.total)+' <span class="cq-msg">(subtotal '+svM(s.subtotal)+' · IVA '+svM(s.iva)+')</span>',true],
+      ['Partidas',svPartidasServicio(s),true],['Total',svDesglose(s.partidas?s.partidas.map(function(p){return[p,p.recargo_festivo];}):[[s,(s.configuracion||{}).recargo_festivo]])+'<strong>'+svM(s.total)+'</strong> <span class="cq-msg">(subtotal '+svM(s.subtotal)+' · IVA '+svM(s.iva)+')</span>',true],
       ['Factura',svFacturaChip(s)+' <span class="cq-msg">'+svFacturaTexto(s)+'</span>'+(svAlegraLigas(s)?'<div>'+svAlegraLigas(s)+'</div>':''),true]])+
     (s.factura_error?'<div class="aviso-regla">'+cqEsc(s.factura_error)+' <button class="btn btn-ghost btn-sm solo-edita" onclick="svReintentarAlegra(\''+s.id+'\')">↻ Reintentar en Alegra</button></div>':'')+
     svAlegraDifHtml(s)+
@@ -5058,10 +5115,11 @@ async function svEditarServicio(id){
     '<div class="fl"><label>Horas por jornada</label><input type="number" min="1" max="24" id="sv-e-turno" value="'+cqEsc(g.turno_horas)+'"></div></div>'+
     '<div class="g4"><div class="fl"><label>Días de la semana</label><div class="sv-dias">'+SV_DIAS.map(function(x){return'<label><input type="checkbox" class="sv-e-dia" value="'+x[0]+'"'+((g.dias_semana_lista||[]).indexOf(x[0])>=0?' checked':'')+'>'+x[1]+'</label>';}).join('')+'</div><div class="cq-hint">Sin marcar: todos los días</div></div>'+
     '<div class="fl"><label>Cálculo</label><select id="sv-e-calc"><option value="fijo"'+(calc==='fijo'?' selected':'')+'>Monto fijo</option><option value="por_jornada"'+(calc==='por_jornada'?' selected':'')+'>Por jornada</option></select></div>'+
-    '<div class="fl" id="sv-e-monto-w"><label>Monto del servicio (IVA incluido)</label><input type="number" step="0.01" id="sv-e-monto" value="'+(calc==='fijo'?Number(s.total):cqEsc(g.monto_periodo))+'"></div>'+
-    '<div class="fl" id="sv-e-pj-w"><label>Precio por jornada (IVA incluido)</label><input type="number" step="0.01" id="sv-e-pj" value="'+cqEsc(g.precio_jornada||(calc==='por_jornada'?s.precio_unitario:''))+'"></div></div>'+
-    '<div class="g4"><div class="fl"><label>Recargo por festivo (IVA incluido)</label><input type="number" step="0.01" min="0" id="sv-e-rec" value="'+cqEsc(g.recargo_festivo)+'"></div>'+
-    '<div class="fl" style="grid-column:span 2"><label>Pagador (cliente en Alegra)</label><select id="sv-e-pag">'+pags+'</select><div class="cq-hint"><a href="#" class="solo-edita" onclick="svPagadorForm(null,\''+s.id+'\');return false">➕ Otro pagador para este servicio</a></div></div>'+
+    '<div class="fl" id="sv-e-monto-w"><label>Precio del servicio (IVA incluido)</label><input type="number" step="0.01" id="sv-e-monto" value="'+(calc==='fijo'?svPrecioSolo(s,g,svCompCot(r,1)):cqEsc(g.monto_periodo))+'"><div class="cq-hint">Sin el complemento ni los festivos: se suman abajo</div></div>'+
+    '<div class="fl" id="sv-e-pj-w"><label>Precio por jornada (IVA incluido)</label><input type="number" step="0.01" id="sv-e-pj" value="'+svJornadaSola(g,calc,s.precio_unitario,svCompCot(r,1))+'"><div class="cq-hint">Sin el complemento ni los festivos: se suman abajo</div></div></div>'+
+    '<div class="g4"><div class="fl"><label>Recargo por festivo (IVA incluido)</label><input type="number" step="0.01" min="0" id="sv-e-rec" value="'+cqEsc(g.recargo_festivo)+'"><div class="cq-hint">Se suma al total por cada día y sale en su línea en Alegra</div></div>'+
+    svFestCampo('sv-e',g)+
+    '<div class="fl"><label>Pagador (cliente en Alegra)</label><select id="sv-e-pag">'+pags+'</select><div class="cq-hint"><a href="#" class="solo-edita" onclick="svPagadorForm(null,\''+s.id+'\');return false">➕ Otro pagador para este servicio</a></div></div>'+
     svDescCampo('sv-e',g)+'</div>'+
     svCompCampos('sv-e',g)+
     '<div class="fl"><label>Concepto</label><textarea id="sv-e-concepto" rows="2" data-original="'+cqEsc(s.concepto)+'">'+cqEsc(s.concepto)+'</textarea><div class="cq-hint">Si no lo cambias, se actualiza solo con los datos nuevos.</div></div>'+
@@ -5069,7 +5127,8 @@ async function svEditarServicio(id){
     '<div style="display:flex;gap:8px;margin-top:6px"><button class="btn btn-primary btn-sm" onclick="svEditarGuardar()">💾 Guardar cambios</button><button class="btn btn-ghost btn-sm" onclick="svVerServicio(\''+s.id+'\',true)">Cancelar</button></div>'+
     '<div class="aviso-regla" id="sv-s-msg" style="display:none"></div></div>';
   svCalcVis('sv-e');
-  d.querySelectorAll('input,select').forEach(function(e){e.addEventListener('input',svEditarPreviaDiferida);e.addEventListener('change',function(){svCalcVis('sv-e');svEditarPreviaDiferida();});});
+  SV.festRec=[];d.querySelectorAll('input,select').forEach(function(e){if(/^sv-e\d*-rec$/.test(e.id))e.addEventListener('input',function(){SV.festRec.push(e.id.slice(0,-4));});if(/-fest$/.test(e.id))e.addEventListener('input',function(){delete e.dataset.auto;});e.addEventListener('input',svEditarPreviaDiferida);e.addEventListener('change',function(){svCalcVis('sv-e');svEditarPreviaDiferida();});});
+  svEditarPrevia();  // desde que se abre: el total y si en el periodo cae algún festivo oficial
 }
 function svEditarServicioPerfiles(r){
   var s=r.servicio,d=document.getElementById('sv-detalle');
@@ -5085,10 +5144,10 @@ function svEditarServicioPerfiles(r){
       '<div class="fl"><label>Horas por jornada</label><input type="number" min="1" max="24" id="'+o+'-turno" value="'+cqEsc(p.turno_horas)+'"></div>'+
       '<div class="fl"><label>Días de la semana</label><div class="sv-dias">'+SV_DIAS.map(function(x){return'<label><input type="checkbox" class="'+o+'-dia" value="'+x[0]+'"'+((p.dias_semana_lista||[]).indexOf(x[0])>=0?' checked':'')+'>'+x[1]+'</label>';}).join('')+'</div><div class="cq-hint">Sin marcar: todos los días</div></div>'+
       '<div class="fl"><label>Cálculo</label><select id="'+o+'-calc"><option value="fijo"'+(calc==='fijo'?' selected':'')+'>Monto fijo</option><option value="por_jornada"'+(calc==='por_jornada'?' selected':'')+'>Por jornada</option></select></div></div>'+
-      '<div class="g4"><div class="fl" id="'+o+'-monto-w"><label>Monto de este perfil (IVA incluido)</label><input type="number" step="0.01" id="'+o+'-monto" value="'+(calc==='fijo'?Number(p.total):cqEsc(p.monto_periodo))+'"></div>'+
-      '<div class="fl" id="'+o+'-pj-w"><label>Precio por jornada (IVA incluido)</label><input type="number" step="0.01" id="'+o+'-pj" value="'+cqEsc(p.precio_jornada||(calc==='por_jornada'?p.precio_unitario:''))+'"></div>'+
+      '<div class="g4"><div class="fl" id="'+o+'-monto-w"><label>Precio de este perfil (IVA incluido)</label><input type="number" step="0.01" id="'+o+'-monto" value="'+(calc==='fijo'?svPrecioSolo(p,p,svCompCot(r,p.orden)):cqEsc(p.monto_periodo))+'"><div class="cq-hint">Sin el complemento ni los festivos: se suman aparte</div></div>'+
+      '<div class="fl" id="'+o+'-pj-w"><label>Precio por jornada (IVA incluido)</label><input type="number" step="0.01" id="'+o+'-pj" value="'+svJornadaSola(p,calc,p.precio_unitario,svCompCot(r,p.orden))+'"><div class="cq-hint">Sin el complemento ni los festivos: se suman aparte</div></div>'+
       '<div class="fl"><label>Recargo por festivo (IVA incluido)</label><input type="number" step="0.01" min="0" id="'+o+'-rec" value="'+cqEsc(p.recargo_festivo)+'"></div>'+
-      svDescCampo(o,p)+'</div>'+svCompCampos(o,p)+
+      svFestCampo(o,p)+svDescCampo(o,p)+'</div>'+svCompCampos(o,p)+
       '<div class="fl"><label>Concepto de este perfil (su línea en Alegra)</label><input type="text" maxlength="400" id="'+o+'-concepto" data-original="'+cqEsc(p.concepto)+'" value="'+cqEsc(p.concepto)+'"></div>';}).join('')+
     svFaltan(s).map(function(f){var q=((s.configuracion||{}).perfiles_quitados||[]).indexOf(f.orden)>=0;
       return'<div class="fl"><label style="cursor:pointer;text-transform:none"><input type="checkbox" id="sv-e'+f.orden+'-agregar"> Cobrar en este servicio el perfil '+f.orden+' · '+cqEsc(f.concepto)+'</label><div class="cq-hint">'+(q?'Se quitó a mano de este servicio. ':(f.activa?'':'Está en pausa. '))+'Se agrega con su configuración para este periodo; después puedes ajustarlo aquí.</div></div>';}).join('')+
@@ -5097,7 +5156,8 @@ function svEditarServicioPerfiles(r){
     '<div style="display:flex;gap:8px;margin-top:6px"><button class="btn btn-primary btn-sm" onclick="svEditarGuardar()">💾 Guardar cambios</button><button class="btn btn-ghost btn-sm" onclick="svVerServicio(\''+s.id+'\',true)">Cancelar</button></div>'+
     '<div class="aviso-regla" id="sv-s-msg" style="display:none"></div></div>';
   var vis=function(){s.partidas.forEach(function(p){svCalcVis('sv-e'+p.orden);});};vis();
-  d.querySelectorAll('input,select').forEach(function(e){e.addEventListener('input',svEditarPreviaDiferida);e.addEventListener('change',function(){vis();svEditarPreviaDiferida();});});
+  SV.festRec=[];d.querySelectorAll('input,select').forEach(function(e){if(/^sv-e\d*-rec$/.test(e.id))e.addEventListener('input',function(){SV.festRec.push(e.id.slice(0,-4));});if(/-fest$/.test(e.id))e.addEventListener('input',function(){delete e.dataset.auto;});e.addEventListener('input',svEditarPreviaDiferida);e.addEventListener('change',function(){vis();svEditarPreviaDiferida();});});
+  svEditarPrevia();  // desde que se abre: el total y si en el periodo cae algún festivo oficial
 }
 // Perfiles del contrato que no están en el servicio (quitados a mano, en pausa o fuera de sus fechas): se pueden agregar.
 function svFaltan(s){
@@ -5111,24 +5171,27 @@ function svEditarDatos(){
     var o='sv-e'+p.orden,c=document.getElementById(o+'-concepto'),q=document.getElementById(o+'-quitar');
     return{orden:p.orden,quitar:!!(q&&q.checked),perfil:gv(o+'-perfil')||null,turno_horas:cqNum(gv(o+'-turno')),
       dias_semana_lista:Array.from(document.querySelectorAll('.'+o+'-dia:checked')).map(function(e){return e.value;}),calculo:gv(o+'-calc'),
-      monto:cqNum(gv(o+'-monto')),precio_jornada:cqNum(gv(o+'-pj')),recargo_festivo:cqNum(gv(o+'-rec')),
+      monto:cqNum(gv(o+'-monto')),precio_jornada:cqNum(gv(o+'-pj')),recargo_festivo:cqNum(gv(o+'-rec'))||0,festivos:cqNum(gv(o+'-fest')),recargo_suma:true,complemento_incluido:0,
       complemento_jornada:cqNum(gv(o+'-comp'))||0,complemento_texto:gv(o+'-comp-texto'),descuento_pct:cqNum(gv(o+'-desc'))||0,
       concepto:c&&c.value.trim()!==(c.dataset.original||'').trim()?c.value.trim():null};}))};
   return{id:s.id,periodo_inicio:gv('sv-e-ini'),periodo_fin:gv('sv-e-fin'),perfil:gv('sv-e-perfil')||null,turno_horas:cqNum(gv('sv-e-turno')),
     dias_semana_lista:Array.from(document.querySelectorAll('.sv-e-dia:checked')).map(function(e){return e.value;}),calculo:gv('sv-e-calc'),
-    monto:cqNum(gv('sv-e-monto')),precio_jornada:cqNum(gv('sv-e-pj')),recargo_festivo:cqNum(gv('sv-e-rec')),
+    monto:cqNum(gv('sv-e-monto')),precio_jornada:cqNum(gv('sv-e-pj')),recargo_festivo:cqNum(gv('sv-e-rec'))||0,festivos:cqNum(gv('sv-e-fest')),recargo_suma:true,complemento_incluido:0,
     complemento_jornada:cqNum(gv('sv-e-comp'))||0,complemento_texto:gv('sv-e-comp-texto'),descuento_pct:cqNum(gv('sv-e-desc'))||0};
 }
 function svEditarPreviaDiferida(){clearTimeout(SV.prevTimer);SV.prevTimer=setTimeout(svEditarPrevia,350);}
 async function svEditarPrevia(){
   var b=document.getElementById('sv-e-prev');if(!b)return;
-  try{var r=await execSP('rpc_servicio_calcular',svEditarDatos()),c=r.calculo;
+  try{var r=await execSP('rpc_servicio_calcular',svEditarDatos());
+    if(svFestAuto(r))r=await execSP('rpc_servicio_calcular',svEditarDatos());
+    var c=r.calculo;
     b.style.display='';b.className='aviso-regla ok';
-    b.innerHTML='Quedaría: '+(r.partidas?'<br>'+r.partidas.map(function(p){return'<strong>Perfil '+p.orden+'</strong>: '+svPartidasTexto(p,p.complemento_texto)+' = '+svM(p.total);}).join('<br>')+'<br>':svPartidasTexto(c,gv('sv-e-comp-texto'))+' · ')+
-      '<strong>total '+svM(c.total)+'</strong> (antes '+svM(SV.servicio.total)+')';}
+    b.innerHTML='Quedaría: '+(r.partidas?'<br>'+r.partidas.map(function(p){return'<strong>Perfil '+p.orden+'</strong>: '+svPartidasTexto(p,p.complemento_texto)+' = '+svM(p.total);}).join('<br>')+'<br>':svPartidasTexto(c,gv('sv-e-comp-texto'))+'<br>')+
+      svDesglose(r.partidas?r.partidas.map(function(p){return[p,p.recargo_festivo];}):[[c,cqNum(gv('sv-e-rec'))]])+'<strong>total '+svM(c.total)+'</strong> (antes '+svM(SV.servicio.total)+')';}
   catch(e){b.style.display='';b.className='aviso-regla';b.textContent='⚠️ '+e.message;}
 }
 async function svEditarGuardar(){
+  if((SV.festRec||[]).length){clearTimeout(SV.prevTimer);await svEditarPrevia();}  // recién escrito el recargo: primero sus días
   var p=svEditarDatos(),c=document.getElementById('sv-e-concepto');
   p.concepto=c.value.trim()!==(c.dataset.original||'').trim()?c.value.trim():null;
   p.pagador_id=gv('sv-e-pag');
