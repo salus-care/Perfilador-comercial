@@ -453,6 +453,7 @@ body:not(.es-conta) .solo-conta{display:none!important}
 .sv-kpi b{display:block;font-size:1.15rem;color:var(--teal-d);margin-top:3px}
 .sv-kpi span{font-size:.62rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .sv-kpi.alerta b{color:#B23B2B}.sv-kpi.media b{color:#B8780F}
+.ct-legacy{display:inline-block;font-size:.6rem;font-weight:800;letter-spacing:.05em;padding:1px 7px;border-radius:20px;background:#ece3f7;color:#5b2d8c;vertical-align:middle;white-space:nowrap}
 .sv-chip{display:inline-block;font-size:.62rem;font-weight:700;letter-spacing:.04em;padding:2px 8px;border-radius:20px;background:var(--tag-bg);color:var(--teal-d);white-space:nowrap}
 .sv-chip.pendiente,.sv-chip.por_revisar,.sv-chip.por_enviar,.sv-chip.por_facturar,.sv-chip.por_timbrar{background:#FFF3DC;color:#8A5300}
 .sv-chip.pagado,.sv-chip.validado,.sv-chip.timbrada{background:#E3F3EA;color:#22663D}
@@ -1155,6 +1156,7 @@ body:not(.es-conta) .solo-conta{display:none!important}
 <div class="hst-toolbar fijo">
 <input class="hst-search" type="text" id="ct-buscar" placeholder="🔍 Folio, cotización, cliente, paciente…" oninput="ctListarDiferido()">
 <select id="ct-f-estado" onchange="ctListar()" style="width:190px"><option value="">Todas las etapas</option><option value="borrador">Borrador</option><option value="enviado_cincel">Enviado a Cincel</option><option value="enviado_firma">Enviado a firma</option><option value="visto">Visto por el cliente</option><option value="firmado_cliente">Firmado por el cliente</option><option value="aceptado">Aceptado</option><option value="rechazado">Rechazado por un firmante</option><option value="error_envio">Error al enviar</option><option value="cancelado">Cancelado</option></select>
+<select id="ct-f-origen" onchange="ctListar()" style="width:170px" title="Contratos firmados en el sistema anterior (solo lectura)"><option value="">Todos los orígenes</option><option value="legacy">Solo Legacy</option><option value="legacy_incompleto">Legacy: falta información</option><option value="legacy_sin_cobro">Legacy: solo consulta</option><option value="perfilador">Sin Legacy</option></select>
 <select id="ct-f-invasivos" onchange="ctListar()" style="width:260px"><option value="">Invasivos extra: todos</option><option value="por_firmar">💉 Con invasivos extra por firmar</option><option value="con">Con invasivos extra</option></select>
 <span class="f-fecha" title="Fecha de creación (inclusive)">Creado del <input type="date" id="ct-f-desde" onchange="ctListar()"> al <input type="date" id="ct-f-hasta" onchange="ctListar()"></span>
 </div>
@@ -1469,6 +1471,7 @@ body:not(.es-conta) .solo-conta{display:none!important}
 <input class="hst-search" type="text" id="sv-buscar" placeholder="🔍 Folio, contrato, paciente, cliente, pagador, RFC…" oninput="svListarDiferido()">
 <select id="sv-f-estado" onchange="svListar()" style="width:160px"><option value="">Todos los cobros</option><option value="pendiente">Pendientes</option><option value="pagado">Cobrados</option><option value="cancelado">Cancelados</option></select>
 <select id="sv-f-factura" onchange="svListar()" style="width:200px"><option value="">Todas las facturas</option></select>
+<select id="sv-f-origen" onchange="svListar()" style="width:170px" title="Contratos firmados en el sistema anterior"><option value="">Todos los orígenes</option><option value="legacy">Solo Legacy</option><option value="perfilador">Sin Legacy</option></select>
 <label class="cq-check" style="margin:0"><input type="checkbox" id="sv-f-vencidos" onchange="svListar()"> Solo vencidos</label>
 <label class="cq-check" style="margin:0"><input type="checkbox" id="sv-f-alegra" onchange="svListar()"> Solo cambiados en Alegra</label>
 </div>
@@ -1482,7 +1485,7 @@ body:not(.es-conta) .solo-conta{display:none!important}
 <div class="cl-container"><div class="cl-panel">
 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px">
 <div><h2 style="font-family:'DM Serif Display',serif;font-size:1.2rem;color:var(--teal-d)">Cobranza</h2><p style="font-size:.75rem;color:var(--muted);margin-top:2px">Lo que se cobra en el mes, lo cobrado y lo que falta. Aquí el asesor registra los cobros; Contabilidad los valida o los rechaza, factura y timbra.</p></div>
-<div class="sync-caja"><div style="display:flex;gap:8px;align-items:center"><label class="cq-msg">Mes</label><input type="month" id="cb-mes" onchange="cbCargar()" style="width:160px"><button class="btn btn-sm btn-cyan" data-alegra-btn onclick="alegraActualizar()"><span class="sync-ico">↻</span> Actualizar</button></div><span class="firma-sync" data-alegra-sync></span></div>
+<div class="sync-caja"><div style="display:flex;gap:8px;align-items:center"><label class="cq-msg">Mes</label><input type="month" id="cb-mes" onchange="cbCargar()" style="width:160px"><select id="cb-f-origen" onchange="cbCargar()" style="width:170px;text-transform:none;letter-spacing:0" title="Contratos firmados en el sistema anterior"><option value="">Todos los orígenes</option><option value="legacy">Solo Legacy</option><option value="perfilador">Sin Legacy</option></select><button class="btn btn-sm btn-cyan" data-alegra-btn onclick="alegraActualizar()"><span class="sync-ico">↻</span> Actualizar</button></div><span class="firma-sync" data-alegra-sync></span></div>
 </div>
 <div class="sv-kpis" id="cb-kpis"></div>
 <div id="cb-marcas"></div>
@@ -4512,8 +4515,96 @@ async function ctEliminar(){
 }
 async function ctAbrir(id){
   try{var r=await execSP('rpc_contrato_obtener',{id:id});}catch(e){showToast('⚠️ '+e.message,'err');return;}
+  if(r.contrato&&r.contrato.legacy){ctLegacyVer(r.contrato);return;}  // firmado en el sistema anterior: solo lectura
   if(CT.sucio&&CT.id!==id&&!confirm('Hay cambios sin guardar en el contrato abierto. ¿Descartarlos?'))return;
   ctCargar(r);var p=document.getElementById('ct-panel');p.style.display='';p.scrollIntoView({behavior:'smooth',block:'start'});
+}
+// ── Contrato Legacy (V0035): firmado en el sistema anterior y cargado desde la plantilla de migración. Solo se ve lo que
+// se capturó; no se edita ni se envía a firma. Su servicio (configuración, pagadores, cobros y facturas) se maneja en Servicios.
+function ctLegacyEtiqueta(k){return(k.legacy_pendientes||[]).length?' <span class="ct-legacy" style="background:#FFE9C2;color:#8A5300" title="'+cqEsc(k.legacy_pendientes.join(' · '))+'">Falta información</span>':k.legacy_sin_cobro?' <span class="ct-legacy" style="background:#e6e9ee;color:#475063" title="No genera servicios ni cobros">Solo consulta</span>':'';}
+function ctLegacyVer(k){
+  LG=k;var pend=k.legacy_pendientes||[],conServicio=!pend.length&&!k.legacy_sin_cobro;
+  var d=k.legacy_datos||{},fila=function(x){return'<tr><th>'+cqEsc(x[0])+'</th><td>'+cqEsc(x[1]==null||x[1]===''?'—':String(x[1]))+'</td></tr>';};
+  var campos=(d.campos||[]).filter(function(x){return x[1]!=null&&x[1]!=='';});
+  var perfiles=d.perfiles||[];
+  var cab=perfiles.length?perfiles[0].map(function(x){return x[0];}):[];
+  var h='<div class="aviso-regla" style="margin-bottom:10px;background:#f6f1fc;border-color:#d9c8ef;color:#3d2160"><span class="ct-legacy">Legacy</span> Contrato firmado en el sistema anterior (ID legacy <strong>'+cqEsc(k.legacy_id||'—')+'</strong>). '+
+    'Abajo está lo que se capturó al migrarlo; no se envía a firma.'+(conServicio?' Su configuración, pagadores, cobros y facturas se manejan en Servicios y Cobranza, igual que los demás.':'')+'</div>'+
+    (pend.length?'<div class="aviso-regla media"><strong>Falta información: este contrato todavía no se cobra.</strong><ul style="margin:6px 0 0 18px">'+pend.map(function(x){return'<li>'+cqEsc(x)+'</li>';}).join('')+'</ul></div>':
+      k.legacy_sin_cobro?'<div class="aviso-regla media"><strong>Solo consulta:</strong> no genera servicios ni cobros.</div>':'')+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">'+(conServicio?'<button class="btn btn-primary btn-sm" onclick="cqCerrarModal();svAbrirContrato(\''+k.id+'\')">💳 Ver su servicio</button>':
+      '<button class="btn btn-primary btn-sm solo-edita" onclick="ctLegacyEditar()">✏️ '+(pend.length?'Completar datos':'Cambiar')+'</button>')+'</div>'+
+    (d.completado?'<div class="cq-msg" style="margin-bottom:8px">Datos completados a mano por '+cqEsc(d.completado.por||'')+' el '+svF(d.completado.en)+'. Abajo se ve lo que traía el Excel.</div>':'')+
+    '<div class="sec-lbl">Datos del contrato</div><table class="cq-lista sv-ficha"><tbody>'+
+    fila(['Folio en el Perfilador',k.folio])+fila(['ID legacy',k.legacy_id])+campos.map(fila).join('')+'</tbody></table>'+
+    (perfiles.length?'<div class="sec-lbl" style="margin-top:12px">'+(perfiles.length>1?'Perfiles ('+perfiles.length+')':'Perfil')+'</div><div style="overflow-x:auto"><table class="cq-lista"><thead><tr>'+
+      cab.map(function(c){return'<th>'+cqEsc(c)+'</th>';}).join('')+'</tr></thead><tbody>'+
+      perfiles.map(function(f){return'<tr>'+f.map(function(x){return'<td>'+cqEsc(x[1]==null||x[1]===''?'—':String(x[1]))+'</td>';}).join('')+'</tr>';}).join('')+'</tbody></table></div>':'')+
+    '<div class="cq-msg" style="margin-top:10px">Cargado el '+(k.legacy_importado_en?new Date(k.legacy_importado_en).toLocaleString('es-MX',{dateStyle:'short',timeStyle:'short'}):'—')+
+    (d.archivo?' desde «'+cqEsc(d.archivo)+'»'+(d.filas&&d.filas.length?' (fila'+(d.filas.length>1?'s ':' ')+d.filas.join(', ')+')':''):'')+'.</div>';
+  document.getElementById('cq-modal-title').textContent=k.folio+' · Legacy';
+  document.getElementById('cq-modal-body').innerHTML=h;
+  document.getElementById('cq-modal').classList.add('open');
+}
+// Completar a mano un Legacy sin servicio (V0038): le falta información para cobrarse o quedó solo para consulta. Se puede
+// guardar aunque siga faltando algo; cuando ya no falta nada nace su servicio y desde ahí se maneja en Servicios.
+var LG=null;
+function ctLegacyPerfil(f,i){f=f||{};
+  return'<div class="lg-perfil" style="border:1px solid #d9c8ef;border-radius:10px;padding:10px 12px;margin-bottom:8px">'+
+    '<div style="display:flex;justify-content:space-between;align-items:center"><strong>Perfil</strong><button class="btn btn-ghost btn-sm" onclick="ctLegacyPerfilQuitar(this)">Quitar</button></div>'+
+    '<div class="g3"><div class="fl"><label>Perfil</label><select class="lg-perf">'+svOpts(SV_PERFIL,f.perfil,'—')+'</select></div>'+
+    '<div class="fl"><label>Horas por jornada</label><select class="lg-horas">'+svOpts([['8','8 h'],['12','12 h'],['16','16 h'],['24','24 h']].map(function(x){return[x[0],x[1]];}),f.turno_horas==null?null:String(f.turno_horas),'—')+'</select></div>'+
+    '<div class="fl"><label>Precio con IVA</label><input type="number" step="0.01" min="0" class="lg-precio" value="'+cqEsc(f.precio==null?'':f.precio)+'"></div></div>'+
+    '<div class="fl"><label>Días de la semana</label><div class="sv-dias">'+SV_DIAS.map(function(d){return'<label><input type="checkbox" class="lg-dia" value="'+d[0]+'"'+((f.dias||[]).indexOf(d[0])>=0?' checked':'')+'>'+d[1]+'</label>';}).join('')+'</div></div>'+
+    '<div class="g3"><div class="fl"><label>Recargo por festivo</label><input type="number" step="0.01" min="0" class="lg-rec" value="'+cqEsc(f.recargo_festivo==null?'':f.recargo_festivo)+'"><div class="cq-hint">Solo por jornadas</div></div>'+
+    '<div class="fl"><label>Jornadas contratadas</label><input type="number" min="1" class="lg-jorn" value="'+cqEsc(f.jornadas==null?'':f.jornadas)+'"><div class="cq-hint">Solo jornadas con pago único</div></div>'+
+    '<div class="fl"><label>Inicio de este perfil</label><input type="date" class="lg-desde" value="'+cqEsc(f.desde||'')+'"><div class="cq-hint">Solo si empieza después que los demás</div></div></div>'+
+    '<div class="fl"><label>Concepto en la factura</label><input type="text" class="lg-concepto" value="'+cqEsc(f.concepto||'')+'"></div></div>';
+}
+function ctLegacyPerfilAgregar(){
+  if(document.querySelectorAll('.lg-perfil').length>=4){alert('Un contrato lleva hasta 4 perfiles.');return;}
+  document.getElementById('lg-perfiles').insertAdjacentHTML('beforeend',ctLegacyPerfil({}));
+}
+function ctLegacyPerfilQuitar(b){if(document.querySelectorAll('.lg-perfil').length<2){alert('El contrato necesita al menos un perfil.');return;}b.closest('.lg-perfil').remove();}
+function ctLegacyVis(){
+  var f=document.getElementById('lg-fiscal'),c=document.getElementById('lg-cobro');
+  if(f)f.style.display=gv('lg-factura')==='true'?'':'none';if(c)c.style.display=gv('lg-cobra')==='no'?'none':'';
+}
+function ctLegacyEditar(){
+  var k=LG,d=k.legacy_entrada||{},g=d.pagador||{},c=d.cliente||{},p=d.paciente||{};
+  var campo=function(id,t,v,tipo,ayuda){return'<div class="fl"><label>'+t+'</label><input type="'+(tipo||'text')+'" id="'+id+'" value="'+cqEsc(v==null?'':v)+'">'+(ayuda?'<div class="cq-hint">'+ayuda+'</div>':'')+'</div>';};
+  var nombres=!c.nombres||!c.apellido_paterno||!p.nombres||!p.apellidos;
+  document.getElementById('cq-modal-body').innerHTML='<div class="aviso-regla media"><strong>'+((k.legacy_pendientes||[]).length?'Falta información.':'Solo consulta.')+'</strong> '+(k.legacy_sin_cobro&&!(k.legacy_pendientes||[]).length?'Si se va a cobrar aquí, elige «Sí» y llena sus datos. ':'')+'Llena lo que sepas y guarda; lo demás puede quedar para después. El contrato no se cobra hasta que esté completo.'+
+    ((k.legacy_pendientes||[]).length?'<ul style="margin:6px 0 0 18px">'+k.legacy_pendientes.map(function(x){return'<li>'+cqEsc(x)+'</li>';}).join('')+'</ul>':'')+'</div>'+
+    (nombres?'<div class="sec-lbl">Cliente y paciente</div><div class="g4">'+campo('lg-c-nom','Nombre(s) del cliente',c.nombres)+campo('lg-c-ap','Apellido paterno',c.apellido_paterno)+campo('lg-p-nom','Nombre(s) del paciente',p.nombres)+campo('lg-p-ap','Apellidos del paciente',p.apellidos)+'</div>':'')+
+    '<div class="fl"><label>¿Se cobra en el Perfilador?</label><select id="lg-cobra" onchange="ctLegacyVis()"><option value="si">Sí</option><option value="no"'+(k.legacy_sin_cobro?' selected':'')+'>No, solo para consulta</option></select></div>'+
+    '<div id="lg-cobro"><div class="sec-lbl">Cobro</div><div class="g4"><div class="fl"><label>Modalidad</label><select id="lg-mod">'+svOpts([['membresia','Membresía'],['jornadas','Jornadas']],d.modalidad,'—')+'</select></div>'+
+    '<div class="fl"><label>Periodicidad</label><select id="lg-per">'+svOpts(SV_PERIODICIDAD,d.periodicidad,'—')+'</select></div>'+
+    campo('lg-corte','Fecha de corte',d.primer_periodo,'date','Primer día que se cobra aquí')+campo('lg-fin','Fin del contrato',d.fecha_fin,'date','Obligatorio con pago único')+'</div>'+
+    '<div class="sec-lbl">Perfiles</div><div id="lg-perfiles">'+((d.perfiles||[]).length?d.perfiles:[{}]).map(ctLegacyPerfil).join('')+'</div><button class="btn btn-ghost btn-sm" onclick="ctLegacyPerfilAgregar()">➕ Agregar perfil</button>'+
+    '<div class="sec-lbl" style="margin-top:12px">Factura</div><div class="fl"><label>¿A nombre de quién?</label><select id="lg-factura" onchange="ctLegacyVis()"><option value="">—</option><option value="false"'+(d.factura===false?' selected':'')+'>Público en general (no requiere factura)</option><option value="true"'+(d.factura===true?' selected':'')+'>A una persona o empresa (con su RFC)</option></select></div>'+
+    '<div id="lg-fiscal"><div class="g3">'+campo('lg-rfc','RFC',g.rfc)+campo('lg-rs','Razón social',g.nombre)+campo('lg-cp','C.P. fiscal',g.cp_fiscal)+'</div>'+
+    '<div class="g3"><div class="fl"><label>Régimen fiscal</label><select id="lg-reg">'+svOpts(SAT_REGIMEN,g.regimen_fiscal,'—')+'</select></div><div class="fl"><label>Uso del CFDI</label><select id="lg-uso">'+svOpts(SAT_USO,g.uso_cfdi,'—')+'</select></div>'+campo('lg-correo','Correo de facturación',g.correo)+'</div></div></div>'+
+    '<div style="display:flex;gap:8px;margin-top:12px"><button class="btn btn-primary btn-sm" id="lg-guardar" onclick="ctLegacyGuardar()">💾 Guardar</button><button class="btn btn-ghost btn-sm" onclick="ctLegacyVer(LG)">Cancelar</button></div><div class="aviso-regla" id="lg-msg" style="display:none"></div>';
+  ctLegacyVis();
+}
+async function ctLegacyGuardar(){
+  var cobra=gv('lg-cobra')!=='no',m={sin_cobro:!cobra};
+  if(document.getElementById('lg-c-nom')){m.cliente={nombres:gv('lg-c-nom'),apellido_paterno:gv('lg-c-ap')};m.paciente={nombres:gv('lg-p-nom'),apellidos:gv('lg-p-ap')};}
+  if(cobra){
+    m.modalidad=gv('lg-mod')||null;m.periodicidad=gv('lg-per')||null;m.primer_periodo=gv('lg-corte')||null;m.fecha_fin=gv('lg-fin')||null;
+    m.factura=gv('lg-factura')===''?null:gv('lg-factura')==='true';
+    if(m.factura)m.pagador={rfc:gv('lg-rfc').replace(/\s/g,'').toUpperCase(),nombre:gv('lg-rs'),cp_fiscal:gv('lg-cp'),regimen_fiscal:gv('lg-reg'),uso_cfdi:gv('lg-uso'),correo:gv('lg-correo')};
+    m.perfiles=Array.from(document.querySelectorAll('.lg-perfil')).map(function(e){var q=function(c){return e.querySelector(c).value.trim();};
+      return{perfil:q('.lg-perf')||null,turno_horas:cqNum(q('.lg-horas')),dias:Array.from(e.querySelectorAll('.lg-dia:checked')).map(function(x){return x.value;}),precio:cqNum(q('.lg-precio')),
+        recargo_festivo:cqNum(q('.lg-rec')),jornadas:cqNum(q('.lg-jorn')),desde:q('.lg-desde')||null,concepto:q('.lg-concepto')||null};});
+    if(!confirm('Si ya no falta nada, se crea su primer servicio y se empieza a cobrar desde la fecha de corte ('+(m.primer_periodo?svF(m.primer_periodo):'sin fecha')+'). ¿Guardar?'))return;
+  }
+  var b=document.getElementById('lg-guardar');b.disabled=true;
+  try{
+    var r=await execSP('rpc_legacy_completar',{id:LG.id,cambios:m});ctLegacyVer(r.contrato);ctListar();
+    showToast(r.servicio_id?'✓ Contrato completo: ya tiene su primer servicio':m.sin_cobro?'✓ Guardado: queda solo para consulta':'✓ Guardado: todavía falta información');
+  }catch(e){b.disabled=false;svAviso('lg-msg','⚠️ '+e.message);}
 }
 // ── Firma del contrato en Cincel (misma Lambda que la cotización, tipo "contrato") ──
 function ctFirmaTexto(k){
@@ -4684,12 +4775,12 @@ async function ctListar(){
   if(!SP_URL){box.innerHTML='<div class="cq-vacio">🔌 Sin conexión a la base de datos.</div>';return;}
   if(!firmaActualizarEstados())firmaResumen();
   try{
-    var r=await execSP('rpc_contrato_listar',{q:gv('ct-buscar'),etapa:gv('ct-f-estado'),invasivos:gv('ct-f-invasivos'),
+    var r=await execSP('rpc_contrato_listar',{q:gv('ct-buscar'),etapa:gv('ct-f-estado'),invasivos:gv('ct-f-invasivos'),origen:gv('ct-f-origen'),
       desde:gv('ct-f-desde'),hasta:gv('ct-f-hasta'),limite:500});
     dlFilas('ct',r.contratos);
     if(!r.contratos.length){box.innerHTML='<div class="cq-vacio">No hay contratos con ese filtro. Crea uno con «➕ Nuevo contrato».</div>';return;}
     box.innerHTML='<table class="cq-lista"><thead><tr>'+dlTh('ct')+'<th>Folio</th><th>Cliente</th><th>Paciente</th><th>Cotización</th><th>Marca</th><th>Inicio</th><th>Precio</th><th>Estado</th><th>Faltan</th><th>Avisos</th><th>Creado · actualizado</th></tr></thead><tbody>'+
-      r.contratos.map(function(k){return'<tr class="fila" onclick="ctAbrir(\''+k.id+'\')">'+dlTd('ct',k)+'<td><strong>'+cqEsc(k.folio)+'</strong><div class="cq-msg">'+cqEsc(k.creado_por||'')+'</div>'+((k.invasivos||{}).total?'<div class="cq-msg">💉 '+k.invasivos.total+' invasivo(s) extra · '+k.invasivos.firmados+' firmado(s)'+(k.invasivos.por_firmar?' · <strong>'+k.invasivos.por_firmar+' por firmar</strong>':'')+'</div>':'')+'</td><td>'+cqEsc(k.cliente||'—')+'</td><td>'+cqEsc(k.paciente||'—')+'</td><td>'+(k.cotizacion_folio?cqEsc(k.cotizacion_folio)+' <span class="cq-estado etapa-'+cqEsc(k.cotizacion_etapa||k.cotizacion_estado)+'">'+cqEsc(k.cotizacion_etapa_nombre||k.cotizacion_estado)+'</span>':'<span class="cq-msg">sin cotización</span>')+'</td><td>'+cqEsc(k.marca_nombre||'—')+'</td><td>'+(k.fecha_inicio?new Date(k.fecha_inicio+'T12:00').toLocaleDateString('es-MX'):'—')+'</td><td>'+(k.precio_acordado!=null?'$'+cqMoneda(k.precio_acordado):'—')+'</td><td>'+etapaBadge(k)+apBadgeLista(k.aprobacion)+'</td><td>'+(k.faltantes?'<span class="sev-media">'+k.faltantes+'</span>':'<span class="cq-ok">0</span>')+'</td><td>'+(k.advertencias?'<span class="sev-media">'+k.advertencias+'</span>':'0')+'</td><td class="cq-msg">'+dlFechas(k,'Creado')+'</td></tr>';}).join('')+'</tbody></table>';
+      r.contratos.map(function(k){return'<tr class="fila" onclick="ctAbrir(\''+k.id+'\')">'+dlTd('ct',k)+'<td><strong>'+cqEsc(k.folio)+'</strong>'+(k.legacy?' <span class="ct-legacy" title="Firmado en el sistema anterior: solo lectura">Legacy</span>'+ctLegacyEtiqueta(k)+'<div class="cq-msg">ID legacy: '+cqEsc(k.legacy_id||'—')+'</div>':'')+'<div class="cq-msg">'+cqEsc(k.creado_por||'')+'</div>'+((k.invasivos||{}).total?'<div class="cq-msg">💉 '+k.invasivos.total+' invasivo(s) extra · '+k.invasivos.firmados+' firmado(s)'+(k.invasivos.por_firmar?' · <strong>'+k.invasivos.por_firmar+' por firmar</strong>':'')+'</div>':'')+'</td><td>'+cqEsc(k.cliente||'—')+'</td><td>'+cqEsc(k.paciente||'—')+'</td><td>'+(k.cotizacion_folio?cqEsc(k.cotizacion_folio)+' <span class="cq-estado etapa-'+cqEsc(k.cotizacion_etapa||k.cotizacion_estado)+'">'+cqEsc(k.cotizacion_etapa_nombre||k.cotizacion_estado)+'</span>':'<span class="cq-msg">sin cotización</span>')+'</td><td>'+cqEsc(k.marca_nombre||'—')+'</td><td>'+(k.fecha_inicio?new Date(k.fecha_inicio+'T12:00').toLocaleDateString('es-MX'):'—')+'</td><td>'+(k.precio_acordado!=null?'$'+cqMoneda(k.precio_acordado):'—')+'</td><td>'+etapaBadge(k)+apBadgeLista(k.aprobacion)+'</td><td>'+(k.legacy&&!k.faltantes?'—':k.faltantes?'<span class="sev-media">'+k.faltantes+'</span>':'<span class="cq-ok">0</span>')+'</td><td>'+(k.legacy?'—':k.advertencias?'<span class="sev-media">'+k.advertencias+'</span>':'0')+'</td><td class="cq-msg">'+dlFechas(k,'Creado')+'</td></tr>';}).join('')+'</tbody></table>';
   }catch(e){box.innerHTML='<div class="cq-vacio">⚠️ '+cqEsc(e.message)+'</div>';}
 }
 document.addEventListener('input',function(ev){var p=document.getElementById('ct-panel');if(!p||!p.contains(ev.target)||CT.cargando)return;
@@ -4824,14 +4915,14 @@ async function svListar(){
   document.getElementById('sv-vista-lista').style.display='';document.getElementById('sv-vista-contrato').style.display='none';
   if(!SP_URL){box.innerHTML='<div class="cq-vacio">🔌 Sin conexión a la base de datos.</div>';return;}
   try{
-    var r=await execSP('rpc_servicio_listar',{q:gv('sv-buscar'),marca:'scs',estado:gv('sv-f-estado'),factura_estado:gv('sv-f-factura'),
+    var r=await execSP('rpc_servicio_listar',{q:gv('sv-buscar'),marca:'scs',estado:gv('sv-f-estado'),factura_estado:gv('sv-f-factura'),origen:gv('sv-f-origen'),
       vencidos:document.getElementById('sv-f-vencidos').checked,alegra_cambiado:document.getElementById('sv-f-alegra').checked,limite:500});
     var si=document.getElementById('sv-sin-iniciar');
-    si.innerHTML=r.sin_iniciar.length?'<details class="aviso-regla media"><summary style="cursor:pointer"><strong>'+r.sin_iniciar.length+' contrato(s) firmado(s) sin servicio.</strong> Se firmaron antes de este módulo: inícialos para generar su primer servicio.</summary>'+
+    si.innerHTML=r.sin_iniciar.length&&gv('sv-f-origen')!=='legacy'?'<details class="aviso-regla media"><summary style="cursor:pointer"><strong>'+r.sin_iniciar.length+' contrato(s) firmado(s) sin servicio.</strong> Se firmaron antes de este módulo: inícialos para generar su primer servicio.</summary>'+
       '<table class="cq-lista" style="margin-top:6px"><tbody>'+r.sin_iniciar.map(function(k){return'<tr><td><strong>'+cqEsc(k.folio)+'</strong></td><td>'+cqEsc(k.paciente||'—')+'</td><td>'+cqEsc(k.cliente||'—')+'</td><td>'+svM(k.total)+'</td><td class="cq-msg">Firmado '+svF(k.firmado_en)+'</td><td><button class="btn btn-sm btn-primary solo-edita" onclick="svIniciar(\''+k.id+'\')">▶ Iniciar servicio</button></td></tr>';}).join('')+'</tbody></table></details>':'';
     if(!r.servicios.length){box.innerHTML='<div class="cq-vacio">No hay servicios con ese filtro. Nacen cuando se firma un contrato de Salus.</div>';return;}
     box.innerHTML='<table class="cq-lista"><thead><tr><th>Servicio</th><th>Contrato</th><th>Paciente</th><th>Pagador</th><th>Periodo</th><th>Total</th><th>Cobrado</th><th>Saldo</th><th>Cobro</th><th>Factura</th></tr></thead><tbody>'+
-      r.servicios.map(function(s){return'<tr class="fila" onclick="svAbrirContrato(\''+s.contrato_id+'\',\''+s.id+'\')"><td><strong>'+cqEsc(s.folio)+'</strong><div class="cq-msg">#'+s.numero+' · '+cqEsc((s.marca||'').toUpperCase())+(s.origen==='manual'?' · manual':'')+'</div></td><td>'+cqEsc(s.contrato_folio)+'<div class="cq-msg">'+cqEsc(s.asesor||'')+'</div></td><td>'+cqEsc(s.paciente||'—')+'</td><td>'+cqEsc(s.pagador?svPagNom(s.pagador):'—')+(s.pagador&&s.pagador.faltantes.length?'<div class="sev-media" style="font-size:.66rem">Faltan datos fiscales</div>':'')+'</td><td>'+svPeriodo(s)+(s.periodo_parcial?'<div class="cq-msg">periodo parcial</div>':'')+'</td><td>'+svM(s.total)+'</td><td>'+svM(s.cobrado)+(Number(s.por_revisar)?'<div class="sev-media" style="font-size:.66rem">'+svM(s.por_revisar)+' por revisar</div>':'')+'</td><td>'+(s.estado==='cancelado'?'—':svM(s.saldo))+'</td><td>'+svChip(s.vencido?'cancelado':s.estado,s.vencido?'Vencido':SV_ESTADO[s.estado])+'</td><td>'+svFacturaChip(s)+'<div>'+svAlegraLigas(s)+'</div></td></tr>';}).join('')+'</tbody></table>';
+      r.servicios.map(function(s){return'<tr class="fila" onclick="svAbrirContrato(\''+s.contrato_id+'\',\''+s.id+'\')"><td><strong>'+cqEsc(s.folio)+'</strong><div class="cq-msg">#'+s.numero+' · '+cqEsc((s.marca||'').toUpperCase())+(s.origen==='manual'?' · manual':'')+'</div></td><td>'+cqEsc(s.contrato_folio)+(s.contrato_legacy?' <span class="ct-legacy">Legacy</span>':'')+'<div class="cq-msg">'+cqEsc(s.asesor||'')+'</div></td><td>'+cqEsc(s.paciente||'—')+'</td><td>'+cqEsc(s.pagador?svPagNom(s.pagador):'—')+(s.pagador&&s.pagador.faltantes.length?'<div class="sev-media" style="font-size:.66rem">Faltan datos fiscales</div>':'')+'</td><td>'+svPeriodo(s)+(s.periodo_parcial?'<div class="cq-msg">periodo parcial</div>':'')+'</td><td>'+svM(s.total)+'</td><td>'+svM(s.cobrado)+(Number(s.por_revisar)?'<div class="sev-media" style="font-size:.66rem">'+svM(s.por_revisar)+' por revisar</div>':'')+'</td><td>'+(s.estado==='cancelado'?'—':svM(s.saldo))+'</td><td>'+svChip(s.vencido?'cancelado':s.estado,s.vencido?'Vencido':SV_ESTADO[s.estado])+'</td><td>'+svFacturaChip(s)+'<div>'+svAlegraLigas(s)+'</div></td></tr>';}).join('')+'</tbody></table>';
   }catch(e){svErr(box,e);}
 }
 async function svIniciar(id){
@@ -4871,8 +4962,8 @@ function svMostrarContrato(r,servicioId){
   document.getElementById('sv-vista-lista').style.display='none';var v=document.getElementById('sv-vista-contrato');v.style.display='';
   var k=r.contrato,g=r.configuracion;
   var h='<div style="display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" onclick="svVolver()">← Todos los servicios</button>'+
-    '<button class="btn btn-ghost btn-sm" onclick="setMode(\'k\');ctAbrir(\''+k.id+'\')">📝 Abrir contrato</button></div>'+
-    '<div class="cq-card" style="margin-top:0"><div class="cq-head"><div><div class="cq-title">💳 '+cqEsc(k.folio)+'</div><div class="cq-sub">'+cqEsc(k.paciente||'—')+' · contrató '+cqEsc(k.cliente||'—')+' · '+cqEsc((k.marca||'').toUpperCase())+(k.cotizacion_folio?' · '+cqEsc(k.cotizacion_folio):'')+'</div></div>'+
+    '<button class="btn btn-ghost btn-sm" onclick="setMode(\'k\');ctAbrir(\''+k.id+'\')">📝 '+(k.legacy?'Ver contrato Legacy':'Abrir contrato')+'</button></div>'+
+    '<div class="cq-card" style="margin-top:0"><div class="cq-head"><div><div class="cq-title">💳 '+cqEsc(k.folio)+(k.legacy?' <span class="ct-legacy" title="ID legacy '+cqEsc(k.legacy_id||'')+'">Legacy</span>':'')+'</div><div class="cq-sub">'+cqEsc(k.paciente||'—')+' · contrató '+cqEsc(k.cliente||'—')+' · '+cqEsc((k.marca||'').toUpperCase())+(k.cotizacion_folio?' · '+cqEsc(k.cotizacion_folio):'')+'</div></div>'+
     '<div class="cq-folio">'+svM(k.total)+'<span class="cq-msg">'+svF(k.fecha_inicio)+' → '+svF(k.fecha_termino)+(k.jornadas_contratadas?' · '+Number(k.jornadas_contratadas)+' jornadas':'')+'</span></div></div>';
   if(!g){h+='<div class="aviso-regla media">Este contrato aún no tiene servicio. <button class="btn btn-sm btn-primary solo-edita" onclick="svIniciar(\''+k.id+'\')">▶ Iniciar servicio</button></div></div>';v.innerHTML=h;return;}
   h+='<div class="sec-lbl">Configuración del servicio · con ella se generan los siguientes servicios (el contrato no se modifica)</div>'+
@@ -5403,7 +5494,7 @@ function svFilaCobro(c,servicioId,conServicio,soloLectura){
   var ev=(c.evidencia||[]).map(function(e){return e.url?'<a href="'+cqEsc(e.url)+'" target="_blank" rel="noopener">📎 '+cqEsc(e.nombre||'comprobante')+'</a>':cqEsc(e.nombre||'');}).join(' ');
   var acc=soloLectura?null:c.estado==='por_revisar'?'<button class="btn btn-primary btn-sm solo-conta" onclick="svCobroRevisar(\''+c.id+'\',\'validar\')">✓ Validar</button> <button class="btn btn-ghost btn-sm solo-conta" onclick="svCobroRevisar(\''+c.id+'\',\'rechazar\')">✖ Rechazar</button>'
     :'<button class="btn btn-ghost btn-sm solo-conta" title="Volver a «por revisar»" onclick="svCobroRevisar(\''+c.id+'\',\'reabrir\')">↺</button>';
-  return'<tr>'+(conServicio?'<td><a href="#" onclick="svAbrirContrato(\''+c.contrato_id+'\',\''+c.servicio_id+'\');return false"><strong>'+cqEsc(c.servicio_folio)+'</strong></a><div class="cq-msg">'+cqEsc(c.contrato_folio)+' · '+cqEsc(c.paciente||'')+'</div></td>':'')+
+  return'<tr>'+(conServicio?'<td><a href="#" onclick="svAbrirContrato(\''+c.contrato_id+'\',\''+c.servicio_id+'\');return false"><strong>'+cqEsc(c.servicio_folio)+'</strong></a><div class="cq-msg">'+cqEsc(c.contrato_folio)+(c.contrato_legacy?' <span class="ct-legacy">Legacy</span>':'')+' · '+cqEsc(c.paciente||'')+'</div></td>':'')+
     '<td><strong>'+cqEsc(c.folio)+'</strong></td><td>'+svF(c.fecha_pago)+'</td><td>'+cqEsc(svNombre(SAT_FORMA,c.forma_pago))+'</td><td>'+svM(c.monto)+'</td><td>'+cqEsc(c.pagador||'—')+'</td>'+
     '<td>'+cqEsc(c.referencia||'')+(ev?'<div>'+ev+'</div>':'')+(c.notas?'<div class="cq-msg">'+cqEsc(c.notas)+'</div>':'')+'</td>'+
     '<td>'+svChip(c.estado,SV_COBRO[c.estado])+(c.motivo_rechazo?'<div class="sev-alta" style="font-size:.66rem">'+cqEsc(c.motivo_rechazo)+'</div>':'')+'</td>'+
@@ -5527,7 +5618,7 @@ async function cbCargar(){
   var k=document.getElementById('cb-kpis');
   if(!SP_URL){k.innerHTML='<div class="cq-vacio">🔌 Sin conexión a la base de datos.</div>';return;}
   try{
-    var r=await execSP('rpc_cobranza_resumen',{mes:m.value}),t=r.totales;
+    var r=await execSP('rpc_cobranza_resumen',{mes:m.value,origen:gv('cb-f-origen')}),t=r.totales;
     k.innerHTML='<div class="sv-kpi"><span>Por cobrar en el mes</span><b>'+svM(t.por_cobrar)+'</b><div class="cq-msg">'+t.servicios+' servicio(s)</div></div>'+
       '<div class="sv-kpi"><span>Cobrado (validado)</span><b>'+svM(t.cobrado)+'</b></div>'+
       '<div class="sv-kpi media"><span>Por revisar</span><b>'+svM(r.cobros_por_revisar.monto)+'</b><div class="cq-msg">'+r.cobros_por_revisar.cobros+' cobro(s), de cualquier mes</div></div>'+
@@ -5540,15 +5631,15 @@ async function cbCargar(){
     cbPorCobrar();cbBandeja();cbBorradores();cbCortesMs();
   }catch(e){svErr(k,e);}
 }
-function cbVerVencidos(){setMode('s');document.getElementById('sv-f-vencidos').checked=true;svListar();}
+function cbVerVencidos(){setMode('s');document.getElementById('sv-f-vencidos').checked=true;cqSet('sv-f-origen',gv('cb-f-origen'));svListar();}
 function cbPorCobrarDiferido(){clearTimeout(CB.timer);CB.timer=setTimeout(cbPorCobrar,300);}
 async function cbPorCobrar(){
   var b=document.getElementById('cb-porcobrar');if(!b)return;
   try{
-    var r=await execSP('rpc_servicio_listar',{estado:'pendiente',q:gv('cb-pc-buscar'),limite:300});
+    var r=await execSP('rpc_servicio_listar',{estado:'pendiente',q:gv('cb-pc-buscar'),origen:gv('cb-f-origen'),limite:300});
     b.innerHTML=r.servicios.length?'<table class="cq-lista"><thead><tr><th>Servicio</th><th>Paciente</th><th>Pagador</th><th>Periodo</th><th>Total</th><th>Cobrado</th><th>Saldo</th><th>Factura</th><th></th></tr></thead><tbody>'+
       r.servicios.map(function(s){var disp=Number(s.total)-Number(s.cobrado)-Number(s.por_revisar);
-        return'<tr id="cb-fila-'+s.id+'"><td><a href="#" onclick="svAbrirContrato(\''+s.contrato_id+'\',\''+s.id+'\');return false"><strong>'+cqEsc(s.folio)+'</strong></a><div class="cq-msg">'+cqEsc(s.contrato_folio)+(s.vencido?' · <span class="sev-alta">vencido</span>':'')+'</div></td><td>'+cqEsc(s.paciente||'—')+'</td><td>'+cqEsc(s.pagador?svPagNom(s.pagador):'—')+'</td><td>'+svPeriodo(s)+'</td><td>'+svM(s.total)+'</td><td>'+svM(s.cobrado)+(Number(s.por_revisar)?'<div class="sev-media" style="font-size:.66rem">'+svM(s.por_revisar)+' por revisar</div>':'')+'</td><td>'+svM(s.saldo)+'</td><td>'+svFacturaChip(s)+'<div>'+svAlegraLigas(s)+'</div></td>'+
+        return'<tr id="cb-fila-'+s.id+'"><td><a href="#" onclick="svAbrirContrato(\''+s.contrato_id+'\',\''+s.id+'\');return false"><strong>'+cqEsc(s.folio)+'</strong></a><div class="cq-msg">'+cqEsc(s.contrato_folio)+(s.contrato_legacy?' <span class="ct-legacy">Legacy</span>':'')+(s.vencido?' · <span class="sev-alta">vencido</span>':'')+'</div></td><td>'+cqEsc(s.paciente||'—')+'</td><td>'+cqEsc(s.pagador?svPagNom(s.pagador):'—')+'</td><td>'+svPeriodo(s)+'</td><td>'+svM(s.total)+'</td><td>'+svM(s.cobrado)+(Number(s.por_revisar)?'<div class="sev-media" style="font-size:.66rem">'+svM(s.por_revisar)+' por revisar</div>':'')+'</td><td>'+svM(s.saldo)+'</td><td>'+svFacturaChip(s)+'<div>'+svAlegraLigas(s)+'</div></td>'+
           '<td style="white-space:nowrap">'+(disp>0?'<button class="btn btn-primary btn-sm solo-edita" onclick="cbRegistrarForm(\''+s.id+'\')">➕ Registrar cobro</button> ':'')+
           (['por_enviar','cotizacion','error'].indexOf(s.factura_estado)>=0?'<button class="btn btn-ghost btn-sm solo-conta" onclick="cbFacturar(\''+s.id+'\')">🧾 Facturar sin cobro</button>':'')+'</td></tr>';}).join('')+'</tbody></table>':'<div class="cq-vacio">No hay servicios con saldo pendiente.</div>';
   }catch(e){svErr(b,e);}
@@ -5588,7 +5679,7 @@ async function cbFacturar(id){
 async function cbBandeja(){
   var b=document.getElementById('cb-cobros');
   try{
-    var r=await execSP('rpc_cobro_listar',{estado:gv('cb-f-estado')});
+    var r=await execSP('rpc_cobro_listar',{estado:gv('cb-f-estado'),origen:gv('cb-f-origen')});
     b.innerHTML=r.cobros.length?'<table class="cq-lista"><thead><tr><th>Servicio</th><th>Cobro</th><th>Fecha de pago</th><th>Forma</th><th>Monto</th><th>Pagó</th><th>Referencia · comprobante</th><th>Etapa</th><th>Registró · revisó</th><th></th></tr></thead><tbody>'+
       r.cobros.map(function(c){return svFilaCobro(c,c.servicio_id,true);}).join('')+'</tbody></table>':'<div class="cq-vacio">'+(gv('cb-f-estado')==='por_revisar'?'✓ No hay cobros por revisar.':'Sin cobros.')+'</div>';
   }catch(e){svErr(b,e);}
@@ -5596,11 +5687,11 @@ async function cbBandeja(){
 async function cbBorradores(){
   var b=document.getElementById('cb-borradores');
   try{
-    var r=await execSP('rpc_servicio_listar',{factura_estado:'borrador',limite:200});
+    var r=await execSP('rpc_servicio_listar',{factura_estado:'borrador',origen:gv('cb-f-origen'),limite:200});
     // primero las timbradas que se anularon en Alegra (V0027): esperan a que Contabilidad decida volver a crearlas
-    var an=await execSP('rpc_servicio_listar',{factura_estado:'anulada',limite:200});r.servicios=an.servicios.concat(r.servicios);
+    var an=await execSP('rpc_servicio_listar',{factura_estado:'anulada',origen:gv('cb-f-origen'),limite:200});r.servicios=an.servicios.concat(r.servicios);
     b.innerHTML=r.servicios.length?'<table class="cq-lista"><thead><tr><th>Servicio</th><th>Paciente</th><th>Pagador</th><th>Periodo</th><th>Total</th><th>Cobro</th><th></th></tr></thead><tbody>'+
-      r.servicios.map(function(s){return'<tr><td><a href="#" onclick="svAbrirContrato(\''+s.contrato_id+'\',\''+s.id+'\');return false"><strong>'+cqEsc(s.folio)+'</strong></a><div class="cq-msg">'+cqEsc(s.factura_folio||'')+'</div>'+(s.alegra_diferencia?'<div><span class="sv-chip" style="background:#fdecc8;color:#8a5300">⚠️ '+(s.alegra_diferencia.borrado?'Borrada':'Cambiada')+' en Alegra</span></div>':'')+'</td><td>'+cqEsc(s.paciente||'—')+'</td><td>'+cqEsc(s.pagador?svPagNom(s.pagador)+' · '+s.pagador.rfc:'—')+'</td><td>'+svPeriodo(s)+'</td><td>'+svM(s.total)+'</td><td>'+svChip(s.estado,SV_ESTADO[s.estado])+(s.factura_motivo==='sin_cobro'?'<div class="cq-msg">sin cobro</div>':'')+'</td><td>'+(s.factura_error?'<div class="sev-alta" style="font-size:.66rem;max-width:220px">'+cqEsc(s.factura_error)+'</div>':'')+(s.factura_estado==='anulada'?svChip('anulada',SV_FACTURA.anulada)+' <button class="btn btn-ghost btn-sm solo-conta" onclick="svRefacturar(\''+s.id+'\')">🧾 Volver a crear</button>'
+      r.servicios.map(function(s){return'<tr><td><a href="#" onclick="svAbrirContrato(\''+s.contrato_id+'\',\''+s.id+'\');return false"><strong>'+cqEsc(s.folio)+'</strong></a><div class="cq-msg">'+cqEsc(s.contrato_folio)+(s.contrato_legacy?' <span class="ct-legacy">Legacy</span>':'')+(s.factura_folio?' · '+cqEsc(s.factura_folio):'')+'</div>'+(s.alegra_diferencia?'<div><span class="sv-chip" style="background:#fdecc8;color:#8a5300">⚠️ '+(s.alegra_diferencia.borrado?'Borrada':'Cambiada')+' en Alegra</span></div>':'')+'</td><td>'+cqEsc(s.paciente||'—')+'</td><td>'+cqEsc(s.pagador?svPagNom(s.pagador)+' · '+s.pagador.rfc:'—')+'</td><td>'+svPeriodo(s)+'</td><td>'+svM(s.total)+'</td><td>'+svChip(s.estado,SV_ESTADO[s.estado])+(s.factura_motivo==='sin_cobro'?'<div class="cq-msg">sin cobro</div>':'')+'</td><td>'+(s.factura_error?'<div class="sev-alta" style="font-size:.66rem;max-width:220px">'+cqEsc(s.factura_error)+'</div>':'')+(s.factura_estado==='anulada'?svChip('anulada',SV_FACTURA.anulada)+' <button class="btn btn-ghost btn-sm solo-conta" onclick="svRefacturar(\''+s.id+'\')">🧾 Volver a crear</button>'
         :'<button class="btn btn-primary btn-sm solo-conta" onclick="svTimbrar(\''+s.id+'\')">✅ Timbrar</button>')+'</td></tr>';}).join('')+'</tbody></table>':'<div class="cq-vacio">No hay facturas en borrador.</div>';
   }catch(e){svErr(b,e);}
 }
@@ -5609,6 +5700,7 @@ var CORTE_ESTADO={por_facturar:'Factura en proceso',borrador:'Factura borrador',
 async function cbCortesMs(){
   var b=document.getElementById('cb-ms'),w=document.getElementById('cb-ms-box');
   try{
+    if(gv('cb-f-origen')==='legacy'){w.style.display='none';return;}  // Médica Sur no tiene contratos Legacy
     var r=await execSP('rpc_corte_ms_listar',{});
     if(r.sin_acceso){w.style.display='none';return;}w.style.display='';
     var ec=r.en_curso,tc=ec.lineas.reduce(function(a,l){return a+Number(l.importe);},0);
