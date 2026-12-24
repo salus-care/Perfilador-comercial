@@ -366,6 +366,29 @@ header{background:var(--teal-d);color:#fff;padding:12px 28px;display:flex;align-
 .px-dias .tcard.px-no{opacity:.45;border-style:dashed;cursor:not-allowed}
 .px-dias .tcard.px-no.on{opacity:1;border-color:#E5484D;background:#FFF0EF}
 .px-agregar{margin-top:6px}
+/* Calendario de los días de servicio, por jornadas (V0036) */
+.cal{margin-top:12px;grid-column:1/-1;border:1.5px solid var(--border);border-radius:10px;padding:12px 14px;background:#fff;max-width:780px}
+.cal-cab,.cal-sem,.cal-pie{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cal-cuenta{font-size:.82rem;font-weight:700;padding:4px 10px;border-radius:20px}
+.cal-cuenta.ok{background:#E7F6EC;color:#1B7A3D}.cal-cuenta.falta{background:#FFF4DF;color:#8A5A00}
+.cal-sem{margin-top:10px;gap:5px;font-size:.72rem;color:var(--muted)}
+.cal-sem button{font:inherit;font-weight:600;border:1.5px solid var(--border);border-radius:16px;background:#fff;color:var(--muted);padding:4px 10px;cursor:pointer;text-decoration:line-through}
+.cal-sem button.on{border-color:var(--teal);background:#E6F5F7;color:var(--teal-d);text-decoration:none}
+.cal-aviso{margin-top:8px}
+.cal-meses{display:flex;flex-wrap:wrap;gap:18px;margin-top:12px}
+.cal-mes{width:230px}
+.cal-tit{font-size:.76rem;font-weight:700;color:var(--teal-d);margin-bottom:5px}
+.cal-tit::first-letter{text-transform:uppercase}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.cal-dow{font-size:.62rem;color:var(--muted);text-align:center;font-weight:600}
+.cal-d{position:relative;font:inherit;font-size:.74rem;height:30px;padding:0;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--text);cursor:pointer}
+.cal-d:hover:not(:disabled){border-color:var(--teal)}
+.cal-d.on{background:var(--teal);color:#fff;font-weight:700}
+.cal-d:disabled{cursor:default}
+.cal-d.fest::after,.cal-pto{content:'';width:6px;height:6px;border-radius:50%;background:#E8A100}
+.cal-d.fest::after{position:absolute;top:3px;right:3px}
+.cal-pto{display:inline-block;vertical-align:middle}
+.cal-pie{margin-top:10px}
 .px-bloque{margin-top:6px;padding-top:4px}
 /* Contrato con varios perfiles: un apartado por perfil */
 #ct-perfiles{margin:4px 0 14px}
@@ -1203,6 +1226,7 @@ body:not(.es-conta) .solo-conta{display:none!important}
 <div class="fl"><label>4. Fecha de inicio *</label><input type="date" id="ct-fini" oninput="ctAutoFechas('inicio')"></div>
 <div class="fl"><label>Fecha de término *</label><input type="date" id="ct-ffin" oninput="ctAutoFechas('termino')"><div class="cq-hint" id="ct-ffin-hint">Obligatoria; no se imprime en el contrato</div></div>
 <div class="fl"><label>5. Jornadas contratadas *</label><input type="number" id="ct-jornadas" min="0" step="0.5" oninput="ctAutoFechas('jornadas')"><div class="cq-hint" id="ct-jornadas-hint"></div></div>
+<div class="cal" id="ct-cal" style="display:none"></div>
 <div class="fl"><label>7. Perfil del profesional *</label><input type="text" id="ct-perfil"></div>
 </div>
 <div>
@@ -1572,6 +1596,7 @@ async function cargarFestivos(){
   try{var x=await execSP('rpc_festivos_entre',{desde:r.desde,hasta:r.hasta});if(FEST.clave!==k)return;FEST.lista=x.festivos||[];FEST.estado='ok';}
   catch(e){if(FEST.clave===k)FEST.estado='error';}
   pintarFestivos();
+  if(step===4&&typeof opcPintar==='function')opcPintar();  // el precio de la opción, ya con el recargo
   if(step===5){
     // Cotización recién abierta: el recálculo con los festivos es parte de la carga (no la marca como cambiada)
     var carga=typeof CQ!=='undefined'&&CQ.precioGuardadoPendiente!=null,sucio=carga?CQ.sucio:null;if(carga)CQ.cargando=true;
@@ -1580,6 +1605,107 @@ async function cargarFestivos(){
     if(typeof OPC!=='undefined'&&OPC.festSucio!=null){CQ.sucio=OPC.festSucio;cqMsg(CQ.sucio&&CQ.id?'Cambios sin guardar':'');OPC.festSucio=null;}
     if(carga){CQ.cargando=false;CQ.sucio=sucio;if(!CQ.precioManual&&cqTotal()!=null&&cqTotal()!==Number(CQ.precioGuardadoPendiente))
       showToast('ℹ️ El precio calculado hoy por el código difiere del guardado ('+cqMoneda(CQ.precioGuardadoPendiente)+')');CQ.precioGuardadoPendiente=null;}}}
+// ── Calendario de los días de servicio, por jornadas (V0036; desde el 24-dic-2026 solo en el contrato, V0037) ──
+// La cotización va por días corridos. Ya creado el contrato y mientras es borrador, el asesor quita o pone días: siempre las
+// jornadas contratadas, ni más ni menos. Con varios perfiles, cada uno tiene su calendario.
+//   · fechas: los días elegidos, en orden; null = corridos (así se guarda: lo de antes no cambia);
+//   · sin: lo que no va, para volver a llenar el calendario si cambian las jornadas o el inicio: omit = días de la
+//     semana, quit = fechas sueltas.
+// El primer día elegido es la fecha de inicio y el último, la final. Solo llevan recargo los festivos elegidos.
+const CAL_MAX=366,CAL_LARGO={lun:'lunes',mar:'martes',mie:'miércoles',jue:'jueves',vie:'viernes',sab:'sábados',dom:'domingos'};
+var CAL_MAS={},CAL_AVISO={},FEST_ANIO={};
+function calDow(iso){return['dom','lun','mar','mie','jue','vie','sab'][new Date(iso+'T12:00:00').getDay()];}
+function calSinNada(){return{omit:[],quit:[]};}
+function calCorridos(l){return l.length<2||sumarDias(l[0],l.length-1)===l[l.length-1];}
+// N días desde el inicio saltando lo que no va. fijo: el inicio lo puso el asesor y va aunque caiga en un día omitido.
+function calLlenar(ini,n,sin,fijo){
+  n=Math.ceil(n||0);if(!ini||!(n>=1)||n>CAL_MAX)return{ini:ini,fechas:null};
+  var l=[],d=ini,g=0;if(fijo){sin.quit=sin.quit.filter(function(x){return x!==ini;});l.push(ini);d=sumarDias(ini,1);}
+  while(l.length<n&&g++<4000){if(sin.omit.indexOf(calDow(d))<0&&sin.quit.indexOf(d)<0)l.push(d);d=sumarDias(d,1);}
+  return{ini:l[0],fechas:calCorridos(l)?null:l};}
+// De unos días guardados, qué es lo que no va: los días de la semana que nunca van y las fechas sueltas.
+function calDerivar(l){var s=calSinNada();if(!l||l.length<2)return s;
+  var va={},no={},d=l[0];l.forEach(function(x){va[calDow(x)]=1;});var h=[];
+  while(d<l[l.length-1]){if(l.indexOf(d)<0){h.push(d);var w=calDow(d);no[w]=(no[w]||0)+1;}d=sumarDias(d,1);}
+  s.omit=DIAS_SEMANA.filter(function(w){return!va[w]&&(no[w]>1||(no[w]&&(w==='sab'||w==='dom')));});
+  s.quit=h.filter(function(x){return s.omit.indexOf(calDow(x))<0;});return s;}
+// Texto para el contrato: «del 4 al 27 ene, sin domingos» o, si no hay un patrón, los días: «4–9 y 11–16 ene».
+function calRango(a,b){var x=pxFechaCorta(a),y=pxFechaCorta(b);return a===b?x:'del '+(a.slice(0,7)===b.slice(0,7)?x.split(' ')[0]:x)+' al '+y;}
+function calTexto(l){
+  if(!l||!l.length||calCorridos(l))return'';
+  var s=calDerivar(l),r=calRango(l[0],l[l.length-1]);
+  if(s.quit.length<=1||(s.omit.length&&s.omit.length+s.quit.length<=3))return r+', sin '+s.omit.map(function(w){return CAL_LARGO[w];}).concat(s.quit.map(function(x){return'el '+pxFechaCorta(x);})).join(', ').replace(/, ([^,]*)$/,' ni $1');
+  var g=[];l.forEach(function(x){var u=g[g.length-1];if(u&&sumarDias(u[1],1)===x)u[1]=x;else g.push([x,x]);});
+  var t=g.map(function(u,i){var mes=u[1].slice(0,7),sig=g[i+1],dia=function(x){return String(+x.slice(8));};
+    var a=u[0].slice(0,7)===mes?dia(u[0]):pxFechaCorta(u[0]),b=sig&&sig[0].slice(0,7)===mes&&sig[1].slice(0,7)===mes?dia(u[1]):pxFechaCorta(u[1]);
+    return u[0]===u[1]?b:a+'–'+b;});
+  var x=pxLista(t);return x.length<=90?x:r+' (días elegidos)';}
+function calCompletas(f,n){return!f||f.length===Math.ceil(n||0);}
+// k: «ct», el contrato de un perfil; «ct0», «ct1»…, cada perfil de un contrato con varios. def: su inicio sin tocar el calendario.
+function calDatos(k){
+  var t=CT.turno,ve=ctTurnoJornadas(t)&&t.tipo_servicio!=='canalizacion',edita=CT.editable!==false&&!authEsCoordinador();
+  if(k==='ct')return{ini:gv('ct-fini'),def:gv('ct-fini'),n:cqNum(gv('ct-jornadas')),fechas:CT.fechas||null,sin:CT.sin||(CT.sin=calSinNada()),el:'ct-cal',ve:ve&&!ctVarios(t),edita:edita};
+  var i=+k.slice(2),x=(CT.pd||[])[i],p=(ctPerfiles()||[])[i];if(!x||!p)return null;var def=ctPerfilIni(i);
+  return{ini:x.fechas&&x.fechas.length?x.fechas[0]:def,def:def,n:Number(p.dias_periodo),fechas:x.fechas,sin:x.sin,el:'ct-cal-'+i,ve:ve&&ctVarios(t),edita:edita};}
+// Guarda lo elegido en el calendario y rehace lo que depende de ello (inicio, término, festivos, precio, horarios).
+function calPoner(k,l){
+  var d=calDatos(k),n=Math.ceil(d.n||0);l=l.slice().sort();CT.sucio=true;
+  if(k==='ct'){CT.fechas=l.length===n&&calCorridos(l)?null:l;cqSet('ct-fini',l.length?l[0]:d.ini);ctAutoFechas('calendario');return;}
+  // Varios perfiles: cada uno conserva sus días y el contrato empieza el primer día de servicio de cualquiera de ellos
+  var todos=CT.pd.map(function(_,i){return ctPerfilFechas(i);});todos[+k.slice(2)]=l;
+  var ini=todos.reduce(function(m,x){return x.length&&(!m||x[0]<m)?x[0]:m;},'');if(ini)cqSet('ct-fini',ini);
+  CT.pd.forEach(function(x,i){var f=todos[i],m=Math.ceil(Number(ctPerfiles()[i].dias_periodo));x.fechas=f.length===m&&calCorridos(f)&&f[0]===ctPerfilIni(i)?null:f;});
+  ctAutoFechas('calendario');}
+function calDia(k,f){
+  var d=calDatos(k);if(!d||!d.edita)return;var n=Math.ceil(d.n||0),l=d.fechas?d.fechas.slice():pxFechas(d.ini,n),i=l.indexOf(f),q=d.sin.quit;CAL_AVISO[k]='';
+  if(i>=0){l.splice(i,1);if(q.indexOf(f)<0)q.push(f);}
+  else if(l.length>=n){CAL_AVISO[k]='Ya están los '+n+' días contratados: quita uno para poner el '+pxFechaCorta(f)+'.';calPintar(k);return;}
+  else{l.push(f);d.sin.quit=q.filter(function(x){return x!==f;});}
+  calPoner(k,l);}
+// Prende o apaga un día de la semana: se vuelven a llenar los N días sin él.
+function calSemana(k,w){
+  var d=calDatos(k);if(!d||!d.edita)return;var i=d.sin.omit.indexOf(w);CAL_AVISO[k]='';
+  if(i>=0)d.sin.omit.splice(i,1);
+  else if(d.sin.omit.length>=6){CAL_AVISO[k]='Tiene que quedar al menos un día de la semana.';calPintar(k);return;}
+  else d.sin.omit.push(w);
+  var r=calLlenar(d.ini,d.n,d.sin);calPoner(k,r.fechas||pxFechas(r.ini,d.n));}
+function calReiniciar(k){var d=calDatos(k);if(!d||!d.edita)return;d.sin.omit=[];d.sin.quit=[];CAL_AVISO[k]='';CAL_MAS[k]=0;calPoner(k,pxFechas(d.def,d.n));}
+function calCompletar(k){var d=calDatos(k);if(!d||!d.edita||!d.fechas)return;var n=Math.ceil(d.n),l=d.fechas.slice(),x=l.length?sumarDias(l[l.length-1],1):d.ini,g=0;CAL_AVISO[k]='';
+  while(l.length<n&&g++<4000){if(d.sin.omit.indexOf(calDow(x))<0&&d.sin.quit.indexOf(x)<0)l.push(x);x=sumarDias(x,1);}
+  calPoner(k,l);}
+function calComoP1(i){var a=CT.pd&&CT.pd[0],x=CT.pd&&CT.pd[i];if(!a||!x)return;x.sin=JSON.parse(JSON.stringify(a.sin));CAL_AVISO['ct'+i]='';calPoner('ct'+i,ctPerfilFechas(0));}
+function calMas(k){CAL_MAS[k]=(CAL_MAS[k]||0)+1;calPintar(k);}
+// Festivos de cada año del calendario, para marcarlos aunque no estén elegidos.
+async function calFestivos(y){
+  if(FEST_ANIO[y]||y<2000||y>2100)return;FEST_ANIO[y]={estado:'cargando',dias:{}};
+  try{var r=await execSP('rpc_festivos_entre',{desde:y+'-01-01',hasta:y+'-12-31'}),m={};(r.festivos||[]).forEach(function(x){m[x.fecha]=x.nombre;});FEST_ANIO[y]={estado:'ok',dias:m};}
+  catch(e){delete FEST_ANIO[y];return;}
+  ['ct'].concat((ctPerfiles()||[]).map(function(_,i){return'ct'+i;})).forEach(calPintar);}
+function calPintar(k){var d=calDatos(k),e=d&&document.getElementById(d.el);if(!e)return;var h=d.ve?calHtml(k,d):'';e.style.display=h?'':'none';e.innerHTML=h;}
+function calHtml(k,d){
+  var n=Math.ceil(d.n||0);if(!d.ini||!(n>=1))return'';
+  if(n>CAL_MAX)return'<div class="cq-hint">Con más de '+CAL_MAX+' jornadas van días corridos.</div>';
+  var l=d.fechas||pxFechas(d.ini,n),va={},falta=n-l.length,dis=d.edita?'':' disabled';l.forEach(function(x){va[x]=1;});
+  var a=(l[0]||d.ini).slice(0,7),b=(l[l.length-1]||d.ini).slice(0,7),meses=[],m=a,g=0;
+  while(m<=b&&g++<30){meses.push(m);m=sumarDias(m+'-28',5).slice(0,7);}
+  for(g=0;g<(CAL_MAS[k]||0);g++){meses.push(m);m=sumarDias(m+'-28',5).slice(0,7);}
+  var s='<div class="cal-cab"><span class="cal-cuenta '+(falta?'falta':'ok')+'">'+(falta?'Faltan '+falta+': van '+l.length+' de '+n+' días':'✓ '+n+' de '+n+' días seleccionados')+'</span>'+
+    (d.edita&&falta?'<button type="button" class="btn btn-cyan btn-sm" onclick="calCompletar(\''+k+'\')">Completar al final</button>':'')+
+    (d.edita&&d.fechas?'<button type="button" class="btn btn-ghost btn-sm" onclick="calReiniciar(\''+k+'\')">↺ Días corridos</button>':'')+
+    (d.edita&&k!=='ct'&&k!=='ct0'&&Math.ceil(Number(ctPerfiles()[0].dias_periodo))===n&&l.join()!==ctPerfilFechas(0).join()?'<button type="button" class="btn btn-ghost btn-sm" onclick="calComoP1('+k.slice(2)+')">Mismos días que el perfil 1</button>':'')+'</div>';
+  if(d.edita)s+='<div class="cal-sem"><span>Días de la semana que va:</span>'+DIAS_SEMANA.map(function(w){var on=d.sin.omit.indexOf(w)<0;
+    return'<button type="button" class="'+(on?'on':'')+'" aria-pressed="'+on+'" onclick="calSemana(\''+k+'\',\''+w+'\')">'+DIA_CORTO[w]+'</button>';}).join('')+'</div>';
+  if(CAL_AVISO[k])s+='<div class="aviso-regla media cal-aviso">'+cqEsc(CAL_AVISO[k])+'</div>';
+  s+='<div class="cal-meses">'+meses.map(function(mm){
+    var y=+mm.slice(0,4),p=new Date(mm+'-01T12:00:00'),fs=(FEST_ANIO[y]||{}).dias||{};calFestivos(y);
+    var hh='<div class="cal-mes"><div class="cal-tit">'+p.toLocaleDateString('es-MX',{month:'long',year:'numeric'})+'</div><div class="cal-grid">'+
+      ['L','M','M','J','V','S','D'].map(function(x){return'<span class="cal-dow">'+x+'</span>';}).join('');
+    for(var i=(p.getDay()+6)%7;i>0;i--)hh+='<span></span>';
+    for(var q=mm+'-01';q.slice(0,7)===mm;q=sumarDias(q,1)){var fn=fs[q];
+      hh+='<button type="button" class="cal-d'+(va[q]?' on':'')+(fn?' fest':'')+'" aria-pressed="'+!!va[q]+'" title="'+cqEsc(fechaCorta(q)+(fn?' · festivo: '+fn+(va[q]?' (lleva recargo)':''):''))+'"'+dis+' onclick="calDia(\''+k+'\',\''+q+'\')">'+(+q.slice(8))+'</button>';}
+    return hh+'</div></div>';}).join('')+'</div>';
+  return s+'<div class="cal-pie">'+(d.edita?'<button type="button" class="btn btn-ghost btn-sm" onclick="calMas(\''+k+'\')">Ver otro mes →</button><span class="cq-hint">Toca un día para quitarlo o ponerlo. El número de días no puede pasar de las jornadas contratadas.</span>':'')+
+    '<span class="cq-hint"><i class="cal-pto"></i> Festivo: solo lleva recargo si está seleccionado.</span></div>';}
 function fechaCorta(iso){return new Date(iso+'T12:00:00').toLocaleDateString('es-MX',{day:'numeric',month:'short',year:'numeric'});}
 // Texto del recargo: «2 días — 16 nov 2026 (Día de la Revolución) y 25 dic 2026 (Navidad) · $585 c/u = $1,170».
 function festivosTexto(pk,h){
@@ -1758,7 +1884,7 @@ function pintarContrato(){
   DIAS_SEMANA.forEach(function(d){document.getElementById('dw-'+d).classList.toggle('on',diasSel.indexOf(d)>=0);});
   var n=diasSel.length;document.getElementById('dsem-cuenta').textContent=n?'· '+n+' día'+(n>1?'s':'')+' por semana':'';
   var ji=document.getElementById('jorn-num');if(ji&&String(jornadas||'')!==ji.value)ji.value=jornadas||'';
-  var h=document.getElementById('jorn-hint');if(h)h.textContent=(g?'Urgencia / Guardia se contrata solo por jornadas. ':'')+'Días a partir de la fecha de inicio. '+(GUARDIA_CORTA[marca]?'Hasta 4 jornadas: lista de urgencia (+15 %); desde 5: lista estándar. ':'')+'Las que caen en día festivo llevan su recargo.';
+  var h=document.getElementById('jorn-hint');if(h)h.textContent=(g?'Urgencia / Guardia se contrata solo por jornadas. ':'')+'Días a partir de la fecha de inicio. '+(GUARDIA_CORTA[marca]?'Hasta 4 jornadas: lista de urgencia (+15 %); desde 5: lista estándar. ':'')+'Las que caen en día festivo llevan su recargo.'+(esCanal()?'':' Si no van todos los días (p. ej. sin domingos), se eligen en el calendario del contrato.');
   if(contrato==='jornadas')cargarFestivos();else pintarFestivos();}
 function togDia(d){var i=diasSel.indexOf(d);if(i>=0)diasSel.splice(i,1);else diasSel.push(d);diasSel.sort(function(a,b){return DIAS_SEMANA.indexOf(a)-DIAS_SEMANA.indexOf(b);});
   dias=diasSel.length||null;pintarContrato();pxPintarTurno();updateBtns();}
@@ -2730,7 +2856,7 @@ async function pxCargarFestivos(){
   await Promise.all(pend.map(async function(x){FEST_PX[x.k]={estado:'cargando',lista:[]};
     try{var y=await execSP('rpc_festivos_entre',{desde:x.r.desde,hasta:x.r.hasta});FEST_PX[x.k]={estado:'ok',lista:y.festivos||[]};}
     catch(e){FEST_PX[x.k]={estado:'error',lista:[]};}}));
-  if(step===4)pxAvisosTurno();
+  if(step===4){pxAvisosTurno();if(typeof opcPintar==='function')opcPintar();}
   if(step===5){var s=CQ.sucio;pxRecalcularTodos();if(CQ.cargando||OPC.restaurando)CQ.sucio=s;}
 }
 
@@ -3940,10 +4066,23 @@ const CT_CORTO={c:'Cuidadora',a:'Auxiliar',e:'Enfermera'};
 function ctPerfiles(){var t=CT.turno;return t&&t.perfiles&&t.perfiles.length>1?t.perfiles:null;}
 function ctPerfilJornadas(p,ini,fin){var t=CT.turno;if(t.contratacion==='jornadas')return Number(p.dias_periodo)||null;
   return ctJornadasMembresia(ini,fin,p.dias_semana_lista||[]);}
+// Días de servicio de cada perfil, por jornadas (V0037): CT.pd[i] = {fechas, sin}; fechas null = corridos desde su inicio, que
+// es el del contrato más la distancia que tenía en la cotización.
+function ctPerfilIni(i){var ini=gv('ct-fini'),p=ctPerfiles()[i];return ini?sumarDias(ini,Number(p.desfase||0)):'';}
+function ctPerfilFechas(i){var x=(CT.pd||[])[i];return x&&x.fechas?x.fechas.slice():pxFechas(ctPerfilIni(i),Number(ctPerfiles()[i].dias_periodo));}
+function ctPerfilesFaltan(){var ps=ctPerfiles();if(!ps||!CT.pd||!ctTurnoJornadas(CT.turno))return null;
+  for(var i=0;i<ps.length;i++)if(!calCompletas(CT.pd[i].fechas,Number(ps[i].dias_periodo)))return i;return null;}
 function ctPerfilDias(p,ini){var t=CT.turno;
-  if(t.contratacion==='jornadas'){var n=Math.ceil(Number(p.dias_periodo)||1),d=ini?sumarDias(ini,Number(p.desfase||0)):null;
+  if(t.contratacion==='jornadas'){var n=Math.ceil(Number(p.dias_periodo)||1),i=ctPerfiles().indexOf(p),e=((CT.pd||[])[i]||{}).fechas,d=ini?(e&&e[0])||sumarDias(ini,Number(p.desfase||0)):null;
+    if(e&&!calCompletas(e,n))return n+' jornadas · faltan días por elegir';
+    if(e&&!calCorridos(e))return n+' jornadas · '+calTexto(e);
     return n+' jornada'+(n===1?'':'s')+(d?' · '+(n>1?'del '+pxFechaCorta(d)+' al '+pxFechaCorta(sumarDias(d,n-1)):'el '+pxFechaCorta(d)):'');}
   return diasTexto(p.dias_semana_lista||[]);}
+// Festivos en los días de un perfil y su recargo, para su apartado.
+function ctPerfilFestivos(i){var x=(CT.pf||[])[i];if(!x)return'';var l=x.festivos||[];
+  return'<div class="ct-perfil-det">'+(l.length?'🎉 Festivos en sus días: <strong>'+l.length+'</strong> ('+l.map(function(f){return fechaCorta(f.fecha)+' '+cqEsc(f.nombre);}).join(', ')+')'+
+    (x.recargo_festivo!=null?' · recargo de $'+cqMoneda(Number(x.recargo_festivo))+' c/u':''):'📅 Sin días festivos en sus días')+
+    (Number(x.ajuste)?' · el precio '+(Number(x.ajuste)>0?'sube':'baja')+' $'+cqMoneda(Math.abs(Number(x.ajuste)))+' respecto a la cotización':'')+'</div>';}
 // Precio y complemento de cada perfil (V0031): los del contrato (contrato.perfiles) o, si aún no se guarda, los de la
 // cotización. El asesor los ajusta aquí; «Perfil del profesional», «Complemento», el precio acordado y el total se arman
 // con ellos (igual que _contrato_perfiles_componer en la BD) y son de solo lectura.
@@ -3951,9 +4090,9 @@ function ctPerfilesDatos(){var ps=ctPerfiles();if(!ps)return null;var k=CT.perfi
   return ps.map(function(p,i){var x=k.filter(function(y){return y.orden===p.orden;})[0];if(!x)return ctPPDeCotizacion(i);
     return{orden:p.orden,precio_servicio:x.precio_servicio!=null?Number(x.precio_servicio):null,
       complemento_importe:x.complemento_importe!=null?Number(x.complemento_importe):null,complemento_texto:x.complemento_texto||''};});}
-// Lo que trae la cotización para el perfil i: su precio sin el complemento, el importe del complemento y su texto.
+// Lo que trae la cotización para el perfil i: su precio sin el complemento (con los festivos de sus días en el contrato), el importe del complemento y su texto.
 function ctPPDeCotizacion(i){var p=ctPerfiles()[i],imp=p.importe!=null?Number(p.importe):null,ci=Number(p.complemento_importe||0);
-  return{orden:p.orden,precio_servicio:imp!=null?cqR2(imp-ci):null,complemento_importe:ci||null,complemento_texto:p.complemento||''};}
+  return{orden:p.orden,precio_servicio:imp!=null?cqR2(imp-ci+Number(((CT.pf||[])[i]||{}).ajuste||0)):null,complemento_importe:ci||null,complemento_texto:p.complemento||''};}
 function ctPPIgualCot(i){var a=CT.pp[i],b=ctPPDeCotizacion(i);
   return a.precio_servicio===b.precio_servicio&&(a.complemento_importe||0)===(b.complemento_importe||0)&&(a.complemento_texto||'').trim()===(b.complemento_texto||'').trim();}
 // «↺ Traer de la cotización»: el precio y el complemento de un perfil (o de todos) vuelven a los de la cotización.
@@ -3988,7 +4127,7 @@ function ctPintarPerfiles(){
   var ini=gv('ct-fini'),fin=gv('ct-ffin'),mem=CT.turno.contratacion!=='jornadas',dis=CT.editable===false?' disabled':'';
   w.innerHTML='<div class="ct-perfiles-tit">👥 '+ps.length+' perfiles en este contrato <span class="cq-hint">· de la cotización '+cqEsc(CT.cotizacion||'')+
     (dis?'. El contrato ya no está en borrador: el precio y el complemento de cada perfil ya no se modifican.</span></div>'
-        :'. El precio y el complemento de cada uno se pueden ajustar aquí; el perfil, su turno y sus días se cambian con una nueva versión de la cotización.</span></div>')+
+        :'. El precio y el complemento de cada uno se pueden ajustar aquí'+(ctTurnoJornadas(CT.turno)?', igual que sus días en el calendario; el perfil, su turno y sus jornadas':'; el perfil, su turno y sus días')+' se cambian con una nueva versión de la cotización.</span></div>')+
     ps.map(function(p,i){var j=ctPerfilJornadas(p,ini,fin),x=CT.pp[i];
       return'<div class="sec-lbl px-titulo"><span class="px-num">Perfil '+p.orden+'</span><span class="px-que">'+cqEsc((p.perfil_nombre||CT_CORTO[p.perfil]||'')+' · '+
           (p.turno_horas||'—')+' h · '+(mem?'membresía ('+ctPerfilDias(p,ini)+')':ctPerfilDias(p,ini)))+'</span><span class="px-cap" id="ct-pp-tot-'+i+'"></span></div>'+
@@ -4000,17 +4139,23 @@ function ctPintarPerfiles(){
         '<div class="fl"><label>Complemento (importe, IVA incluido)</label><input type="number" step="0.01" min="0" id="ct-pp-cimp-'+i+'" value="'+(x.complemento_importe!=null?x.complemento_importe:'')+'"'+dis+
           ' placeholder="0" oninput="ctPPCambio('+i+',\'complemento_importe\',this.value)"><div class="cq-hint">'+(mem?'Al mes':'Del periodo')+'; se suma al precio del perfil</div></div>'+
         '<div class="fl ct-pp-texto"><label>Texto del complemento</label><input type="text" id="ct-pp-ctxt-'+i+'" value="'+cqEsc(x.complemento_texto||'')+'"'+dis+
-          ' placeholder="Aplica complemento de …" oninput="ctPPCambio('+i+',\'complemento_texto\',this.value)"></div></div>';}).join('')+
+          ' placeholder="Aplica complemento de …" oninput="ctPPCambio('+i+',\'complemento_texto\',this.value)"></div></div>'+(mem?'':ctPerfilFestivos(i)+'<div class="cal" id="ct-cal-'+i+'" style="display:none"></div>');}).join('')+
     '<div class="ct-pp-pie"><div class="cq-hint" id="ct-pp-suma"></div>'+(dis?'':'<button type="button" class="btn btn-ghost btn-sm solo-edita" id="ct-pp-cot-todos" onclick="ctPPRestablecerTodos()" title="Los '+ps.length+' perfiles con el precio y el complemento de la cotización">↺ Traer todos de la cotización</button>')+'</div>';
-  ctComponerPerfiles();}
+  ps.forEach(function(_,i){calPintar('ct'+i);});ctComponerPerfiles();}
 // Horarios: si el contrato aún no tiene, un renglón por perfil con sus días («Auxiliar: lun, mié y vie»), sin horas.
 function ctHorariosPorPerfil(){var ps=ctPerfiles();if(!ps)return;
   var vacios=Array.from(document.querySelectorAll('#ct-horarios .ct-horario')).every(function(f){return!f.querySelector('.ct-h-dias').value.trim()&&!f.querySelector('.ct-h-ent').value&&!f.querySelector('.ct-h-sal').value;});
   if(!vacios)return;var ini=gv('ct-fini');
-  ctRenderHorarios(ps.map(function(p){return{dias:(CT_CORTO[p.perfil]||p.perfil_nombre||'')+': '+ctPerfilDias(p,ini)};}));}
+  ctRenderHorarios(ps.map(function(p){return{dias:ctPerfilHorario(p,ini)};}));}
+function ctPerfilHorario(p,ini){return(CT_CORTO[p.perfil]||p.perfil_nombre||'')+': '+ctPerfilDias(p,ini);}
+// Si cambian los días de un perfil, su renglón de «Horario(s)» los sigue (salvo que el asesor haya escrito otra cosa).
+function ctHorariosSeguir(){var ps=ctPerfiles();if(!ps||CT.editable===false||ctPerfilesFaltan()!=null)return;
+  var ini=gv('ct-fini'),e=document.querySelectorAll('#ct-horarios .ct-h-dias'),n=ps.map(function(p){return ctPerfilHorario(p,ini);});
+  if(CT.horP)n.forEach(function(t,i){if(e[i]&&t!==CT.horP[i]&&e[i].value.trim()===CT.horP[i]){e[i].value=t;CT.sucio=true;}});
+  CT.horP=n;}
 function ctLimpiar(){
   CT={id:null,cotizacion:null,sucio:false,cargando:false,cotId:null,precioSeq:0};ctLlenarCatalogos();ctPintarPrecioAviso(null);
-  ctCampos().forEach(function(e){if(e.type==='checkbox')e.checked=false;else e.value='';e.classList.remove('ct-de-cot','ct-falta','ct-invalido');});
+  calPintar('ct');ctCampos().forEach(function(e){if(e.type==='checkbox')e.checked=false;else e.value='';e.classList.remove('ct-de-cot','ct-falta','ct-invalido');});
   ctEdad();document.getElementById('ct-cli-sinfac').checked=false;ctExtranjero(false);cqSet('ct-cli-pais','');telSet('ct-cli-tel','');ctRenderHorarios([]);ctPintarPerfiles();cqSet('ct-marca',authMarcas()[0]||'scs');document.getElementById('ct-marca').disabled=false;
   cqSet('ct-lugar','Ciudad de México');cqSet('ct-femision',new Date().toISOString().slice(0,10));cqSet('ct-testigo',cqSesion()||'');
   cqSet('ct-testigo-correo',AUTH.usuario&&AUTH.usuario.correo||'');
@@ -4037,12 +4182,11 @@ function ctJornadasMembresia(ini,fin,lista){
 }
 function ctTurnoJornadas(t){return !!t&&t.contratacion==='jornadas'&&Number(t.dias_periodo)>=1;}
 // Varios perfiles (V0030): la cotización trae los perfiles adicionales; las jornadas del contrato son las de todos y, por
-// jornadas, el término es el último día del que termina al final (cada uno conserva su distancia al inicio del perfil 1).
+// jornadas, el término es el último día del que termina al final.
 function ctVarios(t){return !!t&&!!(t.perfiles_adicionales&&t.perfiles_adicionales.length);}
 function ctJornadasVarios(t,ini,fin){var n=ctJornadasMembresia(ini,fin,t.dias_semana_lista);if(n==null)return null;
   t.perfiles_adicionales.forEach(function(a){var x=ctJornadasMembresia(ini,fin,a.dias_semana_lista||[]);n+=x||0;});return n;}
-function ctFinVarios(t,ini){var u=Math.ceil(Number(t.dias_periodo))-1;
-  t.perfiles_adicionales.forEach(function(a){u=Math.max(u,Number(a.desfase||0)+Math.ceil(Number(a.dias_periodo||1))-1);});return sumarDias(ini,u);}
+function ctFinVarios(){return ctPerfiles().reduce(function(m,_,i){var f=ctPerfilFechas(i),u=f[f.length-1]||'';return u>m?u:m;},'');}
 function ctSumaJornadas(t){return Number(t.dias_periodo)+t.perfiles_adicionales.reduce(function(s,a){return s+Number(a.dias_periodo||0);},0);}
 function ctTurnoMembresia(t){return !!t&&t.contratacion==='membresia'&&!!(t.dias_semana_lista&&t.dias_semana_lista.length);}
 // Por jornadas (6-nov-2026): las jornadas del contrato se pueden cambiar (de inicio salen las de la cotización); el término es
@@ -4051,31 +4195,56 @@ function ctAutoFechas(origen){
   var t=CT.turno;if(CT.cargando||!t)return;
   var ini=gv('ct-fini');
   if(ctTurnoJornadas(t)&&ctVarios(t)){
-    cqSet('ct-jornadas',ctSumaJornadas(t));if(ini)cqSet('ct-ffin',ctFinVarios(t,ini));
+    cqSet('ct-jornadas',ctSumaJornadas(t));
+    // Otro inicio vuelve a llenar los días de cada perfil, sin los que no van
+    if(origen==='inicio'&&CT.pd)CT.pd.forEach(function(x,i){if(x.fechas){var y=ctPerfilIni(i),z=calLlenar(y,Number(ctPerfiles()[i].dias_periodo),x.sin,true).fechas;x.fechas=z;}});
+    if(ini)cqSet('ct-ffin',ctFinVarios());ctHorariosSeguir();
   }else if(ctTurnoJornadas(t)){
     var canal=t.tipo_servicio==='canalizacion',n=cqNum(gv('ct-jornadas'));
     if(canal||!(n>=1)){n=Number(t.dias_periodo);cqSet('ct-jornadas',n);}
-    if(ini)cqSet('ct-ffin',sumarDias(ini,canal?0:Math.ceil(n)-1));
+    // Calendario del contrato (V0036): otro inicio u otras jornadas lo vuelven a llenar, sin los días que no van
+    if(canal)CT.fechas=null;
+    else if(origen==='inicio'||origen==='jornadas')CT.fechas=calLlenar(ini,n,CT.sin||(CT.sin=calSinNada()),true).fechas;
+    var cf=CT.fechas;if(cf&&cf.length)cqSet('ct-ffin',cf[cf.length-1]);else if(ini)cqSet('ct-ffin',sumarDias(ini,canal?0:Math.ceil(n)-1));
+    calPintar('ct');ctHorarioCalendario();
   }else if(ctTurnoMembresia(t)){
     var m=ctVarios(t)?ctJornadasVarios(t,ini,gv('ct-ffin')):ctJornadasMembresia(ini,gv('ct-ffin'),t.dias_semana_lista);cqSet('ct-jornadas',m==null?'':m);
   }
-  ctHintsFechas();ctPintarPerfiles();ctPrecioContrato(origen);
+  ctHintsFechas();ctPintarPerfiles();CT.precioPend=ctPrecioContrato(origen);
 }
 // Precio del contrato con sus fechas y jornadas (rpc_contrato_precio → _contrato_precio_calculado en la BD): por jornadas
 // y por jornada con días del periodo. Con las de la cotización da su mismo precio; si cambian, se rehace y sale el letrero.
+// Contrato de un perfil con días elegidos: cuáles son, en el primer renglón de «Horario(s)» (si está vacío o trae el de antes).
+function ctHorarioCalendario(){
+  if(CT.editable===false)return;var e=document.querySelector('#ct-horarios .ct-h-dias');if(!e)return;
+  var n=cqNum(gv('ct-jornadas')),t=CT.fechas&&calCompletas(CT.fechas,n)?calTexto(CT.fechas):'',v=e.value.trim();
+  if(t){if(!v||v===CT.horAuto){if(v!==t)CT.sucio=true;e.value=t;CT.horAuto=t;}else if(v===t)CT.horAuto=t;}
+  else if(!CT.fechas&&CT.horAuto&&v===CT.horAuto){e.value='';CT.horAuto=null;CT.sucio=true;}}
 async function ctPrecioContrato(origen){
   if(!CT.cotId){ctPintarPrecioAviso(null);return;}
+  if(!calCompletas(CT.fechas,cqNum(gv('ct-jornadas')))||ctPerfilesFaltan()!=null){CT.precioSeq++;return;}  // aún faltan días por elegir
   var seq=++CT.precioSeq,n=cqNum(gv('ct-jornadas'));
-  try{var r=await execSP('rpc_contrato_precio',{cotizacion:CT.cotId,inicio:gv('ct-fini')||null,jornadas:n>=1?n:null});}
+  try{var r=await execSP('rpc_contrato_precio',{cotizacion:CT.cotId,inicio:gv('ct-fini')||null,jornadas:n>=1?n:null,fechas:CT.fechas||null,
+    perfiles:ctPerfiles()&&CT.pd?CT.pd.map(function(x,i){return{orden:ctPerfiles()[i].orden,fechas:x.fechas};}):null});}
   catch(e){if(seq===CT.precioSeq)ctPintarPrecioAviso({error:e.message});return;}
   if(seq!==CT.precioSeq)return;
   ctPintarPrecioAviso(r);
+  if(r&&r.varios_perfiles){ctPerfilesFestivos(r.perfiles||[]);return;}
   if(!r||!r.aplica)return;
   var p=Number(r.precio);
   if(cqNum(gv('ct-precio'))!==p||cqNum(gv('ct-total'))!==p){
     cqSet('ct-precio',p);cqSet('ct-total',p);ctDesglose();CT.sucio=true;
     ctMsg('Precio recalculado con las fechas del contrato: guarda para conservarlo');}
 }
+// Varios perfiles: el precio de cada uno sube o baja con los festivos que entran o salen de sus días; lo demás que haya
+// ajustado el asesor se queda.
+function ctPerfilesFestivos(l){
+  var antes=CT.pf||[],n=ctPerfiles().map(function(p){return l.filter(function(x){return x.orden===p.orden;})[0]||null;}),cambio=false;
+  n.forEach(function(x,i){var y=CT.pp&&CT.pp[i],dif=x&&antes[i]?cqR2(Number(x.ajuste)-Number(antes[i].ajuste)):0;
+    if(dif&&y&&y.precio_servicio!=null&&CT.editable!==false){y.precio_servicio=cqR2(y.precio_servicio+dif);cambio=true;}});
+  if(JSON.stringify(n)===JSON.stringify(antes))return;
+  CT.pf=n;ctPintarPerfiles();
+  if(cambio){CT.sucio=true;ctMsg('Precio recalculado con los festivos de los días de cada perfil: guarda para conservarlo');}}
 function ctPintarPrecioAviso(r){
   var d=document.getElementById('ct-precio-aviso');if(!d)return;
   if(r&&r.error){d.style.display='';d.innerHTML='⚠️ No se pudo recalcular el precio con las fechas del contrato: '+cqEsc(r.error);return;}
@@ -4098,14 +4267,14 @@ function ctHintsFechas(){
   var n=varios?1+t.perfiles_adicionales.length:1;
   if(jor&&varios){
     hf.textContent='Último día de servicio del perfil que termina al final. No se imprime.';
-    hj.textContent='Las jornadas de los '+n+' perfiles de la cotización. Para cambiarlas, haz una nueva versión de la cotización.';
+    hj.textContent='Las jornadas de los '+n+' perfiles de la cotización. Para cambiarlas, haz una nueva versión de la cotización.'+(canal?'':' Los días de cada uno, en su calendario.');
   }else if(mem&&varios){
     var ini0=gv('ct-fini'),fin0=gv('ct-ffin');
     hf.textContent='La pone el asesor; con ella se calculan las jornadas. No se imprime.';
     hj.textContent=ini0&&fin0&&fin0>=ini0?'Se calcula: las jornadas de los '+n+' perfiles del '+fechaCorta(ini0)+' al '+fechaCorta(fin0):'Se calcula al poner la fecha de término (los '+n+' perfiles, cada uno con sus días)';
   }else if(jor){
     hf.textContent=canal?'Canalización: el mismo día del inicio. No se imprime.':'Último día de servicio. No se imprime.';
-    hj.textContent=canal?'De la cotización: 1 visita':'La cotización trae '+Number(t.dias_periodo)+' jornadas. Si cambias las jornadas o el inicio, el precio se recalcula.';
+    hj.textContent=canal?'De la cotización: 1 visita':'La cotización trae '+Number(t.dias_periodo)+' jornadas. Si cambias las jornadas o el inicio, el precio se recalcula.'+(canal?'':' Los días de servicio, en el calendario.');
   }else if(mem){
     var ini=gv('ct-fini'),fin=gv('ct-ffin');
     hf.textContent='La pone el asesor; con ella se calculan las jornadas. No se imprime.';
@@ -4117,7 +4286,13 @@ function ctNuevo(){ctLimpiar();ciRenderLista(null);NR.sucio=false;nrMsg('');docu
 function ctCerrar(){if(CT.sucio&&!confirm('Hay cambios sin guardar. ¿Cerrar de todos modos?'))return;document.getElementById('ct-panel').style.display='none';CT.sucio=false;ciRenderLista(null);}
 function ctCargar(r){
   var k=r.contrato,cl=k.cliente||{},pa=k.paciente||{},ai=k.anexo_invasivo||{},nr=k.anexo_no_reanimacion||{},d=r.documento||{};
-  ctLimpiar();CT.cargando=true;CT.id=k.id;CT.cotizacion=k.cotizacion_folio||null;CT.turno=k.cotizacion_turno||null;CT.perfilesContrato=k.perfiles||[];CT.pp=null;CT.editable=k.estado==='borrador'||k.estado==='listo_para_firma';CT.cotId=k.cotizacion_id||null;
+  ctLimpiar();CT.cargando=true;CT.id=k.id;CT.cotizacion=k.cotizacion_folio||null;CT.turno=k.cotizacion_turno||null;CT.perfilesContrato=k.perfiles||[];CT.pp=null;
+  CT.fechas=k.fechas_servicio&&k.fechas_servicio.length?k.fechas_servicio.slice():null;CT.sin=calDerivar(CT.fechas);CAL_MAS={};CAL_AVISO={};
+  // Días y festivos de cada perfil (V0037), como están guardados
+  CT.pd=null;CT.pf=null;if(ctPerfiles()){var de=function(l,o){return(l||[]).filter(function(x){return x.orden===o;})[0]||null;};
+    CT.pd=ctPerfiles().map(function(p){var f=(de(CT.perfilesContrato,p.orden)||{}).fechas_servicio;f=f&&f.length?f.slice():null;return{fechas:f,sin:calDerivar(f)};});
+    if(ctTurnoJornadas(CT.turno))CT.pf=ctPerfiles().map(function(p){return de((r.precio_calculado||k.precio_calculado||{}).perfiles,p.orden);});}
+  CT.editable=k.estado==='borrador'||k.estado==='listo_para_firma';CT.cotId=k.cotizacion_id||null;
   cqSet('ct-cot',k.cotizacion_folio);cqSet('ct-marca',k.marca);
   cqSet('ct-pac-nombre',d.pac_nombre);cqSet('ct-pac-fnac',pa.fecha_nacimiento);CT.edadCapturada=pa.fecha_nacimiento?null:(pa.edad_capturada==null?null:pa.edad_capturada);ctEdad();
   cqSet('ct-pac-dx',pa.diagnostico);cqSet('ct-pac-ec',pa.estado_clinico);cqSet('ct-pac-decide',pa.capacidad_decidir==null?'':String(pa.capacidad_decidir));
@@ -4159,7 +4334,7 @@ function ctCargar(r){
   if(k.estado==='borrador'||k.estado==='listo_para_firma'){
     var antes=gv('ct-jornadas')+'|'+gv('ct-ffin');ctAutoFechas('carga');
     if(gv('ct-jornadas')+'|'+gv('ct-ffin')!==antes){CT.sucio=true;ctMsg('Jornadas o fecha de término calculadas: guarda para conservarlas');}}
-  else ctPintarPrecioAviso(r.precio_calculado);
+  else{ctPintarPrecioAviso(r.precio_calculado);calPintar('ct');}
   if(k.estado==='borrador'||k.estado==='listo_para_firma')ctHorariosPorPerfil();
   // Varios perfiles: el precio y la carátula salen de los perfiles; si al abrirlo cambian (contrato anterior a V0031), queda por guardar
   var previo=CT_COMPUESTOS.map(gv).join('|');ctHintsFechas();ctPintarPerfiles();
@@ -4265,10 +4440,10 @@ function ctPayload(){
   var t=ctNumONull('ct-total'),dec=gv('ct-pac-decide');
   return{id:CT.id,marca:gv('ct-marca')||'scs',
     // Varios perfiles (V0031): precio y complemento de cada uno; la BD arma con ellos el precio y la carátula
-    perfiles:ctPerfiles()&&CT.pp?CT.pp.map(function(x){return{orden:x.orden,precio_servicio:x.precio_servicio,complemento_importe:x.complemento_importe,
-      complemento_texto:x.complemento_texto};}):null,
+    perfiles:ctPerfiles()&&CT.pp?CT.pp.map(function(x,i){return{orden:x.orden,precio_servicio:x.precio_servicio,complemento_importe:x.complemento_importe,
+      complemento_texto:x.complemento_texto,fechas_servicio:ctTurnoJornadas(CT.turno)&&CT.pd?CT.pd[i].fechas:undefined};}):null,
     contrato:{cuenta_expediente:gv('ct-expediente'),lugar_firma:gv('ct-lugar'),fecha_emision:gv('ct-femision'),fecha_inicio:gv('ct-fini'),fecha_termino:gv('ct-ffin'),
-      jornadas_contratadas:ctNumONull('ct-jornadas'),texto_perfil:gv('ct-perfil'),servicio_solicitado:gv('ct-servicio'),
+      jornadas_contratadas:ctNumONull('ct-jornadas'),fechas_servicio:CT.fechas||null,texto_perfil:gv('ct-perfil'),servicio_solicitado:gv('ct-servicio'),
       srv_calle:gv('ct-srv-calle'),srv_numero:gv('ct-srv-numero'),srv_colonia:gv('ct-srv-colonia'),srv_alcaldia_municipio:gv('ct-srv-alcaldia'),
       srv_estado:gv('ct-srv-edo'),srv_cp:gv('ct-srv-cp'),srv_referencias:gv('ct-srv-ref'),otros_conceptos:gv('ct-otros'),complemento_texto:gv('ct-complemento'),
       cobro_inicio:gv('ct-cobro-ini'),cobro_periodicidad:gv('ct-cobro-per'),
@@ -4300,8 +4475,11 @@ function ctPayload(){
     /* la no reanimación se guarda aparte: nrGuardar() */};
 }
 async function ctGuardar(silencioso){
+  if(!calCompletas(CT.fechas,cqNum(gv('ct-jornadas')))){showToast('⚠️ Elige en el calendario los '+Math.ceil(cqNum(gv('ct-jornadas'))||0)+' días de servicio (van '+CT.fechas.length+')','err');return;}
+  var fp=ctPerfilesFaltan();if(fp!=null){showToast('⚠️ Elige en el calendario los días del perfil '+ctPerfiles()[fp].orden+' ('+ctPPNombre(fp)+'): van '+CT.pd[fp].fechas.length+' de '+Math.ceil(Number(ctPerfiles()[fp].dias_periodo)),'err');return;}
   var b=document.getElementById('ct-btn-guardar');b.disabled=true;ctMsg('Guardando…');
-  try{var marcas=ctMarcasDeCot();var r=await execSP('rpc_contrato_guardar',ctPayload());ctCargar(r);ctMarcasRestaurar(marcas);
+  try{await CT.precioPend;  // el precio con las fechas recién cambiadas
+    var marcas=ctMarcasDeCot();var r=await execSP('rpc_contrato_guardar',ctPayload());ctCargar(r);ctMarcasRestaurar(marcas);
     if(!silencioso)showToast('✓ Contrato '+r.contrato.folio+' guardado'+(r.aprobacion&&r.aprobacion.bloquea?' · el precio queda abajo del permitido: se envía a firma cuando lo aprueben':''));
     if(r.aprobacion&&r.aprobacion.requiere)apContar();ctListar();return r;}
   catch(e){ctMsg('');showToast('⚠️ '+e.message,'err');}
@@ -4683,6 +4861,8 @@ async function svPagadoresDesdeAlegra(id){
   catch(e){/* sin Alegra se sigue con los datos del Perfilador */}
 }
 function svVolver(){SV.contrato=null;SV.servicio=null;svListar();}
+// Días elegidos en el calendario del contrato (V0036) o los días de la semana.
+function svDiasServicio(g){return g.fechas_servicio&&g.fechas_servicio.length?'Los elegidos: '+calTexto(g.fechas_servicio):svDiasTexto(g.dias_semana_lista);}
 function svDiasTexto(l){return l&&l.length?SV_DIAS.filter(function(d){return l.indexOf(d[0])>=0;}).map(function(d){return d[1];}).join(' '):'Todos los días';}
 function svFicha(filas){return'<table class="cq-lista sv-ficha"><tbody>'+filas.filter(function(f){return f;}).map(function(f){return'<tr><th>'+cqEsc(f[0])+'</th><td>'+(f[2]?f[1]:cqEsc(f[1]))+'</td></tr>';}).join('')+'</tbody></table>';}
 function svEditable(s){return s.estado!=='cancelado'&&['por_timbrar','timbrada','por_eliminar','eliminada'].indexOf(s.factura_estado)<0;}
@@ -4715,7 +4895,7 @@ function svCfgLectura(r){
   var g=r.configuracion,k=r.contrato,pag=r.pagadores.filter(function(p){return p.id===g.pagador_id;})[0];
   if(g.perfiles&&g.perfiles.length)return svCfgLecturaPerfiles(r,pag);
   return svFicha([['Concepto',g.concepto],['Perfil',svNombre(SV_PERFIL,g.perfil)+(k.texto_perfil?' · en el contrato: '+k.texto_perfil:'')],
-      ['Jornada',g.turno_horas?g.turno_horas+' horas':'—'],['Días',svDiasTexto(g.dias_semana_lista)],
+      ['Jornada',g.turno_horas?g.turno_horas+' horas':'—'],['Días',svDiasServicio(g)],
       ['Cálculo',g.calculo==='fijo'?svM(g.monto_periodo)+' por periodo':svM(g.precio_jornada)+' por jornada (× los días del periodo)'],
       ['Festivos',svRecargoTexto(g,g.periodicidad)+svRecargoNota(r),true],
       ['Complemento',svCompTexto(g,svCompCot(g,1)),true],
@@ -4732,7 +4912,7 @@ function svCfgLectura(r){
 // va una partida por perfil activo y en Alegra cada una con sus propias líneas y su artículo.
 function svPerfilTitulo(f,extra){return'<div class="sec-lbl px-titulo"><span class="px-num">Perfil '+f.orden+'</span><span class="px-que">'+cqEsc(svNombre(SV_PERFIL,f.perfil)+(f.turno_horas?' · '+f.turno_horas+' h':''))+'</span>'+(extra||'')+'</div>';}
 function svPerfilFicha(f,unico){
-  return svFicha([['Concepto',f.concepto],['Días',svDiasTexto(f.dias_semana_lista)],
+  return svFicha([['Concepto',f.concepto],['Días',svDiasServicio(f)],
     ['Cálculo',f.calculo==='fijo'?svM(f.monto_periodo)+(unico?' (pago único)':' por periodo'):svM(f.precio_jornada)+' por jornada (× sus días del periodo)'],
     f.jornadas?['Jornadas',Number(f.jornadas)+(unico?' (las del pago único)':'')]:null,
     ['Festivos',svRecargoTexto(f,unico?'unico':'')],
@@ -4770,7 +4950,7 @@ function svPerfilEditar(orden){
     '<div class="fl"><label>Concepto de este perfil (su línea en la cotización y la factura)</label><textarea id="sv-p-concepto" rows="2">'+cqEsc(f.concepto)+'</textarea><div class="cq-hint">Si cambias el perfil, las horas o los días, ajústalo también.</div></div>'+
     '<div class="g4"><div class="fl"><label>Perfil</label><select id="sv-p-perfil">'+svOpts(SV_PERFIL,f.perfil,'—')+'</select></div>'+
     '<div class="fl"><label>Horas por jornada</label><input type="number" id="sv-p-turno" min="1" max="24" value="'+cqEsc(f.turno_horas)+'"></div>'+
-    '<div class="fl"><label>Días de la semana</label><div class="sv-dias">'+SV_DIAS.map(function(d){return'<label><input type="checkbox" class="sv-p-dia" value="'+d[0]+'"'+((f.dias_semana_lista||[]).indexOf(d[0])>=0?' checked':'')+'>'+d[1]+'</label>';}).join('')+'</div><div class="cq-hint">Sin marcar: todos los días</div></div>'+
+    '<div class="fl"><label>Días de la semana</label><div class="sv-dias">'+SV_DIAS.map(function(d){return'<label><input type="checkbox" class="sv-p-dia" value="'+d[0]+'"'+((f.dias_semana_lista||[]).indexOf(d[0])>=0?' checked':'')+'>'+d[1]+'</label>';}).join('')+'</div><div class="cq-hint">Sin marcar: todos los días'+(f.fechas_servicio?' los elegidos en el contrato':'')+'</div></div>'+
     '<div class="fl"><label>Cálculo</label><select id="sv-p-calc" onchange="svCalcVis(\'sv-p\')"><option value="fijo"'+(f.calculo==='fijo'?' selected':'')+'>Monto fijo por periodo</option><option value="por_jornada"'+(f.calculo==='por_jornada'?' selected':'')+'>Por jornada (precio × sus días del periodo)</option></select></div></div>'+
     '<div class="g4"><div class="fl" id="sv-p-monto-w"><label>Precio de este perfil por periodo (IVA incluido)</label><input type="number" step="0.01" id="sv-p-monto" value="'+cqEsc(f.monto_periodo)+'"></div>'+
     '<div class="fl" id="sv-p-pj-w"><label>Precio por jornada (IVA incluido)</label><input type="number" step="0.01" id="sv-p-pj" value="'+cqEsc(f.precio_jornada)+'"></div>'+
@@ -4822,7 +5002,7 @@ function svCfgEditar(){
     '<div class="fl"><label>Concepto (cotización y factura en Alegra)</label><textarea id="sv-g-concepto" rows="2">'+cqEsc(g.concepto)+'</textarea><div class="sv-orig">En el contrato: '+cqEsc(k.servicio_solicitado||'—')+'</div></div>'+
     '<div class="g4"><div class="fl"><label>Perfil</label><select id="sv-g-perfil">'+svOpts(SV_PERFIL,g.perfil,'—')+'</select><div class="sv-orig">En el contrato: '+cqEsc(k.texto_perfil||k.perfil||'—')+'</div></div>'+
     '<div class="fl"><label>Horas por jornada</label><input type="number" id="sv-g-turno" min="1" max="24" value="'+cqEsc(g.turno_horas)+'"></div>'+
-    '<div class="fl"><label>Días de la semana</label><div class="sv-dias">'+SV_DIAS.map(function(d){return'<label><input type="checkbox" class="sv-g-dia" value="'+d[0]+'"'+((g.dias_semana_lista||[]).indexOf(d[0])>=0?' checked':'')+'>'+d[1]+'</label>';}).join('')+'</div><div class="cq-hint">Sin marcar: todos los días</div></div>'+
+    '<div class="fl"><label>Días de la semana</label><div class="sv-dias">'+SV_DIAS.map(function(d){return'<label><input type="checkbox" class="sv-g-dia" value="'+d[0]+'"'+((g.dias_semana_lista||[]).indexOf(d[0])>=0?' checked':'')+'>'+d[1]+'</label>';}).join('')+'</div><div class="cq-hint">Sin marcar: todos los días'+(g.fechas_servicio?' los elegidos en el contrato':'')+'</div></div>'+
     '<div class="fl"><label>Pagador por omisión</label><select id="sv-g-pagador">'+r.pagadores.map(function(p){return'<option value="'+p.id+'"'+(p.id===g.pagador_id?' selected':'')+'>'+cqEsc(svPagNom(p))+' · '+cqEsc(p.rfc)+'</option>';}).join('')+'</select><div class="cq-hint">Cambia solo con el último que pagó</div></div></div>'+
     '<div class="g4"><div class="fl"><label>Periodicidad</label><select id="sv-g-per">'+svOpts(SV_PERIODICIDAD,g.periodicidad)+'</select></div>'+
     '<div class="fl"><label>Cálculo</label><select id="sv-g-calc" onchange="svCalcVis(\'sv-g\')"><option value="fijo"'+(g.calculo==='fijo'?' selected':'')+'>Monto fijo por periodo</option><option value="por_jornada"'+(g.calculo==='por_jornada'?' selected':'')+'>Por jornada (precio × días del periodo)</option></select></div>'+
@@ -5113,7 +5293,7 @@ async function svEditarServicio(id){
     '<div class="fl"><label>Fin del periodo</label><input type="date" id="sv-e-fin" value="'+cqEsc(s.periodo_fin)+'"></div>'+
     '<div class="fl"><label>Perfil</label><select id="sv-e-perfil">'+svOpts(SV_PERFIL,g.perfil,'—')+'</select></div>'+
     '<div class="fl"><label>Horas por jornada</label><input type="number" min="1" max="24" id="sv-e-turno" value="'+cqEsc(g.turno_horas)+'"></div></div>'+
-    '<div class="g4"><div class="fl"><label>Días de la semana</label><div class="sv-dias">'+SV_DIAS.map(function(x){return'<label><input type="checkbox" class="sv-e-dia" value="'+x[0]+'"'+((g.dias_semana_lista||[]).indexOf(x[0])>=0?' checked':'')+'>'+x[1]+'</label>';}).join('')+'</div><div class="cq-hint">Sin marcar: todos los días</div></div>'+
+    '<div class="g4"><div class="fl"><label>Días de la semana</label><div class="sv-dias">'+SV_DIAS.map(function(x){return'<label><input type="checkbox" class="sv-e-dia" value="'+x[0]+'"'+((g.dias_semana_lista||[]).indexOf(x[0])>=0?' checked':'')+'>'+x[1]+'</label>';}).join('')+'</div><div class="cq-hint">Sin marcar: todos los días'+(g.fechas_servicio?' los elegidos en el contrato':'')+'</div></div>'+
     '<div class="fl"><label>Cálculo</label><select id="sv-e-calc"><option value="fijo"'+(calc==='fijo'?' selected':'')+'>Monto fijo</option><option value="por_jornada"'+(calc==='por_jornada'?' selected':'')+'>Por jornada</option></select></div>'+
     '<div class="fl" id="sv-e-monto-w"><label>Precio del servicio (IVA incluido)</label><input type="number" step="0.01" id="sv-e-monto" value="'+(calc==='fijo'?svPrecioSolo(s,g,svCompCot(r,1)):cqEsc(g.monto_periodo))+'"><div class="cq-hint">Sin el complemento ni los festivos: se suman abajo</div></div>'+
     '<div class="fl" id="sv-e-pj-w"><label>Precio por jornada (IVA incluido)</label><input type="number" step="0.01" id="sv-e-pj" value="'+svJornadaSola(g,calc,s.precio_unitario,svCompCot(r,1))+'"><div class="cq-hint">Sin el complemento ni los festivos: se suman abajo</div></div></div>'+
@@ -5142,7 +5322,7 @@ function svEditarServicioPerfiles(r){
       return svPerfilTitulo(p,'<label class="px-cap" style="text-transform:none;letter-spacing:0;cursor:pointer"><input type="checkbox" id="'+o+'-quitar"> Quitar de este servicio</label>')+
       '<div class="g4"><div class="fl"><label>Perfil</label><select id="'+o+'-perfil">'+svOpts(SV_PERFIL,p.perfil,'—')+'</select></div>'+
       '<div class="fl"><label>Horas por jornada</label><input type="number" min="1" max="24" id="'+o+'-turno" value="'+cqEsc(p.turno_horas)+'"></div>'+
-      '<div class="fl"><label>Días de la semana</label><div class="sv-dias">'+SV_DIAS.map(function(x){return'<label><input type="checkbox" class="'+o+'-dia" value="'+x[0]+'"'+((p.dias_semana_lista||[]).indexOf(x[0])>=0?' checked':'')+'>'+x[1]+'</label>';}).join('')+'</div><div class="cq-hint">Sin marcar: todos los días</div></div>'+
+      '<div class="fl"><label>Días de la semana</label><div class="sv-dias">'+SV_DIAS.map(function(x){return'<label><input type="checkbox" class="'+o+'-dia" value="'+x[0]+'"'+((p.dias_semana_lista||[]).indexOf(x[0])>=0?' checked':'')+'>'+x[1]+'</label>';}).join('')+'</div><div class="cq-hint">Sin marcar: todos los días'+(p.fechas_servicio?' los elegidos en el contrato':'')+'</div></div>'+
       '<div class="fl"><label>Cálculo</label><select id="'+o+'-calc"><option value="fijo"'+(calc==='fijo'?' selected':'')+'>Monto fijo</option><option value="por_jornada"'+(calc==='por_jornada'?' selected':'')+'>Por jornada</option></select></div></div>'+
       '<div class="g4"><div class="fl" id="'+o+'-monto-w"><label>Precio de este perfil (IVA incluido)</label><input type="number" step="0.01" id="'+o+'-monto" value="'+(calc==='fijo'?svPrecioSolo(p,p,svCompCot(r,p.orden)):cqEsc(p.monto_periodo))+'"><div class="cq-hint">Sin el complemento ni los festivos: se suman aparte</div></div>'+
       '<div class="fl" id="'+o+'-pj-w"><label>Precio por jornada (IVA incluido)</label><input type="number" step="0.01" id="'+o+'-pj" value="'+svJornadaSola(p,calc,p.precio_unitario,svCompCot(r,p.orden))+'"><div class="cq-hint">Sin el complemento ni los festivos: se suman aparte</div></div>'+
