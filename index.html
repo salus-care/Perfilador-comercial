@@ -458,6 +458,7 @@ body:not(.es-conta) .solo-conta{display:none!important}
 .sv-chip.pendiente,.sv-chip.por_revisar,.sv-chip.por_enviar,.sv-chip.por_facturar,.sv-chip.por_timbrar{background:#FFF3DC;color:#8A5300}
 .sv-chip.pagado,.sv-chip.validado,.sv-chip.timbrada{background:#E3F3EA;color:#22663D}
 .sv-chip.cancelado,.sv-chip.rechazado,.sv-chip.error,.sv-chip.anulada{background:#FDE8E6;color:#A4161A}
+.sv-chip.ct-vence-proximo{background:#FFF3DC;color:#8A5300}.sv-chip.ct-vence-urgente,.sv-chip.ct-vence-vencido{background:#FDE8E6;color:#A4161A}.sv-chip.ct-vence-ok{background:#E3F3EA;color:#22663D}
 .sv-chip.borrador{background:#E7EEF8;color:#24518F}.sv-chip.no_aplica{background:#EEF1F2;color:#5F7477}
 .sv-sel td{background:#E8F4F6!important}
 .sv-dias{display:flex;gap:6px;flex-wrap:wrap}.sv-dias label{font-size:.74rem;display:flex;align-items:center;gap:3px}
@@ -534,7 +535,7 @@ body:not(.es-conta) .solo-conta{display:none!important}
   <div class="mode-tab" id="mt-c" onclick="setMode('c')">📞 Checklist de Llamada</div>
   <div class="mode-tab" id="mt-h" onclick="setMode('h')">🗂 Historial de Pacientes</div>
   <div class="mode-tab" id="mt-q" onclick="setMode('q')">🧾 Cotizaciones</div>
-  <div class="mode-tab" id="mt-k" onclick="setMode('k')">📝 Contratos</div>
+  <div class="mode-tab" id="mt-k" onclick="setMode('k')">📝 Contratos<span class="ap-badge" id="ct-badge" style="display:none"></span></div>
   <div class="mode-tab" id="mt-s" onclick="setMode('s')">💳 Servicios</div>
   <div class="mode-tab" id="mt-b" onclick="setMode('b')">📊 Cobranza</div>
   <div class="mode-tab" id="mt-a" onclick="setMode('a')">✅ Aprobaciones<span class="ap-badge" id="ap-badge" style="display:none"></span></div>
@@ -1156,10 +1157,12 @@ body:not(.es-conta) .solo-conta{display:none!important}
 <div class="hst-toolbar fijo">
 <input class="hst-search" type="text" id="ct-buscar" placeholder="🔍 Folio, cotización, cliente, paciente…" oninput="ctListarDiferido()">
 <select id="ct-f-estado" onchange="ctListar()" style="width:190px"><option value="">Todas las etapas</option><option value="borrador">Borrador</option><option value="enviado_cincel">Enviado a Cincel</option><option value="enviado_firma">Enviado a firma</option><option value="visto">Visto por el cliente</option><option value="firmado_cliente">Firmado por el cliente</option><option value="aceptado">Aceptado</option><option value="rechazado">Rechazado por un firmante</option><option value="error_envio">Error al enviar</option><option value="cancelado">Cancelado</option></select>
+<select id="ct-f-vence" onchange="ctListar()" style="width:210px" title="Contratos firmados según su fecha de término"><option value="">Vencimiento: todos</option><option value="aviso">⏰ Por vencer o vencidos</option><option value="renueva">🔁 Se renuevan</option><option value="no_continua">⛔ No continúan</option></select>
 <select id="ct-f-origen" onchange="ctListar()" style="width:170px" title="Contratos firmados en el sistema anterior (solo lectura)"><option value="">Todos los orígenes</option><option value="legacy">Solo Legacy</option><option value="legacy_incompleto">Legacy: falta información</option><option value="legacy_sin_cobro">Legacy: solo consulta</option><option value="perfilador">Sin Legacy</option></select>
 <select id="ct-f-invasivos" onchange="ctListar()" style="width:260px"><option value="">Invasivos extra: todos</option><option value="por_firmar">💉 Con invasivos extra por firmar</option><option value="con">Con invasivos extra</option></select>
 <span class="f-fecha" title="Fecha de creación (inclusive)">Creado del <input type="date" id="ct-f-desde" onchange="ctListar()"> al <input type="date" id="ct-f-hasta" onchange="ctListar()"></span>
 </div>
+<div class="aviso-regla media" id="ct-vence-aviso" style="display:none"></div>
 <div class="dl-barra" id="ct-dl"></div>
 <div id="ct-panel" class="cq-card" style="display:none;margin:0 0 22px">
 <div class="aviso-consulta sev-media" style="margin-bottom:10px">👁 Solo consulta: el Coordinador Clínico no guarda ni envía contratos; desde aquí marca y envía el consentimiento de no reanimación.</div>
@@ -1168,6 +1171,7 @@ body:not(.es-conta) .solo-conta{display:none!important}
 <div class="cq-sub">Plantilla <strong id="ct-plantilla">—</strong>. Lo marcado con * lo pide la plantilla; puedes guardar aunque falte algo. <span class="ct-de-cot" style="padding:1px 6px;border-radius:4px">así</span> se ve lo que llegó de la cotización.</div></div>
 <div class="cq-folio"><span id="ct-folio">Nuevo · sin guardar</span><span class="cq-estado" id="ct-estado" style="display:none"></span></div>
 </div>
+<div id="ct-vence-box" style="display:none"></div>
 <div class="sec-lbl">Cotización de origen (opcional)</div>
 <div class="g3">
 <div class="fl"><label>ID / folio de la cotización</label><input type="text" id="ct-cot" placeholder="Ej. COT-SCS-2026-00040-V2" onkeydown="if(event.key==='Enter')ctTraerCotizacion()"><div class="cq-hint" id="ct-cot-info">Si no hay cotización, déjalo vacío y llena todo.</div></div>
@@ -2160,7 +2164,7 @@ async function authAplicar(u){
   document.getElementById('login-overlay').classList.add('hidden');
   await cqCargarCatalogos();
   authAplicarMarcas();
-  apContar();
+  apContar();ctVenceContar();
   if(u.debe_cambiar_password)authCambiarClave(true);
 }
 async function authSalir(){
@@ -4162,7 +4166,7 @@ function ctLimpiar(){
   ctEdad();document.getElementById('ct-cli-sinfac').checked=false;ctExtranjero(false);cqSet('ct-cli-pais','');telSet('ct-cli-tel','');ctRenderHorarios([]);ctPintarPerfiles();cqSet('ct-marca',authMarcas()[0]||'scs');document.getElementById('ct-marca').disabled=false;
   cqSet('ct-lugar','Ciudad de México');cqSet('ct-femision',new Date().toISOString().slice(0,10));cqSet('ct-testigo',cqSesion()||'');
   cqSet('ct-testigo-correo',AUTH.usuario&&AUTH.usuario.correo||'');
-  ['ct-btn-pdf','ct-btn-enviar','ct-btn-firma','ct-btn-borrar','ct-btn-servicios','ct-firma'].forEach(function(id){var e=document.getElementById(id);if(e)e.style.display='none';});
+  ['ct-btn-pdf','ct-btn-enviar','ct-btn-firma','ct-btn-borrar','ct-btn-servicios','ct-firma','ct-vence-box'].forEach(function(id){var e=document.getElementById(id);if(e)e.style.display='none';});
   document.getElementById('ct-folio').textContent='Nuevo · sin guardar';document.getElementById('ct-estado').style.display='none';
   document.getElementById('ct-plantilla').textContent='—';document.getElementById('ct-cot').disabled=false;document.getElementById('ct-btn-cot').disabled=false;
   document.getElementById('ct-cot-info').textContent='Si no hay cotización, déjalo vacío y llena todo.';
@@ -4347,6 +4351,7 @@ function ctCargar(r){
 function ctAplicar(r){
   var k=r.contrato,editable=k.estado==='borrador'||k.estado==='listo_para_firma';
   CT.reglas=r.reglas||{};
+  var vb=document.getElementById('ct-vence-box'),vh=ctVenceCaja(k.id,r.vence);vb.style.display=vh?'':'none';vb.innerHTML=vh;
   if(((CT.reglas.anexo_invasivo||{}).necesidades||[]).length)document.getElementById('ct-ai-box').open=true;
   document.getElementById('ct-folio').textContent=k.folio;
   var es=document.getElementById('ct-estado');es.style.display='';es.className='cq-estado etapa-'+(k.etapa||k.estado);es.textContent=etapaTexto(k);
@@ -4515,7 +4520,7 @@ async function ctEliminar(){
 }
 async function ctAbrir(id){
   try{var r=await execSP('rpc_contrato_obtener',{id:id});}catch(e){showToast('⚠️ '+e.message,'err');return;}
-  if(r.contrato&&r.contrato.legacy){ctLegacyVer(r.contrato);return;}  // firmado en el sistema anterior: solo lectura
+  if(r.contrato&&r.contrato.legacy){r.contrato.vence=r.vence;ctLegacyVer(r.contrato);return;}  // firmado en el sistema anterior: solo lectura
   if(CT.sucio&&CT.id!==id&&!confirm('Hay cambios sin guardar en el contrato abierto. ¿Descartarlos?'))return;
   ctCargar(r);var p=document.getElementById('ct-panel');p.style.display='';p.scrollIntoView({behavior:'smooth',block:'start'});
 }
@@ -4531,7 +4536,7 @@ function ctLegacyVer(k){
   var h='<div class="aviso-regla" style="margin-bottom:10px;background:#f6f1fc;border-color:#d9c8ef;color:#3d2160"><span class="ct-legacy">Legacy</span> Contrato firmado en el sistema anterior (ID legacy <strong>'+cqEsc(k.legacy_id||'—')+'</strong>). '+
     'Abajo está lo que se capturó al migrarlo; no se envía a firma.'+(conServicio?' Su configuración, pagadores, cobros y facturas se manejan en Servicios y Cobranza, igual que los demás.':'')+'</div>'+
     (pend.length?'<div class="aviso-regla media"><strong>Falta información: este contrato todavía no se cobra.</strong><ul style="margin:6px 0 0 18px">'+pend.map(function(x){return'<li>'+cqEsc(x)+'</li>';}).join('')+'</ul></div>':
-      k.legacy_sin_cobro?'<div class="aviso-regla media"><strong>Solo consulta:</strong> no genera servicios ni cobros.</div>':'')+
+      k.legacy_sin_cobro?'<div class="aviso-regla media"><strong>Solo consulta:</strong> no genera servicios ni cobros.</div>':'')+ctVenceCaja(k.id,k.vence)+
     '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">'+(conServicio?'<button class="btn btn-primary btn-sm" onclick="cqCerrarModal();svAbrirContrato(\''+k.id+'\')">💳 Ver su servicio</button>':
       '<button class="btn btn-primary btn-sm solo-edita" onclick="ctLegacyEditar()">✏️ '+(pend.length?'Completar datos':'Cambiar')+'</button>')+'</div>'+
     (d.completado?'<div class="cq-msg" style="margin-bottom:8px">Datos completados a mano por '+cqEsc(d.completado.por||'')+' el '+svF(d.completado.en)+'. Abajo se ve lo que traía el Excel.</div>':'')+
@@ -4769,18 +4774,65 @@ document.addEventListener('change',function(ev){var p=document.getElementById('c
 // Desde el detalle de una cotización: abre su contrato o crea uno lleno con ella.
 async function ctDesdeCotizacion(folio){cqCerrarModal();setMode('k');ctNuevo();cqSet('ct-cot',folio);await ctTraerCotizacion();}
 function ctFiltrarInvasivosPorFirmar(){if(document.getElementById('mode-k').style.display==='none')setMode('k');cqSet('ct-f-invasivos','por_firmar');ctListar();}
+// ── Contratos por vencer (V0041, R__0398) ── La BD decide cuáles avisan: 7 días antes del término (2 si duran una semana o
+// menos) y después de vencidos, hasta que alguien marca si se renueva o no continúa.
+var CT_VENCE_DEC={renueva:'🔁 Se renueva',no_continua:'⛔ No continúa',seguimiento:'👀 En seguimiento'};
+function ctVenceTexto(v){var n=v.dias;return n<-1?'Venció hace '+(-n)+' días':n===-1?'Venció ayer':n===0?'Vence hoy':n===1?'Vence mañana':'Vence en '+n+' días';}
+function ctVenceChip(v){return'<span class="sv-chip ct-vence-'+(v.activa?v.nivel:'ok')+'">'+(v.activa?'⏰ '+ctVenceTexto(v):CT_VENCE_DEC[v.decision])+'</span>';}
+function ctVenceLista(k){var v=k.vence;if(!v)return'';
+  return'<div style="margin-top:3px">'+ctVenceChip(v)+'</div>'+(v.activa&&v.nivel==='vencido'&&!v.decision?'<div class="cq-msg sev-alta">Sin seguimiento</div>':v.activa&&v.decision?'<div class="cq-msg" title="'+cqEsc(v.nota||'')+'">'+CT_VENCE_DEC[v.decision]+' · '+cqEsc(v.por||'')+'</div>':'')+
+    (v.activa?'<button class="btn btn-ghost btn-sm solo-edita" style="margin-top:3px" onclick="event.stopPropagation();ctVenceAbrir(\''+k.id+'\')">Atender</button>':'');}
+// Aviso dentro del contrato (también en el de un Legacy)
+function ctVenceCaja(id,v){if(!v)return'';
+  var resp=v.decision?'<strong>'+CT_VENCE_DEC[v.decision]+'</strong>'+(v.nota?': «'+cqEsc(v.nota)+'»':'')+' <span class="cq-msg">'+cqEsc(v.por||'')+' · '+svFH(v.en)+'</span>':'';
+  return'<div class="aviso-regla '+(!v.activa?'ok':v.nivel==='proximo'?'media':'')+'" style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div>'+
+    (v.activa?'⏰ <strong>'+ctVenceTexto(v)+'</strong> (término: '+svF(v.fecha)+').'+(resp?'<br>'+resp:' ¿El cliente renueva o ya no continúa?'):resp+' · término: '+svF(v.fecha))+'</div>'+
+    '<button type="button" class="btn btn-sm '+(v.activa?'btn-primary':'btn-ghost')+' solo-edita" onclick="ctVenceAbrir(\''+id+'\')">'+(v.activa?'Atender':'Cambiar')+'</button></div>';}
+async function ctVenceContar(){
+  if(!SP_URL||!AUTH.token)return;try{var r=await execSP('rpc_contrato_vence_resumen',{});}catch(e){return;}
+  var b=document.getElementById('ct-badge'),a=document.getElementById('ct-vence-aviso'),rojo=r.vencidos+r.urgentes>0,porV=r.total-r.vencidos;
+  b.style.display=r.total?'':'none';b.textContent=r.total||'';b.style.background=rojo?'#E5484D':'';b.title=r.total?r.total+' contrato(s) por vencer o vencidos sin seguimiento':'';
+  a.style.display=r.total?'':'none';a.className='aviso-regla'+(rojo?'':' media');if(!r.total){a.innerHTML='';return;}
+  var partes=[];if(porV)partes.push(porV+(porV===1?' contrato vence':' contratos vencen')+' en los próximos '+r.dias+' días'+(r.urgentes?' ('+r.urgentes+' entre hoy y mañana)':''));
+  if(r.vencidos)partes.push(r.vencidos+(r.vencidos===1?' contrato ya venció':' contratos ya vencieron')+' y falta decir si se renueva');
+  a.innerHTML='<div style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div>⏰ <strong>'+partes.join(' · ')+'.</strong>'+(r.en_seguimiento?' '+r.en_seguimiento+' en seguimiento.':'')+'</div>'+
+    (gv('ct-f-vence')==='aviso'?'<button class="btn btn-sm btn-ghost" onclick="ctVenceVer(false)">Ver todos</button>':'<button class="btn btn-sm btn-primary" onclick="ctVenceVer(true)">Ver</button>')+'</div>';
+}
+// «Ver» quita los demás filtros, para que salgan todos los que cuenta el aviso
+function ctVenceVer(si){['ct-buscar','ct-f-estado','ct-f-origen','ct-f-invasivos','ct-f-desde','ct-f-hasta'].forEach(function(i){if(si)cqSet(i,'');});cqSet('ct-f-vence',si?'aviso':'');ctListar();}
+async function ctVenceAbrir(id){
+  try{var r=await execSP('rpc_contrato_seguimiento_obtener',{id:id});}catch(e){showToast('⚠️ '+e.message,'err');return;}
+  var v=r.vence||{},op=function(x,t){return'<label style="display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border:1px solid var(--border);border-radius:10px;margin-bottom:6px;cursor:pointer"><input type="radio" name="vc-dec" value="'+x+'"'+(v.decision===x?' checked':'')+' style="width:auto;margin-top:2px"><span><strong>'+CT_VENCE_DEC[x]+'</strong><br><span class="cq-msg">'+t+'</span></span></label>';};
+  document.getElementById('cq-modal-title').textContent='Vencimiento · '+r.folio;
+  document.getElementById('cq-modal-body').innerHTML='<div class="cq-kv"><div><b>Cliente</b>'+cqEsc(r.cliente||'—')+(r.telefono?' · '+cqEsc(r.telefono):'')+'</div><div><b>Paciente</b>'+cqEsc(r.paciente||'—')+'</div><div><b>Servicio</b>'+svF(r.fecha_inicio)+' → '+svF(r.fecha_termino)+'</div>'+
+    '<div><b>Vencimiento</b>'+(r.vence?ctVenceChip(v):'—')+'</div></div><div class="sec-lbl" style="margin-top:12px">¿Qué pasó con este contrato?</div>'+
+    op('renueva','Quita el aviso. El contrato nuevo se crea aparte, como siempre.')+op('no_continua','Quita el aviso. No cancela el contrato ni sus cobros.')+op('seguimiento','El aviso se queda y los demás ven que ya se está atendiendo.')+
+    '<div class="fl"><label>Nota <span class="cq-hint">(obligatoria en seguimiento)</span></label><textarea id="vc-nota" rows="2" maxlength="500" placeholder="Ej. Se le llamó, confirma el viernes"></textarea></div>'+
+    '<div class="aviso-regla" id="vc-msg" style="display:none"></div><div style="display:flex;gap:8px;margin-top:10px"><button class="btn btn-primary btn-sm" id="vc-guardar" onclick="ctVenceGuardar(\''+r.id+'\')">💾 Guardar</button><button class="btn btn-ghost btn-sm" onclick="cqCerrarModal()">Cancelar</button></div>'+
+    (r.historial.length?'<div class="sec-lbl" style="margin-top:14px">Historial</div>'+r.historial.map(function(h){return'<div class="cq-msg" style="margin-bottom:4px">'+svFH(h.en)+' · '+cqEsc(h.por)+' · <strong>'+CT_VENCE_DEC[h.decision]+'</strong>'+(h.nota?': '+cqEsc(h.nota):'')+(h.fecha_termino!==r.fecha_termino?' (término '+svF(h.fecha_termino)+')':'')+'</div>';}).join(''):'');
+  document.getElementById('cq-modal').classList.add('open');
+}
+async function ctVenceGuardar(id){
+  var d=document.querySelector('input[name="vc-dec"]:checked'),nota=gv('vc-nota'),m=document.getElementById('vc-msg'),b=document.getElementById('vc-guardar');
+  var err=!d?'Elige qué pasó con el contrato.':d.value==='seguimiento'&&!nota?'Escribe una nota de cómo va el seguimiento.':'';
+  m.style.display=err?'':'none';m.textContent=err;if(err)return;
+  b.disabled=true;
+  try{var r=await execSP('rpc_contrato_seguimiento_guardar',{id:id,decision:d.value,nota:nota});}catch(e){m.style.display='';m.textContent='⚠️ '+e.message;b.disabled=false;return;}
+  cqCerrarModal();showToast(CT_VENCE_DEC[d.value]+' · '+r.folio);ctListar();
+  if(CT.id===id){var vb=document.getElementById('ct-vence-box'),vh=ctVenceCaja(id,r.vence);vb.style.display=vh?'':'none';vb.innerHTML=vh;}
+}
 var _ctT;function ctListarDiferido(){clearTimeout(_ctT);_ctT=setTimeout(ctListar,300);}
 async function ctListar(){
   var box=document.getElementById('ct-lista');if(!box)return;
   if(!SP_URL){box.innerHTML='<div class="cq-vacio">🔌 Sin conexión a la base de datos.</div>';return;}
   if(!firmaActualizarEstados())firmaResumen();
   try{
-    var r=await execSP('rpc_contrato_listar',{q:gv('ct-buscar'),etapa:gv('ct-f-estado'),invasivos:gv('ct-f-invasivos'),origen:gv('ct-f-origen'),
+    var r=await execSP('rpc_contrato_listar',{q:gv('ct-buscar'),etapa:gv('ct-f-estado'),invasivos:gv('ct-f-invasivos'),origen:gv('ct-f-origen'),vence:gv('ct-f-vence'),
       desde:gv('ct-f-desde'),hasta:gv('ct-f-hasta'),limite:500});
-    dlFilas('ct',r.contratos);
+    dlFilas('ct',r.contratos);ctVenceContar();
     if(!r.contratos.length){box.innerHTML='<div class="cq-vacio">No hay contratos con ese filtro. Crea uno con «➕ Nuevo contrato».</div>';return;}
-    box.innerHTML='<table class="cq-lista"><thead><tr>'+dlTh('ct')+'<th>Folio</th><th>Cliente</th><th>Paciente</th><th>Cotización</th><th>Marca</th><th>Inicio</th><th>Precio</th><th>Estado</th><th>Faltan</th><th>Avisos</th><th>Creado · actualizado</th></tr></thead><tbody>'+
-      r.contratos.map(function(k){return'<tr class="fila" onclick="ctAbrir(\''+k.id+'\')">'+dlTd('ct',k)+'<td><strong>'+cqEsc(k.folio)+'</strong>'+(k.legacy?' <span class="ct-legacy" title="Firmado en el sistema anterior: solo lectura">Legacy</span>'+ctLegacyEtiqueta(k)+'<div class="cq-msg">ID legacy: '+cqEsc(k.legacy_id||'—')+'</div>':'')+'<div class="cq-msg">'+cqEsc(k.creado_por||'')+'</div>'+((k.invasivos||{}).total?'<div class="cq-msg">💉 '+k.invasivos.total+' invasivo(s) extra · '+k.invasivos.firmados+' firmado(s)'+(k.invasivos.por_firmar?' · <strong>'+k.invasivos.por_firmar+' por firmar</strong>':'')+'</div>':'')+'</td><td>'+cqEsc(k.cliente||'—')+'</td><td>'+cqEsc(k.paciente||'—')+'</td><td>'+(k.cotizacion_folio?cqEsc(k.cotizacion_folio)+' <span class="cq-estado etapa-'+cqEsc(k.cotizacion_etapa||k.cotizacion_estado)+'">'+cqEsc(k.cotizacion_etapa_nombre||k.cotizacion_estado)+'</span>':'<span class="cq-msg">sin cotización</span>')+'</td><td>'+cqEsc(k.marca_nombre||'—')+'</td><td>'+(k.fecha_inicio?new Date(k.fecha_inicio+'T12:00').toLocaleDateString('es-MX'):'—')+'</td><td>'+(k.precio_acordado!=null?'$'+cqMoneda(k.precio_acordado):'—')+'</td><td>'+etapaBadge(k)+apBadgeLista(k.aprobacion)+'</td><td>'+(k.legacy&&!k.faltantes?'—':k.faltantes?'<span class="sev-media">'+k.faltantes+'</span>':'<span class="cq-ok">0</span>')+'</td><td>'+(k.legacy?'—':k.advertencias?'<span class="sev-media">'+k.advertencias+'</span>':'0')+'</td><td class="cq-msg">'+dlFechas(k,'Creado')+'</td></tr>';}).join('')+'</tbody></table>';
+    box.innerHTML='<table class="cq-lista"><thead><tr>'+dlTh('ct')+'<th>Folio</th><th>Cliente</th><th>Paciente</th><th>Cotización</th><th>Marca</th><th>Inicio</th><th>Término</th><th>Precio</th><th>Estado</th><th>Faltan</th><th>Avisos</th><th>Creado · actualizado</th></tr></thead><tbody>'+
+      r.contratos.map(function(k){return'<tr class="fila" onclick="ctAbrir(\''+k.id+'\')">'+dlTd('ct',k)+'<td><strong>'+cqEsc(k.folio)+'</strong>'+(k.legacy?' <span class="ct-legacy" title="Firmado en el sistema anterior: solo lectura">Legacy</span>'+ctLegacyEtiqueta(k)+'<div class="cq-msg">ID legacy: '+cqEsc(k.legacy_id||'—')+'</div>':'')+'<div class="cq-msg">'+cqEsc(k.creado_por||'')+'</div>'+((k.invasivos||{}).total?'<div class="cq-msg">💉 '+k.invasivos.total+' invasivo(s) extra · '+k.invasivos.firmados+' firmado(s)'+(k.invasivos.por_firmar?' · <strong>'+k.invasivos.por_firmar+' por firmar</strong>':'')+'</div>':'')+'</td><td>'+cqEsc(k.cliente||'—')+'</td><td>'+cqEsc(k.paciente||'—')+'</td><td>'+(k.cotizacion_folio?cqEsc(k.cotizacion_folio)+' <span class="cq-estado etapa-'+cqEsc(k.cotizacion_etapa||k.cotizacion_estado)+'">'+cqEsc(k.cotizacion_etapa_nombre||k.cotizacion_estado)+'</span>':'<span class="cq-msg">sin cotización</span>')+'</td><td>'+cqEsc(k.marca_nombre||'—')+'</td><td>'+(k.fecha_inicio?new Date(k.fecha_inicio+'T12:00').toLocaleDateString('es-MX'):'—')+'</td><td>'+(k.fecha_termino?new Date(k.fecha_termino+'T12:00').toLocaleDateString('es-MX'):'—')+ctVenceLista(k)+'</td><td>'+(k.precio_acordado!=null?'$'+cqMoneda(k.precio_acordado):'—')+'</td><td>'+etapaBadge(k)+apBadgeLista(k.aprobacion)+'</td><td>'+(k.legacy&&!k.faltantes?'—':k.faltantes?'<span class="sev-media">'+k.faltantes+'</span>':'<span class="cq-ok">0</span>')+'</td><td>'+(k.legacy?'—':k.advertencias?'<span class="sev-media">'+k.advertencias+'</span>':'0')+'</td><td class="cq-msg">'+dlFechas(k,'Creado')+'</td></tr>';}).join('')+'</tbody></table>';
   }catch(e){box.innerHTML='<div class="cq-vacio">⚠️ '+cqEsc(e.message)+'</div>';}
 }
 document.addEventListener('input',function(ev){var p=document.getElementById('ct-panel');if(!p||!p.contains(ev.target)||CT.cargando)return;
