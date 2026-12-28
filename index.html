@@ -246,6 +246,12 @@ header{background:var(--teal-d);color:#fff;padding:12px 28px;display:flex;align-
 .ap-cab{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:.85rem}
 .ap-item table.cq-lista{margin-top:8px}
 .ap-item .cq-acciones{margin-top:8px}
+.pag{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px;font-size:.75rem;color:var(--muted)}
+.pag-nums{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.pag-nums button{min-width:32px;height:32px;padding:0 9px;border:1px solid var(--border);border-radius:8px;background:#fff;color:var(--teal-d);font:inherit;font-weight:600;cursor:pointer}
+.pag-nums button:hover:not(:disabled){border-color:var(--teal);background:var(--tag-bg)}
+.pag-nums button[aria-current]{background:var(--teal-d);border-color:var(--teal-d);color:#fff;cursor:default}
+.pag-nums button:disabled:not([aria-current]){opacity:.4;cursor:default}
 .hst-search{flex:1;min-width:200px}
 .pac-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
 .pac-card{border:1px solid var(--border);border-radius:10px;background:#FAFCFD;padding:13px 15px;cursor:pointer;transition:all .13s}
@@ -1515,6 +1521,11 @@ body:not(.es-conta) .solo-conta{display:none!important}
 <div style="display:flex;gap:8px;align-items:center"><select id="ap-filtro" onchange="apListar()"><option value="pendiente">Pendientes</option><option value="resueltas">Aprobadas y rechazadas (90 días)</option><option value="todas">Todas</option></select><button class="btn btn-sm btn-cyan" onclick="apListar()">↻ Actualizar</button></div>
 </div>
 <div id="ap-lista"><div class="cq-vacio">Cargando…</div></div>
+<div style="display:flex;align-items:center;justify-content:space-between;margin:26px 0 8px;padding-top:16px;border-top:1px solid var(--border);flex-wrap:wrap;gap:10px">
+<div><h3 style="font-family:'DM Serif Display',serif;font-size:1.05rem;color:var(--teal-d)">Historial de aprobaciones</h3><p style="font-size:.75rem;color:var(--muted);margin-top:2px">Quién pidió cada descuento, quién lo resolvió y cuándo. Lo más reciente primero.</p></div>
+<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input class="hst-search" type="text" id="ap-h-q" placeholder="🔍 Folio, cliente, quién pidió o aprobó…" style="width:260px" oninput="apHistorialDiferido()"><select id="ap-h-res" onchange="apHistorial(1)" style="width:170px"><option value="">Todos los resultados</option><option value="aprobada">✅ Aprobados</option><option value="rechazada">✖ Rechazados</option><option value="sin_efecto">Sin efecto</option></select></div>
+</div>
+<div id="ap-historial" aria-live="polite"><div class="cq-vacio">Cargando…</div></div>
 </div></div>
 </div>
 <div id="mode-u" style="display:none">
@@ -2672,8 +2683,36 @@ function apBadgeLista(e){return e==='pendiente'?'<div class="cq-msg sev-media">�
 // Número de solicitudes pendientes en la pestaña «Aprobaciones»
 async function apContar(){try{var r=await execSP('rpc_aprobacion_listar',{estado:'pendiente'});apBadge(r.pendientes);return r;}catch(e){return null;}}
 function apBadge(n){var b=document.getElementById('ap-badge');if(!b)return;b.style.display=n?'':'none';b.textContent=n||'';}
+// ── Historial de aprobaciones (R__0396), por páginas al final del apartado ──
+var AP_HIST={pagina:1,sec:0,t:null};
+function apHistorialDiferido(){clearTimeout(AP_HIST.t);AP_HIST.t=setTimeout(function(){apHistorial(1);},300);}
+// Páginas que se muestran: la primera, la última y las vecinas de la actual; 0 = «…»
+function pagNumeros(p,n){var v=[],i;for(i=1;i<=n;i++)if(n<=7||i===1||i===n||Math.abs(i-p)<=1||(p<=3&&i<=4)||(p>=n-2&&i>=n-3))v.push(i);else if(v[v.length-1]!==0)v.push(0);return v;}
+function pagHtml(r,fn){
+  var b=function(t,p,titulo,off){return'<button type="button" aria-label="'+titulo+'"'+(off?' disabled':' onclick="'+fn+'('+p+')"')+'>'+t+'</button>';},de=(r.pagina-1)*r.por_pagina;
+  return'<div class="pag"><span>'+(de+1)+'–'+(de+r.filas.length)+' de '+r.total+'</span>'+(r.paginas>1?'<nav class="pag-nums" aria-label="Páginas">'+b('‹',r.pagina-1,'Página anterior',r.pagina===1)+
+    pagNumeros(r.pagina,r.paginas).map(function(x){return!x?'<span>…</span>':x===r.pagina?'<button type="button" aria-current="page" disabled>'+x+'</button>':b(x,x,'Página '+x);}).join('')+
+    b('›',r.pagina+1,'Página siguiente',r.pagina===r.paginas)+'</nav>':'')+'</div>';}
+async function apHistorial(pagina){
+  var box=document.getElementById('ap-historial');if(!box||!SP_URL)return;
+  var sec=++AP_HIST.sec;box.style.opacity='.5';
+  try{var r=await execSP('rpc_aprobacion_historial',{pagina:pagina||AP_HIST.pagina,por_pagina:10,resultado:gv('ap-h-res'),q:gv('ap-h-q')});}
+  catch(e){if(sec===AP_HIST.sec){box.style.opacity='';box.innerHTML='<div class="cq-vacio">⚠️ '+cqEsc(e.message)+'</div>';}return;}
+  if(sec!==AP_HIST.sec)return;  // ya se pidió otra página o filtro
+  box.style.opacity='';AP_HIST.pagina=r.pagina;
+  if(!r.total){box.innerHTML='<div class="cq-vacio">'+(gv('ap-h-res')||gv('ap-h-q')?'No hay aprobaciones con ese filtro.':'Todavía no hay aprobaciones en el historial.')+'</div>';return;}
+  var chip={aprobada:'<span class="cq-estado aceptada">✅ Aprobado</span>',rechazada:'<span class="cq-estado rechazada">✖ Rechazado</span>',resuelta:'<span class="cq-estado">Resuelto</span>'};
+  box.innerHTML='<div style="overflow-x:auto"><table class="cq-lista"><thead><tr><th>Fecha</th><th>Documento</th><th>Cliente</th><th>Descuento</th><th>Abajo del mínimo</th><th>Lo pidió</th><th>Resultado</th></tr></thead><tbody>'+
+    r.filas.map(function(a){var ps=(a.detalle||[]).filter(function(x){return x.excede;});
+      return'<tr><td style="white-space:nowrap">'+apFecha(a.fecha)+'</td><td><a href="#" onclick="apAbrir(\''+a.tipo+'\',\''+a.documento_id+'\');return false"><strong>'+cqEsc(a.folio||'—')+'</strong></a><div class="cq-msg">'+(a.tipo==='contrato'?'Contrato':'Cotización')+' · '+cqEsc(a.marca_nombre||'')+'</div></td>'+
+        '<td>'+cqEsc(a.cliente||'—')+'</td><td>'+(ps.map(function(x){return'<div>'+((a.detalle||[]).length>1?'Perfil '+x.orden+': ':'')+'<b>'+apPct(apDto(x))+'</b> <span class="cq-msg" style="white-space:nowrap">máx. '+apPct(x.permitido)+'</span></div>';}).join('')||'—')+'</td>'+
+        '<td>'+(Number(a.diferencia_total)?'$'+cqMoneda(a.diferencia_total):'—')+'</td><td>'+cqEsc(a.solicitada_por_nombre||'—')+'<div class="cq-msg">'+apFecha(a.solicitada_en)+'</div></td>'+
+        '<td>'+(chip[a.decision]||'<span class="cq-estado borrador">Sin efecto</span>')+'<div class="cq-msg">'+(a.decision?(a.autoaprobada?'Autoaprobado por ':'Por ')+cqEsc(a.resuelta_por_nombre||'—')+(a.sin_efecto_en?' · después quedó sin efecto: el documento cambió':''):'El documento cambió antes de resolverse')+'</div>'+
+        (a.comentario?'<div class="cq-msg">«'+cqEsc(a.comentario)+'»</div>':'')+'</td></tr>';}).join('')+'</tbody></table></div>'+pagHtml(r,'apHistorial');
+}
 var AP_FILAS={};  // solicitudes que se ven en Aprobaciones, por id
 async function apListar(){
+  apHistorial();
   var box=document.getElementById('ap-lista');if(!box)return;
   if(!SP_URL){box.innerHTML='<div class="cq-vacio">🔌 Sin conexión a la base de datos.</div>';return;}
   box.innerHTML='<div class="cq-vacio">Cargando…</div>';
