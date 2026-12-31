@@ -4485,7 +4485,7 @@ function ctCargar(r){
 function ctAplicar(r){
   var k=r.contrato,editable=k.estado==='borrador'||k.estado==='listo_para_firma';
   CT.reglas=r.reglas||{};
-  var vb=document.getElementById('ct-vence-box'),vh=ctVenceCaja(k.id,r.vence);vb.style.display=vh?'':'none';vb.innerHTML=vh;
+  var vb=document.getElementById('ct-vence-box'),vh=ctVenceCaja(k.id,r.vence,k);vb.style.display=vh?'':'none';vb.innerHTML=vh;
   if(((CT.reglas.anexo_invasivo||{}).necesidades||[]).length)document.getElementById('ct-ai-box').open=true;
   document.getElementById('ct-folio').textContent=k.folio;
   var es=document.getElementById('ct-estado');es.style.display='';es.className='cq-estado etapa-'+(k.etapa||k.estado);es.textContent=etapaTexto(k);
@@ -4662,15 +4662,15 @@ async function ctAbrir(id){
 // se capturó; no se edita ni se envía a firma. Su servicio (configuración, pagadores, cobros y facturas) se maneja en Servicios.
 function ctLegacyEtiqueta(k){return(k.legacy_pendientes||[]).length?' <span class="ct-legacy" style="background:#FFE9C2;color:#8A5300" title="'+cqEsc(k.legacy_pendientes.join(' · '))+'">Falta información</span>':k.legacy_sin_cobro?' <span class="ct-legacy" style="background:#e6e9ee;color:#475063" title="No genera servicios ni cobros">Solo consulta</span>':'';}
 function ctLegacyVer(k){
-  LG=k;var pend=k.legacy_pendientes||[],conServicio=!pend.length&&!k.legacy_sin_cobro;
+  LG=k;var pend=k.legacy_pendientes||[],ms=k.marca==='ms',conServicio=!pend.length&&!k.legacy_sin_cobro&&!ms;
   var d=k.legacy_datos||{},fila=function(x){return'<tr><th>'+cqEsc(x[0])+'</th><td>'+cqEsc(x[1]==null||x[1]===''?'—':String(x[1]))+'</td></tr>';};
   var campos=(d.campos||[]).filter(function(x){return x[1]!=null&&x[1]!=='';});
   var perfiles=d.perfiles||[];
   var cab=perfiles.length?perfiles[0].map(function(x){return x[0];}):[];
   var h='<div class="aviso-regla" style="margin-bottom:10px;background:#f6f1fc;border-color:#d9c8ef;color:#3d2160"><span class="ct-legacy">Legacy</span> Contrato firmado en el sistema anterior (ID legacy <strong>'+cqEsc(k.legacy_id||'—')+'</strong>). '+
-    'Abajo está lo que se capturó al migrarlo; no se envía a firma.'+(conServicio?' Su configuración, pagadores, cobros y facturas se manejan en Servicios y Cobranza, igual que los demás.':'')+'</div>'+
+    'Abajo está lo que se capturó al migrarlo; no se envía a firma.'+(conServicio?' Su configuración, pagadores, cobros y facturas se manejan en Servicios y Cobranza, igual que los demás.':ms&&!pend.length&&!k.legacy_sin_cobro?' Es de Médica Sur: desde su fecha de corte entra al corte semanal, en Cobranza.':'')+'</div>'+
     (pend.length?'<div class="aviso-regla media"><strong>Falta información: este contrato todavía no se cobra.</strong><ul style="margin:6px 0 0 18px">'+pend.map(function(x){return'<li>'+cqEsc(x)+'</li>';}).join('')+'</ul></div>':
-      k.legacy_sin_cobro?'<div class="aviso-regla media"><strong>Solo consulta:</strong> no genera servicios ni cobros.</div>':'')+ctVenceCaja(k.id,k.vence)+
+      k.legacy_sin_cobro?'<div class="aviso-regla media"><strong>Solo consulta:</strong> no genera servicios ni cobros.</div>':'')+ctVenceCaja(k.id,k.vence,k)+
     '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">'+(conServicio?'<button class="btn btn-primary btn-sm" onclick="cqCerrarModal();svAbrirContrato(\''+k.id+'\')">💳 Ver su servicio</button>':
       '<button class="btn btn-primary btn-sm solo-edita" onclick="ctLegacyEditar()">✏️ '+(pend.length?'Completar datos':'Cambiar')+'</button>')+'</div>'+
     (d.completado?'<div class="cq-msg" style="margin-bottom:8px">Datos completados a mano por '+cqEsc(d.completado.por||'')+' el '+svF(d.completado.en)+'. Abajo se ve lo que traía el Excel.</div>':'')+
@@ -4693,7 +4693,7 @@ function ctLegacyPerfil(f,i){f=f||{};
     '<div style="display:flex;justify-content:space-between;align-items:center"><strong>Perfil</strong><button class="btn btn-ghost btn-sm" onclick="ctLegacyPerfilQuitar(this)">Quitar</button></div>'+
     '<div class="g3"><div class="fl"><label>Perfil</label><select class="lg-perf">'+svOpts(SV_PERFIL,f.perfil,'—')+'</select></div>'+
     '<div class="fl"><label>Horas por jornada</label><select class="lg-horas">'+svOpts([['8','8 h'],['12','12 h'],['16','16 h'],['24','24 h']].map(function(x){return[x[0],x[1]];}),f.turno_horas==null?null:String(f.turno_horas),'—')+'</select></div>'+
-    '<div class="fl"><label>Precio con IVA</label><input type="number" step="0.01" min="0" class="lg-precio" value="'+cqEsc(f.precio==null?'':f.precio)+'"></div></div>'+
+    '<div class="fl"><label>Precio con IVA</label><input type="number" step="0.01" min="0" class="lg-precio" value="'+cqEsc(f.precio==null?'':f.precio)+'"><div class="cq-hint">Membresía: lo que se cobra cada vez. Jornadas: el de una</div></div></div>'+
     '<div class="fl"><label>Días de la semana</label><div class="sv-dias">'+SV_DIAS.map(function(d){return'<label><input type="checkbox" class="lg-dia" value="'+d[0]+'"'+((f.dias||[]).indexOf(d[0])>=0?' checked':'')+'>'+d[1]+'</label>';}).join('')+'</div></div>'+
     '<div class="g3"><div class="fl"><label>Recargo por festivo</label><input type="number" step="0.01" min="0" class="lg-rec" value="'+cqEsc(f.recargo_festivo==null?'':f.recargo_festivo)+'"><div class="cq-hint">Solo por jornadas</div></div>'+
     '<div class="fl"><label>Jornadas contratadas</label><input type="number" min="1" class="lg-jorn" value="'+cqEsc(f.jornadas==null?'':f.jornadas)+'"><div class="cq-hint">Solo jornadas con pago único</div></div>'+
@@ -4710,39 +4710,41 @@ function ctLegacyVis(){
   if(f)f.style.display=gv('lg-factura')==='true'?'':'none';if(c)c.style.display=gv('lg-cobra')==='no'?'none':'';
 }
 function ctLegacyEditar(){
-  var k=LG,d=k.legacy_entrada||{},g=d.pagador||{},c=d.cliente||{},p=d.paciente||{};
+  var k=LG,d=k.legacy_entrada||{},g=d.pagador||{},c=d.cliente||{},p=d.paciente||{},ms=k.marca==='ms',pend=k.legacy_pendientes||[];
   var campo=function(id,t,v,tipo,ayuda){return'<div class="fl"><label>'+t+'</label><input type="'+(tipo||'text')+'" id="'+id+'" value="'+cqEsc(v==null?'':v)+'">'+(ayuda?'<div class="cq-hint">'+ayuda+'</div>':'')+'</div>';};
   var nombres=!c.nombres||!c.apellido_paterno||!p.nombres||!p.apellidos;
-  document.getElementById('cq-modal-body').innerHTML='<div class="aviso-regla media"><strong>'+((k.legacy_pendientes||[]).length?'Falta información.':'Solo consulta.')+'</strong> '+(k.legacy_sin_cobro&&!(k.legacy_pendientes||[]).length?'Si se va a cobrar aquí, elige «Sí» y llena sus datos. ':'')+'Llena lo que sepas y guarda; lo demás puede quedar para después. El contrato no se cobra hasta que esté completo.'+
-    ((k.legacy_pendientes||[]).length?'<ul style="margin:6px 0 0 18px">'+k.legacy_pendientes.map(function(x){return'<li>'+cqEsc(x)+'</li>';}).join('')+'</ul>':'')+'</div>'+
+  document.getElementById('cq-modal-body').innerHTML='<div class="aviso-regla media"><strong>'+(pend.length?'Falta información.':k.legacy_sin_cobro?'Solo consulta.':'Contrato de Médica Sur.')+'</strong> '+(!pend.length&&!k.legacy_sin_cobro?'Los cambios valen para los cortes que todavía no cierran.':(k.legacy_sin_cobro&&!pend.length?'Si se va a cobrar aquí, elige «Sí» y llena sus datos. ':'')+'Llena lo que sepas y guarda; lo demás puede quedar para después. El contrato no se cobra hasta que esté completo.')+
+    (pend.length?'<ul style="margin:6px 0 0 18px">'+pend.map(function(x){return'<li>'+cqEsc(x)+'</li>';}).join('')+'</ul>':'')+'</div>'+
     (nombres?'<div class="sec-lbl">Cliente y paciente</div><div class="g4">'+campo('lg-c-nom','Nombre(s) del cliente',c.nombres)+campo('lg-c-ap','Apellido paterno',c.apellido_paterno)+campo('lg-p-nom','Nombre(s) del paciente',p.nombres)+campo('lg-p-ap','Apellidos del paciente',p.apellidos)+'</div>':'')+
     '<div class="fl"><label>¿Se cobra en el Perfilador?</label><select id="lg-cobra" onchange="ctLegacyVis()"><option value="si">Sí</option><option value="no"'+(k.legacy_sin_cobro?' selected':'')+'>No, solo para consulta</option></select></div>'+
     '<div id="lg-cobro"><div class="sec-lbl">Cobro</div><div class="g4"><div class="fl"><label>Modalidad</label><select id="lg-mod">'+svOpts([['membresia','Membresía'],['jornadas','Jornadas']],d.modalidad,'—')+'</select></div>'+
     '<div class="fl"><label>Periodicidad</label><select id="lg-per">'+svOpts(SV_PERIODICIDAD,d.periodicidad,'—')+'</select></div>'+
     campo('lg-corte','Fecha de corte',d.primer_periodo,'date','Primer día que se cobra aquí')+campo('lg-fin','Fin del contrato',d.fecha_fin,'date','Obligatorio con pago único')+'</div>'+
+    (d.confirmado||pend.some(function(x){return/^Confirma /.test(x);})?'<label style="display:flex;gap:8px;align-items:flex-start;margin:4px 0 10px;cursor:pointer"><input type="checkbox" id="lg-conf" style="width:auto;margin-top:2px"'+(d.confirmado?' checked':'')+'><span>Ya confirmé el precio, cada cuánto se cobra y la fecha de corte: están bien así.</span></label>':'')+
     '<div class="sec-lbl">Perfiles</div><div id="lg-perfiles">'+((d.perfiles||[]).length?d.perfiles:[{}]).map(ctLegacyPerfil).join('')+'</div><button class="btn btn-ghost btn-sm" onclick="ctLegacyPerfilAgregar()">➕ Agregar perfil</button>'+
-    '<div class="sec-lbl" style="margin-top:12px">Factura</div><div class="fl"><label>¿A nombre de quién?</label><select id="lg-factura" onchange="ctLegacyVis()"><option value="">—</option><option value="false"'+(d.factura===false?' selected':'')+'>Público en general (no requiere factura)</option><option value="true"'+(d.factura===true?' selected':'')+'>A una persona o empresa (con su RFC)</option></select></div>'+
+    (ms?'<div class="cq-msg" style="margin-top:12px">No lleva datos de factura: va en el corte semanal, que se factura a Médica Sur.</div>':'<div class="sec-lbl" style="margin-top:12px">Factura</div><div class="fl"><label>¿A nombre de quién?</label><select id="lg-factura" onchange="ctLegacyVis()"><option value="">—</option><option value="false"'+(d.factura===false?' selected':'')+'>Público en general (no requiere factura)</option><option value="true"'+(d.factura===true?' selected':'')+'>A una persona o empresa (con su RFC)</option></select></div>'+
     '<div id="lg-fiscal"><div class="g3">'+campo('lg-rfc','RFC',g.rfc)+campo('lg-rs','Razón social',g.nombre)+campo('lg-cp','C.P. fiscal',g.cp_fiscal)+'</div>'+
-    '<div class="g3"><div class="fl"><label>Régimen fiscal</label><select id="lg-reg">'+svOpts(SAT_REGIMEN,g.regimen_fiscal,'—')+'</select></div><div class="fl"><label>Uso del CFDI</label><select id="lg-uso">'+svOpts(SAT_USO,g.uso_cfdi,'—')+'</select></div>'+campo('lg-correo','Correo de facturación',g.correo)+'</div></div></div>'+
+    '<div class="g3"><div class="fl"><label>Régimen fiscal</label><select id="lg-reg">'+svOpts(SAT_REGIMEN,g.regimen_fiscal,'—')+'</select></div><div class="fl"><label>Uso del CFDI</label><select id="lg-uso">'+svOpts(SAT_USO,g.uso_cfdi,'—')+'</select></div>'+campo('lg-correo','Correo de facturación',g.correo)+'</div></div>')+'</div>'+
     '<div style="display:flex;gap:8px;margin-top:12px"><button class="btn btn-primary btn-sm" id="lg-guardar" onclick="ctLegacyGuardar()">💾 Guardar</button><button class="btn btn-ghost btn-sm" onclick="ctLegacyVer(LG)">Cancelar</button></div><div class="aviso-regla" id="lg-msg" style="display:none"></div>';
   ctLegacyVis();
 }
 async function ctLegacyGuardar(){
-  var cobra=gv('lg-cobra')!=='no',m={sin_cobro:!cobra};
+  var cobra=gv('lg-cobra')!=='no',ms=LG.marca==='ms',conf=document.getElementById('lg-conf'),m={sin_cobro:!cobra};
+  if(conf)m.confirmado=conf.checked;
   if(document.getElementById('lg-c-nom')){m.cliente={nombres:gv('lg-c-nom'),apellido_paterno:gv('lg-c-ap')};m.paciente={nombres:gv('lg-p-nom'),apellidos:gv('lg-p-ap')};}
   if(cobra){
     m.modalidad=gv('lg-mod')||null;m.periodicidad=gv('lg-per')||null;m.primer_periodo=gv('lg-corte')||null;m.fecha_fin=gv('lg-fin')||null;
-    m.factura=gv('lg-factura')===''?null:gv('lg-factura')==='true';
+    if(!ms)m.factura=gv('lg-factura')===''?null:gv('lg-factura')==='true';
     if(m.factura)m.pagador={rfc:gv('lg-rfc').replace(/\s/g,'').toUpperCase(),nombre:gv('lg-rs'),cp_fiscal:gv('lg-cp'),regimen_fiscal:gv('lg-reg'),uso_cfdi:gv('lg-uso'),correo:gv('lg-correo')};
     m.perfiles=Array.from(document.querySelectorAll('.lg-perfil')).map(function(e){var q=function(c){return e.querySelector(c).value.trim();};
       return{perfil:q('.lg-perf')||null,turno_horas:cqNum(q('.lg-horas')),dias:Array.from(e.querySelectorAll('.lg-dia:checked')).map(function(x){return x.value;}),precio:cqNum(q('.lg-precio')),
         recargo_festivo:cqNum(q('.lg-rec')),jornadas:cqNum(q('.lg-jorn')),desde:q('.lg-desde')||null,concepto:q('.lg-concepto')||null};});
-    if(!confirm('Si ya no falta nada, se crea su primer servicio y se empieza a cobrar desde la fecha de corte ('+(m.primer_periodo?svF(m.primer_periodo):'sin fecha')+'). ¿Guardar?'))return;
+    if(!confirm('Si ya no falta nada, '+(ms?'entra al corte semanal de Médica Sur':'se crea su primer servicio y se empieza a cobrar')+' desde la fecha de corte ('+(m.primer_periodo?svF(m.primer_periodo):'sin fecha')+'). ¿Guardar?'))return;
   }
   var b=document.getElementById('lg-guardar');b.disabled=true;
   try{
     var r=await execSP('rpc_legacy_completar',{id:LG.id,cambios:m});ctLegacyVer(r.contrato);ctListar();
-    showToast(r.servicio_id?'✓ Contrato completo: ya tiene su primer servicio':m.sin_cobro?'✓ Guardado: queda solo para consulta':'✓ Guardado: todavía falta información');
+    showToast(r.servicio_id?'✓ Contrato completo: ya tiene su primer servicio':m.sin_cobro?'✓ Guardado: queda solo para consulta':(r.pendientes||[]).length?'✓ Guardado: todavía falta información':'✓ Contrato completo: entra al corte semanal de Médica Sur');
   }catch(e){b.disabled=false;svAviso('lg-msg','⚠️ '+e.message);}
 }
 // ── Firma del contrato en Cincel (misma Lambda que la cotización, tipo "contrato") ──
@@ -4916,8 +4918,10 @@ function ctVenceChip(v){return'<span class="sv-chip ct-vence-'+(v.activa?v.nivel
 function ctVenceLista(k){var v=k.vence;if(!v)return'';
   return'<div style="margin-top:3px">'+ctVenceChip(v)+'</div>'+(v.activa&&v.nivel==='vencido'&&!v.decision?'<div class="cq-msg sev-alta">Sin seguimiento</div>':v.activa&&v.decision?'<div class="cq-msg" title="'+cqEsc(v.nota||'')+'">'+CT_VENCE_DEC[v.decision]+' · '+cqEsc(v.por||'')+'</div>':'')+
     (v.activa?'<button class="btn btn-ghost btn-sm solo-edita" style="margin-top:3px" onclick="event.stopPropagation();ctVenceAbrir(\''+k.id+'\')">Atender</button>':'');}
-// Aviso dentro del contrato (también en el de un Legacy)
-function ctVenceCaja(id,v){if(!v)return'';
+// Aviso dentro del contrato (también en el de un Legacy). Sin aviso, solo el término y el botón para cambiarlo.
+function ctVenceCaja(id,v,k){
+  if(!v)return!k||k.estado!=='firmado'||k.legacy_sin_cobro||(k.legacy_pendientes||[]).length?'':'<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px"><span class="cq-msg">Término del servicio: <strong>'+(k.fecha_termino?svF(k.fecha_termino):'sin fecha de fin')+'</strong></span>'+
+    '<button type="button" class="btn btn-sm btn-ghost solo-edita" onclick="ctVenceAbrir(\''+id+'\')">📅 Cambiar fecha</button></div>';
   var resp=v.decision?'<strong>'+CT_VENCE_DEC[v.decision]+'</strong>'+(v.nota?': «'+cqEsc(v.nota)+'»':'')+' <span class="cq-msg">'+cqEsc(v.por||'')+' · '+svFH(v.en)+'</span>':'';
   return'<div class="aviso-regla '+(!v.activa?'ok':v.nivel==='proximo'?'media':'')+'" style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div>'+
     (v.activa?'⏰ <strong>'+ctVenceTexto(v)+'</strong> (término: '+svF(v.fecha)+').'+(resp?'<br>'+resp:' ¿El cliente renueva o ya no continúa?'):resp+' · término: '+svF(v.fecha))+'</div>'+
@@ -4936,24 +4940,32 @@ async function ctVenceContar(){
 function ctVenceVer(si){['ct-buscar','ct-f-estado','ct-f-origen','ct-f-invasivos','ct-f-desde','ct-f-hasta'].forEach(function(i){if(si)cqSet(i,'');});cqSet('ct-f-vence',si?'aviso':'');ctListar();}
 async function ctVenceAbrir(id){
   try{var r=await execSP('rpc_contrato_seguimiento_obtener',{id:id});}catch(e){showToast('⚠️ '+e.message,'err');return;}
-  var v=r.vence||{},op=function(x,t){return'<label style="display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border:1px solid var(--border);border-radius:10px;margin-bottom:6px;cursor:pointer"><input type="radio" name="vc-dec" value="'+x+'"'+(v.decision===x?' checked':'')+' style="width:auto;margin-top:2px"><span><strong>'+CT_VENCE_DEC[x]+'</strong><br><span class="cq-msg">'+t+'</span></span></label>';};
-  document.getElementById('cq-modal-title').textContent='Vencimiento · '+r.folio;
-  document.getElementById('cq-modal-body').innerHTML='<div class="cq-kv"><div><b>Cliente</b>'+cqEsc(r.cliente||'—')+(r.telefono?' · '+cqEsc(r.telefono):'')+'</div><div><b>Paciente</b>'+cqEsc(r.paciente||'—')+'</div><div><b>Servicio</b>'+svF(r.fecha_inicio)+' → '+svF(r.fecha_termino)+'</div>'+
+  var v=r.vence||{},op=function(x,t){return'<label style="display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border:1px solid var(--border);border-radius:10px;margin-bottom:6px;cursor:pointer"><input type="radio" name="vc-dec" value="'+x+'"'+(v.decision===x?' checked':'')+' onchange="ctVenceVis()" style="width:auto;margin-top:2px"><span><strong>'+CT_VENCE_DEC[x]+'</strong><br><span class="cq-msg">'+t+'</span></span></label>';};
+  var no=r.termino_motivo,opFecha='<label style="display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border:1px solid var(--border);border-radius:10px;margin-bottom:6px;'+(no?'opacity:.7':'cursor:pointer')+'"><input type="radio" name="vc-dec" value="fecha"'+(no?' disabled':r.fecha_termino?'':' checked')+' onchange="ctVenceVis()" style="width:auto;margin-top:2px"><span><strong>📅 Sigue igual, con otra fecha</strong><br><span class="cq-msg">'+
+    (no?cqEsc(no):'Mismo servicio y mismo precio: se sigue cobrando hasta la fecha nueva, sin hacer otro contrato.')+'</span></span></label>'+
+    '<div id="vc-fecha-box" class="g2" style="display:none;margin:0 0 8px 28px"><div class="fl"><label>Nueva fecha de término</label><input type="date" id="vc-fecha" min="'+cqEsc(r.servicio_hasta||r.fecha_inicio||'')+'"></div>'+
+    '<div class="fl"><label>&nbsp;</label><label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="vc-sinfin" style="width:auto" onchange="ctVenceVis()">Sin fecha de fin</label></div></div>';
+  document.getElementById('cq-modal-title').textContent=(r.vence?'Vencimiento · ':'Fecha de término · ')+r.folio;
+  document.getElementById('cq-modal-body').innerHTML='<div class="cq-kv"><div><b>Cliente</b>'+cqEsc(r.cliente||'—')+(r.telefono?' · '+cqEsc(r.telefono):'')+'</div><div><b>Paciente</b>'+cqEsc(r.paciente||'—')+'</div><div><b>Servicio</b>'+svF(r.fecha_inicio)+' → '+(r.fecha_termino?svF(r.fecha_termino):'sin fecha de fin')+'</div>'+
     '<div><b>Vencimiento</b>'+(r.vence?ctVenceChip(v):'—')+'</div></div><div class="sec-lbl" style="margin-top:12px">¿Qué pasó con este contrato?</div>'+
-    op('renueva','Quita el aviso. El contrato nuevo se crea aparte, como siempre.')+op('no_continua','Quita el aviso. No cancela el contrato ni sus cobros.')+op('seguimiento','El aviso se queda y los demás ven que ya se está atendiendo.')+
+    opFecha+(r.fecha_termino?op('renueva','Con un contrato nuevo, porque cambian el precio o las condiciones. Quita el aviso; el contrato nuevo se crea aparte.')+op('no_continua','Quita el aviso. No cancela el contrato ni sus cobros.')+op('seguimiento','El aviso se queda y los demás ven que ya se está atendiendo.'):'')+
     '<div class="fl"><label>Nota <span class="cq-hint">(obligatoria en seguimiento)</span></label><textarea id="vc-nota" rows="2" maxlength="500" placeholder="Ej. Se le llamó, confirma el viernes"></textarea></div>'+
     '<div class="aviso-regla" id="vc-msg" style="display:none"></div><div style="display:flex;gap:8px;margin-top:10px"><button class="btn btn-primary btn-sm" id="vc-guardar" onclick="ctVenceGuardar(\''+r.id+'\')">💾 Guardar</button><button class="btn btn-ghost btn-sm" onclick="cqCerrarModal()">Cancelar</button></div>'+
+    ((r.terminos||[]).length?'<div class="sec-lbl" style="margin-top:14px">Cambios de fecha</div>'+r.terminos.map(function(h){return'<div class="cq-msg" style="margin-bottom:4px">'+svFH(h.en)+' · '+cqEsc(h.por)+' · de '+(h.antes?svF(h.antes):'sin fecha de fin')+' a <strong>'+(h.ahora?svF(h.ahora):'sin fecha de fin')+'</strong>'+(h.nota?': '+cqEsc(h.nota):'')+'</div>';}).join(''):'')+
     (r.historial.length?'<div class="sec-lbl" style="margin-top:14px">Historial</div>'+r.historial.map(function(h){return'<div class="cq-msg" style="margin-bottom:4px">'+svFH(h.en)+' · '+cqEsc(h.por)+' · <strong>'+CT_VENCE_DEC[h.decision]+'</strong>'+(h.nota?': '+cqEsc(h.nota):'')+(h.fecha_termino!==r.fecha_termino?' (término '+svF(h.fecha_termino)+')':'')+'</div>';}).join(''):'');
-  document.getElementById('cq-modal').classList.add('open');
+  document.getElementById('cq-modal').classList.add('open');ctVenceVis();
 }
+function ctVenceVis(){var d=document.querySelector('input[name="vc-dec"]:checked'),b=document.getElementById('vc-fecha-box');b.style.display=d&&d.value==='fecha'?'':'none';document.getElementById('vc-fecha').disabled=document.getElementById('vc-sinfin').checked;}
 async function ctVenceGuardar(id){
   var d=document.querySelector('input[name="vc-dec"]:checked'),nota=gv('vc-nota'),m=document.getElementById('vc-msg'),b=document.getElementById('vc-guardar');
-  var err=!d?'Elige qué pasó con el contrato.':d.value==='seguimiento'&&!nota?'Escribe una nota de cómo va el seguimiento.':'';
+  var fecha=d&&d.value==='fecha',sinFin=document.getElementById('vc-sinfin').checked;
+  var err=!d?'Elige qué pasó con el contrato.':d.value==='seguimiento'&&!nota?'Escribe una nota de cómo va el seguimiento.':fecha&&!sinFin&&!gv('vc-fecha')?'Elige la nueva fecha de término o marca «Sin fecha de fin».':'';
   m.style.display=err?'':'none';m.textContent=err;if(err)return;
   b.disabled=true;
-  try{var r=await execSP('rpc_contrato_seguimiento_guardar',{id:id,decision:d.value,nota:nota});}catch(e){m.style.display='';m.textContent='⚠️ '+e.message;b.disabled=false;return;}
-  cqCerrarModal();showToast(CT_VENCE_DEC[d.value]+' · '+r.folio);ctListar();
-  if(CT.id===id){var vb=document.getElementById('ct-vence-box'),vh=ctVenceCaja(id,r.vence);vb.style.display=vh?'':'none';vb.innerHTML=vh;}
+  try{var r=fecha?await execSP('rpc_contrato_termino_cambiar',{id:id,fecha_termino:sinFin?null:gv('vc-fecha'),sin_fin:sinFin,nota:nota}):await execSP('rpc_contrato_seguimiento_guardar',{id:id,decision:d.value,nota:nota});}
+  catch(e){m.style.display='';m.textContent='⚠️ '+e.message;b.disabled=false;return;}
+  cqCerrarModal();showToast(fecha?'📅 '+r.folio+': '+(r.fecha_termino?'termina el '+svF(r.fecha_termino):'sin fecha de fin'):CT_VENCE_DEC[d.value]+' · '+r.folio);ctListar();
+  if(CT.id===id){var vb=document.getElementById('ct-vence-box'),vh=ctVenceCaja(id,r.vence,{estado:'firmado',fecha_termino:r.fecha_termino});vb.style.display=vh?'':'none';vb.innerHTML=vh;if(fecha){CT.cargando=true;cqSet('ct-ffin',r.fecha_termino||'');CT.cargando=false;}}
 }
 var _ctT;function ctListarDiferido(){clearTimeout(_ctT);_ctT=setTimeout(ctListar,300);}
 async function ctListar(){
@@ -4991,7 +5003,7 @@ var SAT_REGIMEN=[['601','General de Ley Personas Morales'],['603','Personas Mora
 var SAT_USO=[['D01','Honorarios médicos, dentales y gastos hospitalarios'],['D02','Gastos médicos por incapacidad o discapacidad'],['D07','Primas por seguros de gastos médicos'],
   ['G03','Gastos en general'],['G01','Adquisición de mercancías'],['S01','Sin efectos fiscales'],['CP01','Pagos']];
 var SAT_FORMA=[['03','Transferencia'],['01','Efectivo'],['02','Cheque'],['04','Tarjeta de crédito'],['28','Tarjeta de débito']];
-var SV_PERIODICIDAD=[['unico','Pago único'],['semanal','Semanal'],['quincenal','Quincenal'],['mensual','Mensual']];
+var SV_PERIODICIDAD=[['unico','Pago único'],['semanal','Semanal'],['quincenal','Quincenal'],['mensual','Mensual'],['bimestral','Bimestral (cada 2 meses)'],['trimestral','Trimestral (cada 3 meses)'],['semestral','Semestral (cada 6 meses)']];
 var SV_FACTURA={por_enviar:'Por enviar a Alegra',cotizacion:'Cotización en Alegra',por_facturar:'Factura en proceso',borrador:'Factura borrador',
   por_timbrar:'Timbrando',timbrada:'Timbrada',anulada:'Anulada en Alegra',por_eliminar:'Borrando en Alegra',eliminada:'Eliminado',no_aplica:'Corte Médica Sur',error:'Error en Alegra'};
 var SV_ESTADO={pendiente:'Pendiente',pagado:'Cobrado',cancelado:'Eliminado'};  // el valor interno sigue siendo «pagado»
@@ -5268,7 +5280,7 @@ function svCfgEditar(){
       '<div class="cq-sub">Es de todos los perfiles. Lo de cada perfil (precio, días, complemento…) se modifica en su bloque.</div>'+
       '<div class="g4"><div class="fl"><label>Periodicidad</label><select id="sv-g-per">'+svOpts(SV_PERIODICIDAD,g.periodicidad)+'</select><div class="cq-hint">Si cambia, revisa el monto de cada perfil</div></div>'+
       '<div class="fl"><label>Inicio del siguiente servicio</label><input type="date" id="sv-g-prox" value="'+cqEsc(g.proximo_inicio||'')+'"></div>'+
-      '<div class="fl"><label>Generar hasta</label><input type="date" id="sv-g-hasta" value="'+cqEsc(g.hasta||'')+'"><div class="cq-hint">Vacío: sin fecha de fin</div></div>'+
+      '<div class="fl"><label>Generar hasta</label><input type="date" id="sv-g-hasta" value="'+cqEsc(g.hasta||'')+'"><div class="cq-hint">Es el término del contrato. Vacío: sin fecha de fin</div></div>'+
       '<div class="fl"><label>Pagador por omisión</label><select id="sv-g-pagador">'+r.pagadores.map(function(p){return'<option value="'+p.id+'"'+(p.id===g.pagador_id?' selected':'')+'>'+cqEsc(svPagNom(p))+' · '+cqEsc(p.rfc)+'</option>';}).join('')+'</select></div></div>'+
       '<div style="display:flex;gap:8px"><button class="btn btn-primary btn-sm" onclick="svGuardarConfig()">💾 Guardar</button><button class="btn btn-ghost btn-sm" onclick="svMostrarContrato(SV.contrato)">Cancelar</button></div>'+
       '<div class="aviso-regla" id="sv-g-msg" style="display:none"></div></div>';
@@ -5287,7 +5299,7 @@ function svCfgEditar(){
     '<div class="fl" id="sv-g-pj-w"><label>Precio por jornada (IVA incluido)</label><input type="number" step="0.01" id="sv-g-pj" value="'+cqEsc(g.precio_jornada)+'"></div></div>'+
     '<div class="g4"><div class="fl"><label>Recargo por festivo (IVA incluido)</label><input type="number" step="0.01" min="0" id="sv-g-rec" value="'+cqEsc(g.recargo_festivo)+'">'+svRecargoAyuda(g.periodicidad)+'</div>'+
     '<div class="fl"><label>Inicio del siguiente servicio</label><input type="date" id="sv-g-prox" value="'+cqEsc(g.proximo_inicio||'')+'"></div>'+
-    '<div class="fl"><label>Generar hasta</label><input type="date" id="sv-g-hasta" value="'+cqEsc(g.hasta||'')+'"><div class="cq-hint">Vacío: sin fecha de fin</div></div>'+
+    '<div class="fl"><label>Generar hasta</label><input type="date" id="sv-g-hasta" value="'+cqEsc(g.hasta||'')+'"><div class="cq-hint">Es el término del contrato. Vacío: sin fecha de fin</div></div>'+
     svDescCampo('sv-g',g,'En la cotización: '+(Number(k.descuento_pct)?Number(k.descuento_pct)+' %':'sin descuento'))+'</div>'+
     svCompCampos('sv-g',g,svCompCot(g,1))+
     '<div style="display:flex;gap:8px"><button class="btn btn-primary btn-sm" onclick="svGuardarConfig()">💾 Guardar configuración</button><button class="btn btn-ghost btn-sm" onclick="document.getElementById(\'sv-cfg\').innerHTML=svCfgLectura(SV.contrato)">Cancelar</button></div>'+
@@ -5698,10 +5710,18 @@ async function alegraSync(o){
   if(!LAMBDA_URL||!AUTH.token)return null;
   try{return await execLambda('alegra',null,o||{});}catch(e){console.warn('Alegra:',e.message);return{ok:false,error:e.message};}
 }
-// Barrido al abrir Servicios o Cobranza: si hizo algo, se vuelve a pintar la vista abierta.
+// Barrido al abrir Servicios o Cobranza: si hizo algo, se vuelve a pintar la vista abierta. La Lambda hace 8 servicios por
+// vuelta; se repite mientras queden (p. ej. después de cargar contratos Legacy). Los que fallan esperan su reintento.
 function alegraBarrer(repintar){
   if(AL.corriendo)return AL.corriendo;
-  AL.corriendo=alegraSync({}).then(function(a){AL.corriendo=null;if(a&&a.procesados&&repintar)repintar();return a;});
+  AL.corriendo=(async function(){
+    var a=null,hechos=0;
+    for(var i=0;i<12;i++){
+      a=await alegraSync({});var n=a&&a.procesados||0;hechos+=n;
+      if(n<8||!(a.resultados||[]).some(function(x){return x.ok;}))break;
+    }
+    AL.corriendo=null;if(hechos&&repintar)repintar();return a;
+  })();
   return AL.corriendo;
 }
 // Revisión con Alegra (23-nov-2026): compara con Alegra las cotizaciones, facturas borrador y timbradas recientes
@@ -5886,7 +5906,6 @@ var CORTE_ESTADO={por_facturar:'Factura en proceso',borrador:'Factura borrador',
 async function cbCortesMs(){
   var b=document.getElementById('cb-ms'),w=document.getElementById('cb-ms-box');
   try{
-    if(gv('cb-f-origen')==='legacy'){w.style.display='none';return;}  // Médica Sur no tiene contratos Legacy
     var r=await execSP('rpc_corte_ms_listar',{});
     if(r.sin_acceso){w.style.display='none';return;}w.style.display='';
     var ec=r.en_curso,tc=ec.lineas.reduce(function(a,l){return a+Number(l.importe);},0);
