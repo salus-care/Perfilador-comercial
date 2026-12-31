@@ -5386,7 +5386,7 @@ function svPagadorExt(inicial){
   if(ext||sin){cqSet('sv-p-regimen','616');cqSet('sv-p-uso','S01');}
   if(!inicial){SV.pagRfc=null;svPagadorRfcCambio();}
 }
-var SAT_SIN_ALEGRA=['607','608','610','614','615']; // regímenes del SAT que la API de Alegra México no tiene (_regimen_alegra)
+var SAT_SIN_ALEGRA=['607','610','614','615']; // regímenes del SAT que la API de Alegra México no tiene (_regimen_alegra)
 var SV_PAG_CAMPOS=[['nombre','Nombre o razón social','sv-p-nombre'],['regimen_fiscal','Régimen fiscal','sv-p-regimen'],['cp_fiscal','C.P. fiscal','sv-p-cp'],
   ['uso_cfdi','Uso del CFDI','sv-p-uso'],['correo','Correo','sv-p-correo'],['telefono','Teléfono','sv-p-tel']];
 function svPagadorRfcCambio(){
